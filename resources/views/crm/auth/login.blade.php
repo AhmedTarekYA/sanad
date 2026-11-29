@@ -6,9 +6,7 @@
     $loginLogo = isset($settings) && $settings->logo_header && file_exists(public_path('/storage/' . $settings->logo_header))
         ? showFile($settings->logo_header)
         : asset('brand/logo.svg');
-    $panelLogo = isset($settings) && $settings->logo_header && file_exists(public_path('/storage/' . $settings->logo_header))
-        ? showFile($settings->logo_header)
-        : asset('brand/white-logo.png');
+    $panelLogo = asset('brand/chat-icon.png');
     $favicon = isset($settings) && $settings->favicon
         ? showFile($settings->favicon)
         : asset('brand/logo.svg');
@@ -228,7 +226,7 @@
 
             <div class="crm-login__visual-brand">
                 <span class="crm-login__visual-logo">
-                    <img src="{{ $panelLogo }}" alt="" onerror="this.onerror=null;this.src='{{ asset('brand/white-logo.png') }}';">
+                    <img src="{{ $panelLogo }}" alt="" >
                 </span>
                 <span>{{ $brandName }}</span>
             </div>
