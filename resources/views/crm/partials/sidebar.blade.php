@@ -46,7 +46,6 @@
                 @endforeach
 
                 @if($crmUser && $crmUser->canAccess('crm_sales'))
-                    <li class="pc-item pc-caption"><label>{{ __('crm_sales') }}</label></li>
                     <li class="pc-item {{ $currentRoute === 'crm.crm_sales.index' ? 'active' : '' }}">
                         <a class="pc-link" href="{{ route('crm.crm_sales.index') }}">
                             <span class="pc-micon"><i class="fal fa-cart-shopping" aria-hidden="true"></i></span>
@@ -56,7 +55,6 @@
                 @endif
 
                 @if($crmUser && $crmUser->role === 'admin')
-                    <li class="pc-item pc-caption"><label>{{ __('management') }}</label></li>
                     <li class="pc-item {{ $currentRoute === 'crm.users.index' ? 'active' : '' }}">
                         <a class="pc-link" href="{{ route('crm.users.index') }}">
                             <span class="pc-micon"><i class="fal fa-users" aria-hidden="true"></i></span>
