@@ -20,11 +20,7 @@
                     </div>
                 </li>
                 <li class="pc-h-item">
-                    <a href="#" class="pc-head-link dropdown-toggle arrow-none" id="theme-toggle" aria-label="Theme" aria-expanded="false"><i class="fal fa-sun" id="theme-toggle-icon"></i></a>
-                    <div class="dropdown-menu dropdown-menu-end pc-h-dropdown crm-theme-menu" id="theme-menu">
-                        <button type="button" class="dropdown-item crm-theme-option" data-theme-value="dark"><i class="fal fa-moon"></i><span>{{ app()->getLocale() === 'ar' ? 'دارك مود' : 'Dark mode' }}</span></button>
-                        <button type="button" class="dropdown-item crm-theme-option" data-theme-value="light"><i class="fal fa-sun"></i><span>{{ app()->getLocale() === 'ar' ? 'عادي' : 'Normal' }}</span></button>
-                    </div>
+                    <a href="#" class="pc-head-link" id="theme-toggle" aria-label="Theme"><i class="ph-duotone ph-sun-dim" id="theme-toggle-icon"></i></a>
                 </li>
                 <li class="dropdown pc-h-item">
                     <a href="#" class="pc-head-link dropdown-toggle arrow-none" id="language-toggle" aria-expanded="false" aria-label="{{ __('auth.change language') }}"><i class="fas fa-language"></i></a>
@@ -97,9 +93,6 @@ body.crm-app[data-pc-theme="light"] .pc-header .crm-clock {
 .pc-header .crm-profile-dropdown{min-width:240px;padding:8px 0}
 .pc-header .crm-profile-dropdown .wid-40{width:40px;height:40px;object-fit:cover}
 .pc-header .crm-profile-dropdown .dropdown-item{padding:8px 16px}
-.pc-header .crm-theme-menu{min-width:190px;padding:8px}
-.pc-header .crm-theme-option{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;color:inherit;text-align:start}
-.pc-header .crm-theme-option.is-active{color:#203df4;background:rgba(32,61,244,.1)}
 
 /* Live clock */
 .pc-header .crm-clock-item{min-height:74px;margin-inline-end:10px}
@@ -111,10 +104,8 @@ body.crm-app[data-pc-theme="light"] .pc-header .crm-clock {
 <script>
 document.addEventListener('DOMContentLoaded',function(){
     var themeToggle=document.getElementById('theme-toggle'),themeToggleIcon=document.getElementById('theme-toggle-icon');
-    var themeMenu=document.getElementById('theme-menu');
-    function applyTheme(value){var mode=value==='dark'?'dark':'light';var theme=mode;if(typeof layout_change==='function')layout_change(theme);document.body.setAttribute('data-pc-theme',mode);document.body.setAttribute('data-pc-sidebar-theme',theme==='dark'?'dark':'light');document.querySelectorAll('.crm-theme-option').forEach(function(option){option.classList.toggle('is-active',option.dataset.themeValue===mode)});var logo=document.querySelector('.crm-sidebar-logo');if(logo)logo.src=mode==='dark'?'{{ asset('brand/chat-icon-dark2.png') }}':'{{ asset('brand/chat-icon.png') }}';if(themeToggleIcon)themeToggleIcon.className=mode==='dark'?'fal fa-moon':'fal fa-sun';if(themeToggle)themeToggle.setAttribute('aria-label',mode)}
-    if(themeToggle){themeToggle.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();if(themeMenu)themeMenu.classList.toggle('show');themeToggle.setAttribute('aria-expanded',themeMenu&&themeMenu.classList.contains('show')?'true':'false')})}
-    document.querySelectorAll('.crm-theme-option').forEach(function(option){option.addEventListener('click',function(){var mode=option.dataset.themeValue;applyTheme(mode);localStorage.setItem('sanad-theme',mode);if(themeMenu)themeMenu.classList.remove('show');if(themeToggle)themeToggle.setAttribute('aria-expanded','false')})});
+    function applyTheme(value){var mode=value==='dark'?'dark':'light';if(typeof layout_change==='function')layout_change(mode);document.body.setAttribute('data-pc-theme',mode);document.body.setAttribute('data-pc-sidebar-theme',mode==='dark'?'dark':'light');var logo=document.querySelector('.crm-sidebar-logo');if(logo)logo.src=mode==='dark'?'{{ asset('brand/chat-icon-dark2.png') }}':'{{ asset('brand/chat-icon.png') }}';if(themeToggleIcon)themeToggleIcon.className=mode==='dark'?'ph-duotone ph-moon':'ph-duotone ph-sun-dim';if(themeToggle)themeToggle.setAttribute('aria-label',mode)}
+    if(themeToggle){themeToggle.addEventListener('click',function(e){e.preventDefault();var current=document.body.getAttribute('data-pc-theme')==='dark'?'dark':'light';var next=current==='dark'?'light':'dark';applyTheme(next);localStorage.setItem('sanad-theme',next)})}
     var savedTheme=localStorage.getItem('sanad-theme');if(savedTheme==='auto')savedTheme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';if(savedTheme==='color')savedTheme='light';if(savedTheme)applyTheme(savedTheme);else applyTheme(document.body.getAttribute('data-pc-theme'));
     const ids=['language','profile'];
     ids.forEach(function(name){
