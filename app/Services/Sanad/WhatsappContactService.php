@@ -11,6 +11,7 @@ use App\Models\CRM\WhatsappMessage;
 use App\Services\MainService;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Database\Eloquent\Collection;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class WhatsappContactService extends MainService
 {
@@ -203,13 +204,13 @@ class WhatsappContactService extends MainService
      */
     public function importForUser(CrmUser $user, string $path): array
     {
-        $handle = fopen($path, 'r');
-
-        if ($handle === false) {
+        try {
+            $rows = IOFactory::load($path)->getActiveSheet()->toArray(null, true, true, false);
+        } catch (\Throwable) {
             return ['created' => 0, 'updated' => 0, 'failed' => 0, 'errors' => []];
         }
 
-        $header = fgetcsv($handle);
+        $header = array_shift($rows);
         $map = [];
 
         foreach (($header ?: []) as $index => $column) {
@@ -220,10 +221,8 @@ class WhatsappContactService extends MainService
         $updated = 0;
         $failed = 0;
         $errors = [];
-        $rowNumber = 1;
-
-        while (($row = fgetcsv($handle)) !== false) {
-            $rowNumber++;
+        foreach ($rows as $index => $row) {
+            $rowNumber = $index + 2;
 
             $waId = $this->normalizeWaId((string) $this->csvGet($row, $map, ['wa_id', 'waid', 'phone', 'number']));
 
@@ -293,8 +292,6 @@ class WhatsappContactService extends MainService
                 $updated++;
             }
         }
-
-        fclose($handle);
 
         return [
             'created' => $created,

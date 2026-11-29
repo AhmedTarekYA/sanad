@@ -1201,7 +1201,7 @@
     "whatsapp_edit_contact": "Edit Contact",
     "whatsapp_profile_pic_url": "Profile picture URL",
     "whatsapp_color": "Color",
-    "whatsapp_csv_import_hint": "Import uses a CSV file. You can download the ready template and use these columns: wa_id, name, email, source, note, tags",
+    "whatsapp_csv_import_hint": "Upload a CSV or Excel file (.xlsx, .xls) using these columns: wa_id, name, email, source, note, tags",
     "whatsapp_download_template": "Download Template",
     "whatsapp_number_input_hint": "You can enter the number with or without +. It will be saved as digits only.",
     "whatsapp_source_placeholder": "Ad / Organic / Broadcast",

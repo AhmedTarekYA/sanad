@@ -1201,7 +1201,7 @@
     "whatsapp_edit_contact": "تعديل جهة الاتصال",
     "whatsapp_profile_pic_url": "رابط صورة الملف الشخصي",
     "whatsapp_color": "اللون",
-    "whatsapp_csv_import_hint": "يتم الاستيراد من ملف CSV. يمكنك تحميل النموذج الجاهز واستخدام الأعمدة: wa_id, name, email, source, note, tags",
+    "whatsapp_csv_import_hint": "ارفع ملف CSV أو Excel (.xlsx, .xls) باستخدام الأعمدة: wa_id, name, email, source, note, tags",
     "whatsapp_download_template": "تحميل النموذج",
     "whatsapp_number_input_hint": "يمكن إدخال الرقم مع أو بدون +، وسيتم حفظه كأرقام فقط.",
     "whatsapp_source_placeholder": "إعلان / عضوي / رسالة جماعية",

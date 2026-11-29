@@ -233,7 +233,7 @@
                         <div class="alert alert-light border small py-2 px-3">{{ __('whatsapp_csv_import_hint') }}</div>
                         <div class="mb-3">
                             <label class="form-label" for="wa-import-file">{{ __('whatsapp_import') }}</label>
-                            <input type="file" class="form-control" id="wa-import-file" accept=".csv,text/csv,text/plain">
+                            <input type="file" class="form-control" id="wa-import-file" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel">
                         </div>
                         <div class="small text-muted d-none" id="wa-import-result"></div>
                     </div>
