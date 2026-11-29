@@ -18,9 +18,6 @@
     <link rel="stylesheet" href="{{ asset('admin/assets/vendor/toster/css/jquery.toast.css') }}">
     <link rel="stylesheet" href="{{ asset('admin/assets/vendor/jquery_validator/form_validator/theme-default.min.css') }}">
     <style>
-        .crm-login__visual-image[data-image="1"]{background-image:url('{{ asset('admin/login/imgs/1.png') }}')}
-        .crm-login__visual-image[data-image="2"]{background-image:url('{{ asset('admin/login/imgs/2.png') }}')}
-        .crm-login__visual-image[data-image="3"]{background-image:url('{{ asset('admin/login/imgs/3.png') }}')}
         :root{--crm-brand:#1c42f2;--crm-brand-dark:#1738d2;--crm-ink:#14213a;--crm-muted:#73809a;--crm-border:#dce4f1}
         *{box-sizing:border-box}
         html,body{min-height:100%;margin:0}
@@ -32,9 +29,7 @@
         .crm-login__panel-header{display:flex;align-items:center;justify-content:space-between;gap:20px;width:100%;max-width:560px;margin-inline:auto}
         .crm-login__brand{display:inline-flex;align-items:center;gap:12px;color:var(--crm-ink);text-decoration:none}
         .crm-login__brand img{display:block;width:46px;height:46px;padding:2px;border-radius:50%;background:#fff;object-fit:contain;box-shadow:0 3px 12px rgba(22,45,90,.12)}
-        .crm-login__brand-copy{display:grid;gap:1px}
-        .crm-login__brand-copy strong{font-size:16px;font-weight:750;line-height:1.2}
-        .crm-login__brand-copy span{color:var(--crm-muted);font-size:11px;font-weight:650;letter-spacing:.06em;text-transform:uppercase}
+        .crm-login__brand-copy{font-size:16px;font-weight:750;line-height:1.2}
         .crm-login__lang{position:relative;z-index:5}
         .crm-login__lang-toggle{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 13px;border:1px solid var(--crm-border);border-radius:999px;color:#34425b;background:#fff;font-size:13px;font-weight:650;cursor:pointer;transition:border-color .2s,background .2s,transform .2s}
         .crm-login__lang-toggle:hover{border-color:#aabcf9;background:#f7f9ff;transform:translateY(-1px)}
@@ -45,8 +40,6 @@
         .crm-login__lang-menu a:hover,.crm-login__lang-menu a.is-active{color:var(--crm-brand);background:#eef2ff}
         .crm-login__lang-menu small{color:#94a0b2;font-size:11px;font-weight:700}
         .crm-login__content{width:100%;max-width:440px;margin:auto;padding-block:48px 34px}
-        .crm-login__eyebrow{display:inline-flex;align-items:center;gap:8px;margin-bottom:16px;color:var(--crm-brand);font-size:13px;font-weight:750}
-        .crm-login__eyebrow-mark{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:9px;background:#eef2ff;font-size:12px}
         .crm-login h1{margin:0;color:#15223c;font-size:clamp(30px,3vw,38px);font-weight:760;line-height:1.3}
         .crm-login__subtitle{margin:9px 0 0;color:var(--crm-muted);font-size:15px;line-height:1.8}
         .crm-login__alert{margin:22px 0 0;padding:12px 14px;border:1px solid #f4c6ce;border-radius:12px;color:#9d2639;background:#fff5f6;font-size:14px;line-height:1.6}
@@ -63,39 +56,18 @@
         #loginSubmit{display:flex;align-items:center;justify-content:center;gap:11px;width:100%;min-height:56px;margin-top:18px;border:0;border-radius:13px;color:#fff;background:var(--crm-brand);font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 10px 20px rgba(28,66,242,.20);transition:transform .2s,background .2s,box-shadow .2s}
         #loginSubmit:hover:not(:disabled){transform:translateY(-2px);background:var(--crm-brand-dark);box-shadow:0 14px 24px rgba(28,66,242,.26)}
         #loginSubmit:disabled{opacity:.72;cursor:wait;transform:none}
-        .crm-login__secure-note{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:18px;color:#8591a6;font-size:12px}
-        .crm-login__secure-note i{color:#36a37a}
         .crm-login__footer{width:100%;max-width:560px;margin:0 auto;color:#8b96a9;font-size:12px;text-align:center}
         .crm-login__footer a{color:#586780;font-weight:700;text-decoration:none}
         .crm-login__visual{position:relative;display:flex;flex-direction:column;justify-content:space-between;min-width:0;min-height:100vh;min-height:100svh;padding:clamp(28px,5vw,64px);overflow:hidden;color:#fff;background:#122752;isolation:isolate}
-        .crm-login__visual::before,.crm-login__visual::after{position:absolute;z-index:-1;content:"";pointer-events:none;border:1px solid rgba(255,255,255,.18);border-radius:50%}
-        .crm-login__visual::before{width:440px;height:440px;top:-210px;inset-inline-end:-180px;animation:crm-ring-drift 18s ease-in-out infinite alternate}
-        .crm-login__visual::after{width:290px;height:290px;bottom:-145px;inset-inline-start:-120px;border-color:rgba(255,255,255,.12);animation:crm-ring-drift 14s ease-in-out infinite alternate-reverse}
-        .crm-login__visual-image{position:absolute;z-index:-3;inset:0;background-size:cover;background-position:72% center;opacity:0;transform:scale(1.04);transition:opacity 1.1s ease;animation:crm-photo-drift 24s ease-in-out infinite alternate}
-        .crm-login__visual-image.is-active{opacity:1}
-        .crm-login__visual-shade{position:absolute;z-index:-2;inset:0;background:rgba(8,25,62,.59)}
-        .crm-login__visual-brand{display:flex;align-items:center;gap:12px;width:max-content;color:#fff;text-decoration:none}
-        .crm-login__visual-brand img{display:block;width:48px;height:48px;padding:2px;border-radius:50%;background:#fff;object-fit:contain}
-        .crm-login__visual-brand strong{font-size:16px;font-weight:750}
+        .crm-login__visual::before{position:absolute;z-index:-1;top:-10%;inset-inline-start:calc(clamp(90px,10vw,150px) * -1);width:clamp(180px,20vw,300px);height:120%;content:"";border-radius:50%;background:#fff;box-shadow:0 0 0 10px rgba(196,216,255,.82);pointer-events:none}
+        .crm-login__visual-photo{position:absolute;z-index:-3;inset:0;width:100%;height:100%;object-fit:cover;object-position:72% center;animation:crm-photo-drift 24s ease-in-out infinite alternate}
+        .crm-login__visual-shade{position:absolute;z-index:-2;inset:0;background:rgba(8,25,62,.58)}
         .crm-login__visual-copy{width:min(100%,560px);margin-block:auto;padding-block:72px 34px}
-        .crm-login__visual-kicker{display:inline-flex;align-items:center;gap:8px;margin-bottom:18px;padding:8px 12px;border:1px solid rgba(255,255,255,.3);border-radius:999px;color:rgba(255,255,255,.93);background:rgba(255,255,255,.10);font-size:12px;font-weight:650}
-        .crm-login__visual-kicker i{color:#a9f2d3}
         .crm-login__visual h2{max-width:540px;margin:0;font-size:clamp(30px,4.4vw,54px);font-weight:750;line-height:1.28;text-wrap:balance}
-        .crm-login__visual-description{max-width:470px;margin:18px 0 0;color:rgba(255,255,255,.82);font-size:16px;line-height:1.9;text-wrap:pretty}
-        .crm-login__message-card{display:flex;align-items:center;gap:13px;width:min(100%,350px);margin-top:34px;padding:15px 17px;border:1px solid rgba(255,255,255,.34);border-radius:17px;color:#20304c;background:rgba(255,255,255,.95);box-shadow:0 18px 42px rgba(3,15,41,.2);animation:crm-card-float 4s ease-in-out infinite alternate}
-        .crm-login__message-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:13px;color:#fff;background:var(--crm-brand);font-size:17px}
-        .crm-login__message-copy{display:grid;gap:3px;min-width:0}
-        .crm-login__message-copy strong{font-size:13px;font-weight:750}
-        .crm-login__message-copy span{color:#7b879b;font-size:11px}
-        .crm-login__message-status{flex:0 0 8px;width:8px;height:8px;margin-inline-start:auto;border-radius:50%;background:#37bb87;box-shadow:0 0 0 4px rgba(55,187,135,.12)}
-        .crm-login__visual-footer{display:flex;align-items:center;justify-content:space-between;gap:18px;color:rgba(255,255,255,.75);font-size:12px}
-        .crm-login__visual-dots{display:flex;align-items:center;gap:7px}
-        .crm-login__visual-dot{display:block;width:7px;height:7px;border-radius:99px;background:#fff;opacity:.45;transform:scaleX(1);transform-origin:center;transition:transform .2s,opacity .2s}
-        .crm-login__visual-dot.is-active{opacity:1;transform:scaleX(3.1)}
+        .crm-login__visual-description{max-width:470px;margin:18px 0 0;color:rgba(255,255,255,.9);font-size:16px;line-height:1.9;text-wrap:pretty}
+        .crm-login__visual-footer{color:rgba(255,255,255,.82);font-size:12px}
         @keyframes crm-panel-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
-        @keyframes crm-ring-drift{from{transform:translate3d(0,0,0) rotate(0deg)}to{transform:translate3d(-10px,12px,0) rotate(10deg)}}
-        @keyframes crm-photo-drift{from{transform:scale(1.04) translateX(0)}to{transform:scale(1.09) translateX(-1%)}}
-        @keyframes crm-card-float{from{transform:translateY(0)}to{transform:translateY(-6px)}}
+        @keyframes crm-photo-drift{from{transform:scale(1)}to{transform:scale(1.06) translateX(-1%)}}
         @media (max-width:1000px){.crm-login{grid-template-columns:minmax(360px,.95fr) minmax(0,1.05fr)}.crm-login__panel{padding:34px}.crm-login__visual{padding:38px}}
         @media (max-width:760px){
             .crm-login{display:flex;flex-direction:column;min-height:100vh;min-height:100svh}
@@ -103,18 +75,16 @@
             .crm-login__panel-header{max-width:480px}
             .crm-login__content{padding-block:40px 30px}
             .crm-login__visual{order:2;min-height:300px;padding:24px clamp(22px,7vw,54px)}
+            .crm-login__visual::before{display:none}
             .crm-login__visual-copy{padding-block:32px 22px}
             .crm-login__visual h2{font-size:30px}
             .crm-login__visual-description{margin-top:10px;font-size:14px}
-            .crm-login__message-card{display:none}
         }
         @media (max-width:420px){
-            .crm-login__brand img,.crm-login__visual-brand img{width:40px;height:40px}
-            .crm-login__brand-copy strong,.crm-login__visual-brand strong{font-size:14px}
+            .crm-login__brand img{width:40px;height:40px}
             .crm-login__panel-header{gap:10px}
             .crm-login__lang-toggle{min-height:38px;padding-inline:10px}
             .crm-login__content{padding-block:34px 26px}
-            .crm-login__visual-footer{font-size:11px}
         }
         @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
     </style>
@@ -125,7 +95,7 @@
             <header class="crm-login__panel-header">
                 <a class="crm-login__brand" href="{{ route('crm.login') }}" aria-label="Sanad CRM">
                     <img src="{{ $loginLogo }}" alt="" onerror="this.onerror=null;this.src='{{ asset('brand/logo.svg') }}';">
-                    <span class="crm-login__brand-copy"><strong>Sanad</strong><span>Customer workspace</span></span>
+                    <span class="crm-login__brand-copy">Sanad CRM</span>
                 </a>
                 @if(!empty($supportedLocales))
                     <div class="crm-login__lang">
@@ -147,9 +117,8 @@
             </header>
 
             <div class="crm-login__content">
-                <p class="crm-login__eyebrow"><span class="crm-login__eyebrow-mark"><i class="fal fa-sparkles" aria-hidden="true"></i></span>{{ $isAr ? 'مساحة عملك في انتظارك' : 'Your workspace is ready' }}</p>
                 <h1>{{ __('auth.welcomeback') }}</h1>
-                <p class="crm-login__subtitle">{{ $isAr ? 'سجّل الدخول لمتابعة المحادثات وإدارة علاقات عملائك.' : 'Sign in to manage conversations and customer relationships.' }}</p>
+                <p class="crm-login__subtitle">{{ $isAr ? 'سجّل الدخول إلى حسابك.' : 'Sign in to your account.' }}</p>
 
                 @if(session('error'))
                     <div class="crm-login__alert" role="alert">{{ session('error') }}</div>
@@ -185,7 +154,6 @@
                         <i class="fal fa-arrow-left" aria-hidden="true"></i>
                     </button>
                 </form>
-                <p class="crm-login__secure-note"><i class="fal fa-shield-check" aria-hidden="true"></i>{{ $isAr ? 'بيانات دخولك محمية ومشفّرة' : 'Your sign-in details are protected' }}</p>
             </div>
 
             <footer class="crm-login__footer">
@@ -196,31 +164,14 @@
         </section>
 
         <section class="crm-login__visual" aria-label="{{ $isAr ? 'مساحة عمل سند' : 'Sanad workspace' }}">
-            @for($image = 1; $image <= 3; $image++)
-                <div class="crm-login__visual-image {{ $image === 1 ? 'is-active' : '' }}" data-image="{{ $image }}" aria-hidden="true"></div>
-            @endfor
+            <img class="crm-login__visual-photo" src="{{ asset('brand/crm-login.png') }}" alt="" aria-hidden="true">
             <div class="crm-login__visual-shade" aria-hidden="true"></div>
-            <a href="{{ route('crm.login') }}" class="crm-login__visual-brand" aria-label="Sanad CRM">
-                <img src="{{ $loginLogo }}" alt="" onerror="this.onerror=null;this.src='{{ asset('brand/logo.svg') }}';">
-                <strong>Sanad CRM</strong>
-            </a>
             <div class="crm-login__visual-copy">
-                <p class="crm-login__visual-kicker"><i class="fal fa-circle-check" aria-hidden="true"></i>{{ $isAr ? 'تجربة عمل أكثر سلاسة' : 'A smoother way to work' }}</p>
-                <h2>{{ $isAr ? 'كل محادثة تقرّبك من عميلك.' : 'Every conversation brings you closer.' }}</h2>
-                <p class="crm-login__visual-description">{{ $isAr ? 'تابع فريقك، نظّم محادثاتك، وحافظ على كل تفاصيل العلاقة في مكان واحد.' : 'Keep your team in sync and every customer conversation in one clear workspace.' }}</p>
-                <div class="crm-login__message-card" aria-hidden="true">
-                    <span class="crm-login__message-icon"><i class="fal fa-comments" aria-hidden="true"></i></span>
-                    <span class="crm-login__message-copy"><strong>{{ $isAr ? 'كل قنواتك، في مكان واحد' : 'All your channels, together' }}</strong><span>{{ $isAr ? 'مساحة أوضح لفريقك وعملائك' : 'One clear space for your team and customers' }}</span></span>
-                    <span class="crm-login__message-status"></span>
-                </div>
+                <h2>{{ $isAr ? 'تواصل أفضل مع عملائك.' : 'Better conversations with your customers.' }}</h2>
+                <p class="crm-login__visual-description">{{ $isAr ? 'كل محادثاتك في مساحة واحدة.' : 'Every conversation, in one place.' }}</p>
             </div>
             <div class="crm-login__visual-footer">
-                <span>{{ $isAr ? 'تواصل أفضل. نتائج أقوى.' : 'Better conversations. Stronger relationships.' }}</span>
-                <span class="crm-login__visual-dots" aria-hidden="true">
-                    @for($image = 1; $image <= 3; $image++)
-                        <span class="crm-login__visual-dot {{ $image === 1 ? 'is-active' : '' }}" data-image-dot="{{ $image }}"></span>
-                    @endfor
-                </span>
+                <span>{{ $isAr ? 'مساحة عمل سند' : 'Sanad workspace' }}</span>
             </div>
         </section>
     </main>
@@ -274,17 +225,6 @@
                     });
             });
 
-            let currentImage = 1;
-            if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                window.setInterval(function () {
-                    const nextImage = currentImage % 3 + 1;
-                    $('.crm-login__visual-image[data-image="' + currentImage + '"]').removeClass('is-active');
-                    $('.crm-login__visual-image[data-image="' + nextImage + '"]').addClass('is-active');
-                    $('.crm-login__visual-dot[data-image-dot]').removeClass('is-active');
-                    $('.crm-login__visual-dot[data-image-dot="' + nextImage + '"]').addClass('is-active');
-                    currentImage = nextImage;
-                }, 6500);
-            }
         });
     </script>
 </body>
