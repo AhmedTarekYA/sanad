@@ -197,11 +197,11 @@
             font-size:14px;
             font-weight:600;
         }
-        .crm-login__control{position:relative}
+        .crm-login__control{position:relative;min-height:74px}
         .crm-login__control>i{
             position:absolute;
             inset-inline-start:16px;
-            top:50%;
+            top:26px;
             transform:translateY(-50%);
             color:var(--crm-brand);
             font-size:15px;
@@ -209,6 +209,8 @@
             pointer-events:none;
         }
         .crm-login__control input{
+            display:block;
+            box-sizing:border-box;
             width:100%;
             height:52px;
             padding-inline-start:46px;
@@ -221,6 +223,21 @@
             font:inherit;
             font-size:15px;
             transition:border-color .2s,box-shadow .2s,background .2s;
+        }
+        .crm-login__control input.error{
+            border-color:#ffd5dc!important;
+            background-image:none!important;
+            box-shadow:0 0 0 3px rgba(255,255,255,.16);
+        }
+        .crm-login__control .help-block.form-error{
+            display:block;
+            min-height:16px;
+            margin:4px 0 0;
+            padding:0;
+            color:#ffe4e8;
+            font-size:12px;
+            line-height:16px;
+            text-align:start;
         }
         .crm-login__control input:focus{
             border-color:var(--crm-brand);
@@ -313,7 +330,7 @@
                         <i class="fal fa-envelope" aria-hidden="true"></i>
                         <input type="text" id="email" name="email" value="{{ old('email') }}"
                                placeholder="{{ __('auth.placeholderEmail') }}"
-                               autocomplete="username" data-validation="required" autofocus>
+                               autocomplete="username" data-validation="required">
                     </div>
                 </div>
                 <div class="crm-login__field">
