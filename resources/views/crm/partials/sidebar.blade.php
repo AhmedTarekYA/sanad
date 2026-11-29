@@ -15,7 +15,7 @@
 <nav class="pc-sidebar wb-crm-compact" id="crm-sidebar">
     <div class="navbar-wrapper">
         <div class="m-header"><a href="{{ route('crm.dashboard') }}" class="b-brand text-primary crm-sidebar-logo-badge">
-                <img src="{{ $sidebarLogo }}" alt="{{ $settings->website_name ?? config('app.name') }}"
+                <img src="{{ $sidebarLogo }}" alt="Chat Business by MadaCX"
                      class="crm-sidebar-logo"
                      onerror="this.onerror=null;this.src='{{ asset('brand/chat-icon.png') }}';">
             </a></div>

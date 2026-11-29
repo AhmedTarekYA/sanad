@@ -2,7 +2,7 @@
     $isAr = app()->getLocale() === 'ar';
     $supportedLocales = config('laravellocalization.supportedLocales', []);
     $currentLocale = app()->getLocale();
-    $loginLogo = asset('brand/blue-logo.png');
+    $loginLogo = asset('brand/chat-icon.png');
 @endphp
 <!doctype html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ $isAr ? 'rtl' : 'ltr' }}">
@@ -10,8 +10,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ $settings->website_name ?? 'Sanad' }} | {{ __('auth.login') }}</title>
-    <link rel="icon" href="{{ $settings?->favicon ? showFile($settings->favicon) : asset('brand/logo.svg') }}" type="image/svg+xml">
+    <title>Chat Business | {{ __('auth.login') }}</title>
+    <link rel="icon" href="{{ asset('brand/chat-icon.png') }}" type="image/png">
     <link rel="stylesheet" href="{{ asset('admin/login/css/fontawesome.min.css') }}">
     <link rel="stylesheet" href="{{ asset('admin/login/css/sanad-login.css') }}">
     <link rel="stylesheet" href="{{ asset('admin/assets/cssbundle/sweetalert2.min.css') }}">
@@ -44,8 +44,7 @@
 
             <div class="sanad-login__form-wrap">
                 <div class="sanad-login__brand">
-                    <img src="{{ $loginLogo }}" alt="{{ $settings->website_name ?? 'Sanad' }}"
-                         onerror="this.onerror=null;this.src='{{ asset('brand/logo.svg') }}';">
+                    <img src="{{ $loginLogo }}" alt="Chat Business">
                 </div>
                 <h1>{{ __('auth.welcomeback') }}</h1>
                 <p class="sanad-login__subtitle">
@@ -85,11 +84,11 @@
             <footer class="sanad-login__footer">
                 <span>{{ $main_setting->copyright_text ?? __('auth.All Rights Reserved.') }}</span>
                 <span>© {{ date('Y') }}</span>
-                <a href="http://sanadcx.com" target="_blank" rel="noopener">Sanad</a>
+                <span>MadaCX</span>
             </footer>
         </section>
 
-        <section class="sanad-login__image-side" aria-label="Sanad">
+        <section class="sanad-login__image-side" aria-label="Chat Business by MadaCX">
             <div class="sanad-login__image-overlay"></div>
             @for($image = 1; $image <= 3; $image++)
                 <div class="sanad-image-layer" data-image="{{ $image }}"

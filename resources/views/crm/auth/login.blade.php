@@ -2,14 +2,10 @@
     $isAr = app()->getLocale() === 'ar';
     $supportedLocales = config('laravellocalization.supportedLocales', []);
     $currentLocale = app()->getLocale();
-    $brandName = $settings->website_name ?? 'Sanad';
-    $loginLogo = isset($settings) && $settings->logo_header && file_exists(public_path('/storage/' . $settings->logo_header))
-        ? showFile($settings->logo_header)
-        : asset('brand/logo.svg');
+    $brandName = 'Chat Business';
+    $companyName = 'MadaCX';
     $panelLogo = asset('brand/chat-icon.png');
-    $favicon = isset($settings) && $settings->favicon
-        ? showFile($settings->favicon)
-        : asset('brand/logo.svg');
+    $favicon = asset('brand/chat-icon.png');
     $arrowIcon = $isAr ? 'fa-arrow-left' : 'fa-arrow-right';
     $localeFlags = [
         'ar' => '<svg viewBox="0 0 24 16" aria-hidden="true"><rect width="24" height="16" rx="2" fill="#12734a"/><path d="M5 9.2h14M7 11.8h10" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg>',
@@ -23,7 +19,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $brandName }} | {{ __('auth.login') }}</title>
-    <link rel="icon" href="{{ $favicon }}" type="image/svg+xml">
+    <link rel="icon" href="{{ $favicon }}" type="image/png">
     <link rel="stylesheet" href="{{ asset('admin/login/css/fontawesome.min.css') }}">
     <link rel="stylesheet" href="{{ asset('admin/login/css/sanad-login.css') }}">
     <link rel="stylesheet" href="{{ asset('admin/assets/cssbundle/sweetalert2.min.css') }}">
@@ -84,8 +80,7 @@
         #loginSubmit i{font-size:14px}
 
         .crm-login__footer{margin-top:auto;padding-top:22px;color:#8b96a9;font-size:12px;line-height:1.6;text-align:center}
-        .crm-login__footer a{color:#586780;font-weight:700;text-decoration:none}
-        .crm-login__footer a:hover{color:var(--crm-blue)}
+        .crm-login__footer strong{color:#586780;font-weight:700}
 
         /* ---------- Blue panel ---------- */
         .crm-login__visual{position:relative;z-index:1;display:flex;flex-direction:column;justify-content:space-between;min-width:0;min-height:100vh;min-height:100svh;overflow:hidden;padding:clamp(30px,3.4vw,52px);padding-inline-start:clamp(64px,9vw,170px);color:#fff;background:linear-gradient(155deg,#0d2a83 0%,#1a49cf 52%,#2f6fed 100%)}
@@ -99,9 +94,11 @@
         .crm-login__visual h2{margin:0;font-size:clamp(30px,3.2vw,46px);font-weight:800;line-height:1.28;text-wrap:balance;text-shadow:0 2px 16px rgba(7,22,53,.22)}
         .crm-login__visual h2 span{display:block;color:#a8c9ff}
         .crm-login__visual-description{max-width:420px;margin:18px 0 0;color:rgba(255,255,255,.9);font-size:16px;line-height:1.9}
-        .crm-login__art{position:relative;z-index:2;align-self:center;width:100%;max-width:430px;border-radius:26px;overflow:hidden;box-shadow:0 26px 50px rgba(5,20,60,.34)}
-        .crm-login__art img{display:block;width:100%;height:auto}
-        .crm-login__art::after{position:absolute;inset:0;content:"";background:linear-gradient(180deg,rgba(20,60,170,.18) 0%,rgba(20,60,170,.02) 45%,rgba(13,42,131,.28) 100%)}
+        .crm-login__art{position:absolute;z-index:0;inset:0;align-self:stretch;width:auto;max-width:none;overflow:hidden}
+        .crm-login__art img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+        .crm-login__art::after{position:absolute;inset:0;content:"";background:linear-gradient(145deg,rgba(13,42,131,.62),rgba(13,42,131,.28) 55%,rgba(13,42,131,.58))}
+        .crm-login__visual-name{display:grid;gap:3px}
+        .crm-login__visual-name small{font-size:11px;font-weight:600;letter-spacing:.03em;opacity:.8}
         .crm-login__deco{position:absolute;z-index:1;inset:0;overflow:hidden;pointer-events:none}
         .crm-login__deco i{position:absolute;display:block;border-radius:50%;background:rgba(255,255,255,.28)}
         .crm-login__deco i:nth-child(1){width:8px;height:8px;top:22%;inset-inline-end:16%}
@@ -217,18 +214,18 @@
             </div>
 
             <footer class="crm-login__footer">
-                <span>© {{ date('Y') }} <a href="https://sanadcx.com" target="_blank" rel="noopener">{{ $brandName }}</a> — {{ $main_setting?->copyright_text ?? __('auth.All Rights Reserved.') }}</span>
+                <span><span lang="en" dir="ltr">© {{ date('Y') }} <strong>{{ $companyName }}</strong></span> — {{ __('auth.All Rights Reserved.') }}</span>
             </footer>
         </section>
 
-        <section class="crm-login__visual" aria-label="{{ $brandName }}">
+        <section class="crm-login__visual" aria-label="{{ $brandName }} by {{ $companyName }}">
             <div class="crm-login__deco" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
 
             <div class="crm-login__visual-brand">
                 <span class="crm-login__visual-logo">
                     <img src="{{ $panelLogo }}" alt="" >
                 </span>
-                <span>{{ $brandName }}</span>
+                <span class="crm-login__visual-name">{{ $brandName }}<small>by {{ $companyName }}</small></span>
             </div>
 
             <div class="crm-login__visual-copy">
