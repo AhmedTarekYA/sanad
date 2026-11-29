@@ -61,11 +61,11 @@
         .crm-login__visual{position:relative;display:flex;flex-direction:column;justify-content:space-between;min-width:0;min-height:100vh;min-height:100svh;padding:clamp(28px,5vw,64px);overflow:hidden;color:#fff;background:#122752;isolation:isolate}
         .crm-login__visual::before{position:absolute;z-index:-1;top:-10%;inset-inline-start:calc(clamp(90px,10vw,150px) * -1);width:clamp(180px,20vw,300px);height:120%;content:"";border-radius:50%;background:#fff;box-shadow:0 0 0 10px rgba(196,216,255,.82);pointer-events:none}
         .crm-login__visual-photo{position:absolute;z-index:-3;inset:0;width:100%;height:100%;object-fit:cover;object-position:72% center;animation:crm-photo-drift 24s ease-in-out infinite alternate}
-        .crm-login__visual-shade{position:absolute;z-index:-2;inset:0;background:rgba(8,25,62,.58)}
-        .crm-login__visual-copy{width:min(100%,560px);margin-block:auto;padding-block:72px 34px}
-        .crm-login__visual h2{max-width:540px;margin:0;font-size:clamp(30px,4.4vw,54px);font-weight:750;line-height:1.28;text-wrap:balance}
-        .crm-login__visual-description{max-width:470px;margin:18px 0 0;color:rgba(255,255,255,.9);font-size:16px;line-height:1.9;text-wrap:pretty}
-        .crm-login__visual-footer{color:rgba(255,255,255,.82);font-size:12px}
+        .crm-login__visual-shade{position:absolute;z-index:-2;inset:0;background:rgba(8,25,62,.42)}
+        .crm-login__visual-copy{width:min(100%,440px);margin-block:auto;margin-inline-start:auto;padding-block:72px 34px;text-shadow:0 2px 14px rgba(7,22,53,.55)}
+        .crm-login__visual h2{max-width:440px;margin:0;font-size:clamp(30px,4vw,48px);font-weight:750;line-height:1.28;text-wrap:balance}
+        .crm-login__visual-description{max-width:420px;margin:18px 0 0;color:rgba(255,255,255,.95);font-size:16px;line-height:1.9;text-wrap:pretty}
+        .crm-login__visual-footer{width:min(100%,440px);margin-inline-start:auto;color:rgba(255,255,255,.9);font-size:12px;text-shadow:0 1px 8px rgba(7,22,53,.5)}
         @keyframes crm-panel-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
         @keyframes crm-photo-drift{from{transform:scale(1)}to{transform:scale(1.06) translateX(-1%)}}
         @media (max-width:1000px){.crm-login{grid-template-columns:minmax(360px,.95fr) minmax(0,1.05fr)}.crm-login__panel{padding:34px}.crm-login__visual{padding:38px}}
@@ -76,6 +76,7 @@
             .crm-login__content{padding-block:40px 30px}
             .crm-login__visual{order:2;min-height:300px;padding:24px clamp(22px,7vw,54px)}
             .crm-login__visual::before{display:none}
+            .crm-login__visual-copy,.crm-login__visual-footer{margin-inline-start:0}
             .crm-login__visual-copy{padding-block:32px 22px}
             .crm-login__visual h2{font-size:30px}
             .crm-login__visual-description{margin-top:10px;font-size:14px}
