@@ -32,11 +32,14 @@
         body,body button,body input,body select,body textarea,body h1,body h2,body h3,body h4,body h5,body h6,body p,body span,body a,body label,body small{font-family:'Thmanya','IBM Plex Sans Arabic',sans-serif!important}
         body{color:var(--crm-ink);background:var(--crm-canvas);overflow-x:hidden}
         button,input{font:inherit}
-        .crm-login{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:100vh;min-height:100svh;background:var(--crm-canvas)}
+        .crm-login{display:grid;grid-template-columns:minmax(380px,.72fr) minmax(0,1.28fr);min-height:100vh;min-height:100svh;background:var(--crm-canvas)}
 
         /* ---------- Form side ---------- */
         .crm-login__form{position:relative;z-index:2;display:flex;flex-direction:column;min-width:0;min-height:100vh;min-height:100svh;padding:clamp(18px,2.6vw,32px) clamp(20px,3.4vw,44px) clamp(18px,2.6vw,30px);background:var(--crm-canvas)}
-        .crm-login__topbar{display:flex;align-items:center;justify-content:flex-end;gap:16px}
+        .crm-login__topbar{display:flex;align-items:center;justify-content:space-between;gap:16px}
+        .crm-login__form-brand{display:inline-flex;align-items:center;gap:10px;min-width:0;color:var(--crm-ink);font-size:16px;font-weight:750}
+        .crm-login__form-brand .crm-login__visual-logo{width:42px;height:42px;border:1px solid var(--crm-border);border-radius:13px;background:#fff;box-shadow:0 3px 12px rgba(22,45,90,.08)}
+        .crm-login__form-brand .crm-login__visual-logo img{width:30px;height:30px}
         .crm-login__lang{position:relative;z-index:6;flex:none}
         .crm-login__lang-toggle{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 12px;border:1px solid var(--crm-border);border-radius:999px;color:#3a4763;background:#fff;font-size:13px;font-weight:650;cursor:pointer;box-shadow:0 2px 10px rgba(22,45,90,.05);transition:border-color .2s,background .2s,transform .2s}
         .crm-login__lang-toggle:hover{border-color:#aabcf9;background:#f7f9ff;transform:translateY(-1px)}
@@ -87,7 +90,6 @@
         .crm-login__visual::before,.crm-login__visual::after{position:absolute;z-index:1;top:50%;inset-inline-start:calc(-1 * var(--curve-w) / 2);width:var(--curve-w);height:150vh;content:"";transform:translateY(-50%);border-radius:50%;pointer-events:none}
         .crm-login__visual::before{--curve-w:276px;background:#8fb4ff}
         .crm-login__visual::after{--curve-w:270px;background:var(--crm-canvas)}
-        .crm-login__visual-brand{position:relative;z-index:2;display:inline-flex;align-items:center;gap:12px;align-self:flex-start;min-width:0;font-size:19px;font-weight:750;letter-spacing:.2px}
         .crm-login__visual-logo{display:inline-flex;align-items:center;justify-content:center;flex:none;width:46px;height:46px;border-radius:14px;background:#fff;box-shadow:0 8px 22px rgba(5,20,60,.28)}
         .crm-login__visual-logo img{display:block;width:32px;height:32px;object-fit:contain}
         .crm-login__visual-copy{position:relative;z-index:2;max-width:460px;margin-block:auto;padding-block:clamp(28px,5vh,60px)}
@@ -115,7 +117,7 @@
             .crm-login__visual::after{--curve-w:230px}
         }
         @media (max-width:980px){
-            .crm-login{grid-template-columns:minmax(0,1fr) minmax(0,.92fr)}
+            .crm-login{grid-template-columns:minmax(360px,.82fr) minmax(0,1.18fr)}
             .crm-login__visual{padding-inline-start:clamp(44px,7vw,90px)}
             .crm-login__visual::before{--curve-w:196px}
             .crm-login__visual::after{--curve-w:190px}
@@ -139,6 +141,10 @@
     <main class="crm-login">
         <section class="crm-login__form">
             <header class="crm-login__topbar">
+                <div class="crm-login__form-brand" aria-label="{{ $brandName }} by {{ $companyName }}">
+                    <span class="crm-login__visual-logo"><img src="{{ $panelLogo }}" alt=""></span>
+                    <span class="crm-login__visual-name">{{ $brandName }}<small>by {{ $companyName }}</small></span>
+                </div>
                 @if(!empty($supportedLocales))
                     <div class="crm-login__lang">
                         <button type="button" class="crm-login__lang-toggle" aria-expanded="false" aria-controls="crmLanguageMenu" aria-label="{{ __('auth.change language') }}">
@@ -220,13 +226,6 @@
 
         <section class="crm-login__visual" aria-label="{{ $brandName }} by {{ $companyName }}">
             <div class="crm-login__deco" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-
-            <div class="crm-login__visual-brand">
-                <span class="crm-login__visual-logo">
-                    <img src="{{ $panelLogo }}" alt="" >
-                </span>
-                <span class="crm-login__visual-name">{{ $brandName }}<small>by {{ $companyName }}</small></span>
-            </div>
 
             <div class="crm-login__visual-copy">
                 <h2>{{ __('auth.login_hero_line1') }}<span>{{ __('auth.login_hero_line2') }}</span></h2>
