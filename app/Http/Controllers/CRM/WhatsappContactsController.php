@@ -38,7 +38,6 @@ class WhatsappContactsController extends Controller
 
         return view('crm.whatsapp.contacts', [
             'pageTitle' => __('whatsapp_contacts'),
-            'contactTags' => $service->contactTagsForUser($user),
         ]);
     }
 

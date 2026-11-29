@@ -126,15 +126,13 @@ class WhatsappContactService extends MainService
      */
     public function storeForUser(CrmUser $user, array $data): WhatsappContact
     {
-        $contact = $this->contact->query()->firstOrCreate(
-            [
-                'crm_user_id' => $user->id,
-                'wa_id' => $this->normalizeWaId((string) ($data['wa_id'] ?? '')),
-            ],
-            [
-                'registered_at' => now(),
-            ]
-        );
+        $waId = $this->normalizeWaId((string) ($data['wa_id'] ?? ''));
+        $contact = $waId === ''
+            ? $this->contact->query()->make(['crm_user_id' => $user->id, 'wa_id' => null, 'registered_at' => now()])
+            : $this->contact->query()->firstOrCreate(
+                ['crm_user_id' => $user->id, 'wa_id' => $waId],
+                ['registered_at' => now()]
+            );
 
         $contact->fill($this->contactPayload($data));
 
@@ -226,17 +224,9 @@ class WhatsappContactService extends MainService
 
             $waId = $this->normalizeWaId((string) $this->csvGet($row, $map, ['wa_id', 'waid', 'phone', 'number']));
 
-            if ($waId === '') {
-                $failed++;
-                $errors[] = ['row' => $rowNumber, 'error' => 'Missing wa_id'];
-
-                continue;
-            }
-
-            $contact = $this->contact->query()->firstOrNew([
-                'crm_user_id' => $user->id,
-                'wa_id' => $waId,
-            ]);
+            $contact = $waId === ''
+                ? $this->contact->query()->make(['crm_user_id' => $user->id, 'wa_id' => null])
+                : $this->contact->query()->firstOrNew(['crm_user_id' => $user->id, 'wa_id' => $waId]);
             $isNew = ! $contact->exists;
 
             if ($isNew) {

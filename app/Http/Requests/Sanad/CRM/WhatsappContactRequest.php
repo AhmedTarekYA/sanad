@@ -16,7 +16,7 @@ class WhatsappContactRequest extends MainRequest
 
         return [
             'wa_id' => [
-                'required',
+                'nullable',
                 'string',
                 'max:30',
                 Rule::unique('whatsapp_contacts', 'wa_id')
