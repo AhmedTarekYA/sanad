@@ -116,7 +116,7 @@ class WhatsappContactsController extends Controller
             $contactsSheet->fromArray(
                 [
                     ['wa_id', 'name', 'email', 'source', 'note'],
-                    ['966512345678', 'اسم العميل', '', 'إضافة من ملف', ''],
+                    ['966512345678', 'مثال : منصور القحطاني', '', 'فيسبوك', ''],
                 ],
                 null,
                 'A1'
