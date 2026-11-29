@@ -29,13 +29,6 @@
             @endif
         </div>
         <div class="col-md-6">
-            <label class="form-label fw-semibold">{{ __('role') }} <span class="text-danger">*</span></label>
-            <select name="role" class="form-select">
-                <option value="agent" @selected(old('role', $user->role ?? 'agent') === 'agent')>{{ __('agent') }}</option>
-                <option value="admin" @selected(old('role', $user->role ?? 'agent') === 'admin')>{{ __('admin') }}</option>
-            </select>
-        </div>
-        <div class="col-md-6">
             <label class="form-label fw-semibold">{{ __('status') }}</label>
             <select name="is_active" class="form-select">
                 <option value="1" @selected((string) old('is_active', (int) ($user->is_active ?? 1)) === '1')>{{ __('active') }}</option>
@@ -49,7 +42,7 @@
         </div>
         <div class="col-12">
             <label class="form-label fw-semibold">{{ __('permissions') }}</label>
-            <div class="row g-2">
+            <div class="row g-2 mb-2">
                 @foreach($permissionPages as $page)
                     <div class="col-md-4">
                         <div class="form-check">
@@ -60,7 +53,20 @@
                     </div>
                 @endforeach
             </div>
-            <div class="form-text">{{ __('admin') }}: {{ __('permissions') }} — {{ __('all') }}</div>
+            <div class="border rounded p-3 bg-light">
+                <div class="fw-semibold mb-2 small text-muted">{{ __('whatsapp_labels') }}</div>
+                <div class="row g-2">
+                    @foreach($labelPermissions as $perm)
+                        <div class="col-md-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="permissions[]" value="{{ $perm }}"
+                                       id="permission-{{ $perm }}" @checked(in_array($perm, $selectedPermissions, true))>
+                                <label class="form-check-label" for="permission-{{ $perm }}">{{ __($perm) }}</label>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
         </div>
     </div>
 

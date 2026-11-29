@@ -18,11 +18,15 @@ class CrmUsersController extends Controller
         'whatsapp_chat',
         'whatsapp_broadcasts',
         'whatsapp_contacts',
-        'whatsapp_labels',
         'whatsapp_quick_replies',
         'whatsapp_business_hours',
         'whatsapp_analytics',
         'crm_sales',
+    ];
+
+    public const LABEL_PERMISSIONS = [
+        'whatsapp_labels_edit',
+        'whatsapp_labels_delete',
     ];
 
     public function index(Request $request, CrmUsersService $service): View|JsonResponse
@@ -43,6 +47,7 @@ class CrmUsersController extends Controller
         return view('crm.users.create', [
             'pageTitle' => __('users'),
             'permissionPages' => self::PERMISSION_PAGES,
+            'labelPermissions' => self::LABEL_PERMISSIONS,
         ]);
     }
 
@@ -62,6 +67,7 @@ class CrmUsersController extends Controller
             'pageTitle' => __('users'),
             'user' => $service->find($id),
             'permissionPages' => self::PERMISSION_PAGES,
+            'labelPermissions' => self::LABEL_PERMISSIONS,
         ]);
     }
 

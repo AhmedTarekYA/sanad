@@ -11,6 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -120,21 +121,29 @@ class WhatsappContactsController extends Controller
                 null,
                 'A1'
             );
-            $contactsSheet->getStyle('A1:E1')->getFont()->setBold(true);
-            foreach (range('A', 'E') as $column) {
-                $contactsSheet->getColumnDimension($column)->setAutoSize(true);
-            }
+            $contactsSheet->setCellValueExplicit('A2', '966512345678', DataType::TYPE_STRING);
+            $contactsSheet->getStyle('A1:E1')->getFont()->setBold(true)->getColor()->setARGB('FFFFFFFF');
+            $contactsSheet->getStyle('A1:E1')->getFill()->setFillType('solid')->getStartColor()->setARGB('FF128C7E');
+            $contactsSheet->getStyle('A2:E2')->getFill()->setFillType('solid')->getStartColor()->setARGB('FFE8F5E9');
+            $contactsSheet->getStyle('A1:E2')->getBorders()->getAllBorders()->setBorderStyle('thin');
+            $contactsSheet->getAutoFilter()->setRange('A1:E2');
+            $contactsSheet->freezePane('A2');
+            $contactsSheet->getColumnDimension('A')->setWidth(22);
+            $contactsSheet->getColumnDimension('B')->setWidth(28);
+            $contactsSheet->getColumnDimension('C')->setWidth(32);
+            $contactsSheet->getColumnDimension('D')->setWidth(24);
+            $contactsSheet->getColumnDimension('E')->setWidth(36);
 
             $guideSheet = $spreadsheet->createSheet();
             $guideSheet->setTitle('طريقة الاستخدام');
             $guideSheet->fromArray(
                 [
                     ['طريقة إضافة جهات الاتصال'],
-                    ['اكتب بيانات كل جهة اتصال في صف منفصل تحت عناوين الأعمدة.'],
+                    ['صف العناوين جاهز في أول صف ومرتب بهذا الترتيب: wa_id, name, email, source, note. لا تكتب العناوين بنفسك ولا تغيّرها.'],
+                    ['استبدل بيانات صف المثال ببيانات أول عميل، ثم أضف كل عميل جديد في صف مستقل أسفله.'],
                     ['wa_id: رقم واتساب بمفتاح الدولة، مثال سعودي: 966512345678. يمكن تركه فارغًا، لكن لا يمكن بدء محادثة بدون رقم.'],
                     ['name: اسم جهة الاتصال.'],
                     ['email و source و note: بيانات اختيارية.'],
-                    ['لا تحذف أو تغيّر أسماء الأعمدة في صفحة Contacts.'],
                 ],
                 null,
                 'A1'
@@ -142,6 +151,7 @@ class WhatsappContactsController extends Controller
             $guideSheet->getStyle('A1:A6')->getAlignment()->setWrapText(true);
             $guideSheet->getColumnDimension('A')->setWidth(100);
 
+            $spreadsheet->setActiveSheetIndex(0);
             (new Xlsx($spreadsheet))->save('php://output');
             $spreadsheet->disconnectWorksheets();
         }, 'whatsapp-contacts-template.xlsx', [

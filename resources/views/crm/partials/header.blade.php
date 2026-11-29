@@ -20,7 +20,7 @@
                     </div>
                 </li>
                 <li class="pc-h-item">
-                    <a href="#" class="pc-head-link dropdown-toggle arrow-none" id="theme-toggle" aria-label="Theme" aria-expanded="false"><i class="fal fa-palette" id="theme-toggle-icon"></i></a>
+                    <a href="#" class="pc-head-link dropdown-toggle arrow-none" id="theme-toggle" aria-label="Theme" aria-expanded="false"><i class="fal fa-sun" id="theme-toggle-icon"></i></a>
                     <div class="dropdown-menu dropdown-menu-end pc-h-dropdown crm-theme-menu" id="theme-menu">
                         <button type="button" class="dropdown-item crm-theme-option" data-theme-value="dark"><i class="fal fa-moon"></i><span>{{ app()->getLocale() === 'ar' ? 'دارك مود' : 'Dark mode' }}</span></button>
                         <button type="button" class="dropdown-item crm-theme-option" data-theme-value="light"><i class="fal fa-sun"></i><span>{{ app()->getLocale() === 'ar' ? 'عادي' : 'Normal' }}</span></button>
@@ -76,15 +76,15 @@
     background: #0b0c10;
 }
 body.crm-app[data-pc-theme="light"] .pc-header {
-    background: #fff;
-    --pc-header-color: #0b0c10;
-    --pc-active-background: rgba(32, 61, 244, .1);
-    color: #0b0c10;
-    border-bottom-color: #e7e8ee;
+    background: #203df4;
+    --pc-header-color: #fff;
+    --pc-active-background: rgba(255, 255, 255, .14);
+    color: #fff;
+    border-bottom-color: rgba(255, 255, 255, .08);
 }
 body.crm-app[data-pc-theme="light"] .pc-header .pc-head-link,
 body.crm-app[data-pc-theme="light"] .pc-header .crm-clock {
-    color: #0b0c10;
+    color: #fff;
 }
 .pc-header .header-wrapper { align-items: center; }
 .pc-header .pc-head-link { box-shadow: none; }

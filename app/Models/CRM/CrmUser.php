@@ -65,6 +65,12 @@ class CrmUser extends Authenticatable
             return true;
         }
 
+        // Labels page is accessible if the user has either the edit or delete label permission
+        if ($page === 'whatsapp_labels') {
+            return in_array('whatsapp_labels_edit', $this->permissions, true)
+                || in_array('whatsapp_labels_delete', $this->permissions, true);
+        }
+
         return in_array($page, $this->permissions, true);
     }
 

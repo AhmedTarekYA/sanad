@@ -6331,7 +6331,14 @@
                     event.preventDefault();
                     event.stopPropagation();
                     if (emojiBtn.disabled) return;
-                    setOpen(!picker.classList.contains('is-open'));
+                    const willOpen = !picker.classList.contains('is-open');
+                    if (willOpen) {
+                        const toolsMenu = document.getElementById('wb-composer-tools-menu');
+                        const toolsBtn = document.getElementById('wb-composer-tools-btn');
+                        if (toolsMenu) { toolsMenu.classList.remove('is-open'); toolsMenu.setAttribute('aria-hidden', 'true'); }
+                        if (toolsBtn) { toolsBtn.classList.remove('is-open'); toolsBtn.setAttribute('aria-expanded', 'false'); }
+                    }
+                    setOpen(willOpen);
                 });
 
                 picker.addEventListener('click', function (event) {
@@ -6428,7 +6435,14 @@
                     event.preventDefault();
                     event.stopPropagation();
                     if (button.disabled) return;
-                    setOpen(!menu.classList.contains('is-open'));
+                    const willOpen = !menu.classList.contains('is-open');
+                    if (willOpen) {
+                        const emojiPicker = document.getElementById('wb-emoji-picker');
+                        const emojiBtn = document.getElementById('wb-emoji-btn');
+                        if (emojiPicker) { emojiPicker.classList.remove('is-open'); emojiPicker.setAttribute('aria-hidden', 'true'); }
+                        if (emojiBtn) { emojiBtn.classList.remove('is-open'); emojiBtn.setAttribute('aria-expanded', 'false'); }
+                    }
+                    setOpen(willOpen);
                 });
 
                 if (imageBtn && fileInput) {

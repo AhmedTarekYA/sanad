@@ -53,6 +53,7 @@ class CrmUsersService extends MainService
         $data = $this->clearRequest($data);
         $data['is_active'] = $isActive;
         $data['permissions'] = $permissions;
+        $data['role'] = $data['role'] ?? 'agent';
 
         return $data;
     }

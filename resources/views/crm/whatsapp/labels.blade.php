@@ -27,6 +27,10 @@
     </style>
 @endsection
 
+@php($crmAuthUser = auth('crm')->user())
+@php($canEditLabels  = $crmAuthUser?->canAccess('whatsapp_labels_edit')  ?? false)
+@php($canDeleteLabels = $crmAuthUser?->canAccess('whatsapp_labels_delete') ?? false)
+
 @section('content')
     <div id="whatsapp-labels-root"
          data-store-url="{{ route('crm.whatsapp_labels.store') }}"
@@ -44,6 +48,7 @@
                     <h5 class="mb-1">{{ __('whatsapp_labels') }}</h5>
                     <small class="text-muted">{{ __('whatsapp_labels_hint') }}</small>
                 </div>
+                @if($canEditLabels)
                 <div class="d-flex flex-wrap gap-2">
                     <button type="button" class="btn btn-primary" id="wa-add-contact-tag">
                         <i class="fa fa-plus"></i> {{ __('whatsapp_add_contact_tag') }}
@@ -52,6 +57,7 @@
                         <i class="fa fa-plus"></i> {{ __('whatsapp_add_chat_tag') }}
                     </button>
                 </div>
+                @endif
             </div>
 
             <div class="col-12 col-lg-6">
@@ -84,6 +90,7 @@
                                         </td>
                                         <td>
                                             <div class="d-flex flex-wrap gap-2">
+                                                @if($canEditLabels)
                                                 <button type="button" class="btn btn-sm btn-primary"
                                                         data-scope="contact" data-action="edit"
                                                         data-id="{{ $tag->id }}"
@@ -92,12 +99,15 @@
                                                         title="{{ __('edit') }}">
                                                     <i class="fas fa-pen"></i>
                                                 </button>
+                                                @endif
+                                                @if($canDeleteLabels)
                                                 <button type="button" class="btn btn-sm btn-danger"
                                                         data-scope="contact" data-action="delete"
                                                         data-id="{{ $tag->id }}"
                                                         title="{{ __('delete') }}">
                                                     <i class="fas fa-trash"></i>
                                                 </button>
+                                                @endif
                                             </div>
                                         </td>
                                     </tr>
@@ -140,6 +150,7 @@
                                         </td>
                                         <td>
                                             <div class="d-flex flex-wrap gap-2">
+                                                @if($canEditLabels)
                                                 <button type="button" class="btn btn-sm btn-primary"
                                                         data-scope="chat" data-action="edit"
                                                         data-id="{{ $tag->id }}"
@@ -148,12 +159,15 @@
                                                         title="{{ __('edit') }}">
                                                     <i class="fas fa-pen"></i>
                                                 </button>
+                                                @endif
+                                                @if($canDeleteLabels)
                                                 <button type="button" class="btn btn-sm btn-danger"
                                                         data-scope="chat" data-action="delete"
                                                         data-id="{{ $tag->id }}"
                                                         title="{{ __('delete') }}">
                                                     <i class="fas fa-trash"></i>
                                                 </button>
+                                                @endif
                                             </div>
                                         </td>
                                     </tr>
