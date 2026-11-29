@@ -70,11 +70,13 @@
                                     <th>{{ __('request_text') }}</th>
                                     <th>{{ __('added_by') }}</th>
                                     <th>{{ __('created_at') }}</th>
+                                    @if($canEditSales || $canDeleteSales)
                                     <th style="width:170px;">{{ __('actions') }}</th>
+                                    @endif
                                 </tr>
                             </thead>
                             <tbody id="crm-sales-body">
-                                <tr><td colspan="8" class="text-center text-muted">{{ __('whatsapp_loading') }}</td></tr>
+                                <tr><td colspan="{{ ($canEditSales || $canDeleteSales) ? 8 : 7 }}" class="text-center text-muted">{{ __('whatsapp_loading') }}</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -112,9 +114,12 @@
                 });
             }
 
+            const hasActions = canEdit || canDelete;
+            const colSpan = hasActions ? 8 : 7;
+
             function render(items) {
                 if (!items.length) {
-                    body.innerHTML = `<tr><td colspan="8" class="text-center text-muted">${escapeHtml(labels.noSales)}</td></tr>`;
+                    body.innerHTML = `<tr><td colspan="${colSpan}" class="text-center text-muted">${escapeHtml(labels.noSales)}</td></tr>`;
                     return;
                 }
 
@@ -133,12 +138,10 @@
                             <td title="${escapeHtml(requestText)}">${escapeHtml(shortText)}</td>
                             <td>${escapeHtml(addedBy)}</td>
                             <td><small class="text-muted">${escapeHtml(createdAt)}</small></td>
-                            <td>
-                                <div class="d-flex gap-1">
+                            ${hasActions ? `<td><div class="d-flex gap-1">
                                     ${canEdit ? `<a class="btn btn-sm btn-primary" href="${root.dataset.editUrlTemplate.replace('__ID__', sale.id)}" title="{{ __('edit') }}"><i class="fas fa-pen"></i></a>` : ''}
                                     ${canDelete ? `<button type="button" class="btn btn-sm btn-danger" data-action="delete" data-id="${sale.id}" title="{{ __('delete') }}"><i class="fas fa-trash"></i></button>` : ''}
-                                </div>
-                            </td>
+                                </div></td>` : ''}
                         </tr>
                     `;
                 }).join('');
