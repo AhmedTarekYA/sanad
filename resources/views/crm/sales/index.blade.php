@@ -4,27 +4,36 @@
 
 @section('style')
     <link rel="stylesheet" href="{{ asset('admin/assets/cssbundle/dataTables.min.css') }}">
+    @include('sanad.components.date-range-picker-style')
 @endsection
+
+@php($crmSalesUser = auth('crm')->user())
+@php($canEditSales   = $crmSalesUser?->canAccess('crm_sales_edit')   ?? false)
+@php($canDeleteSales = $crmSalesUser?->canAccess('crm_sales_delete') ?? false)
 
 @section('content')
     <div id="crm-sales-root"
          data-index-url="{{ route('crm.crm_sales.index') }}"
          data-edit-url-template="{{ route('crm.crm_sales.edit', ['id' => '__ID__']) }}"
-         data-delete-url-template="{{ route('crm.crm_sales.destroy', ['id' => '__ID__']) }}">
+         data-delete-url-template="{{ route('crm.crm_sales.destroy', ['id' => '__ID__']) }}"
+         data-can-edit="{{ $canEditSales ? 'true' : 'false' }}"
+         data-can-delete="{{ $canDeleteSales ? 'true' : 'false' }}">
         <div class="row g-3">
             <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <h5 class="mb-0">{{ __('crm_sales') }}</h5>
+                @if($canEditSales)
                 <a href="{{ route('crm.crm_sales.create') }}" class="btn btn-primary">
                     <i class="fa fa-plus"></i> {{ __('create') }}
                 </a>
+                @endif
             </div>
 
             <div class="col-12">
                 <div class="card mb-3">
                     <div class="card-body py-2">
                         <div class="row g-2 align-items-end">
-                            <div class="col-12 col-md-4">
-                                <label class="form-label mb-1 small fw-semibold">{{ __('added_by') }}</label>
+                            <div class="col-12 col-md-3">
+                                <label for="crm-sales-filter-user" class="form-label mb-1 small fw-semibold">{{ __('added_by') }}</label>
                                 <select id="crm-sales-filter-user" class="form-select form-select-sm">
                                     <option value="">{{ __('all') }}</option>
                                     @foreach($users as $user)
@@ -32,9 +41,20 @@
                                     @endforeach
                                 </select>
                             </div>
-                            <div class="col-12 col-md-3">
+                            <div class="col-12 col-md-5">
+                                <label for="crm-sales-filter-date-range" class="form-label mb-1 small fw-semibold">{{ __('auth.date_from') }} – {{ __('auth.date_to') }}</label>
+                                <input type="text" id="crm-sales-filter-date-range" class="form-control form-control-sm crm-date-range-input"
+                                       data-start-field="#crm-sales-date-from" data-end-field="#crm-sales-date-to"
+                                       autocomplete="off" aria-label="{{ __('date_range_placeholder') }}">
+                                <input type="hidden" id="crm-sales-date-from">
+                                <input type="hidden" id="crm-sales-date-to">
+                            </div>
+                            <div class="col-12 col-md-4 d-flex gap-2">
                                 <button type="button" class="btn btn-primary btn-sm w-100" id="crm-sales-filter-apply">
                                     <i class="fa fa-filter"></i> {{ __('auth.filter') }}
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm w-100" id="crm-sales-filter-reset" aria-label="{{ __('date_range_reset') }}" title="{{ __('date_range_reset') }}">
+                                    <i class="fa fa-rotate-left" aria-hidden="true"></i> {{ __('date_range_reset') }}
                                 </button>
                             </div>
                         </div>
@@ -70,12 +90,16 @@
 
 @section('js')
     <script src="{{ asset('admin/assets/js/bundle/dataTables.bundle.js') }}"></script>
+    @include('sanad.components.date-range-picker-script')
     <script>
         (function () {
             const root = document.getElementById('crm-sales-root');
             const body = document.getElementById('crm-sales-body');
             const indexUrl = root.dataset.indexUrl;
+            const canEdit   = root.dataset.canEdit   === 'true';
+            const canDelete = root.dataset.canDelete === 'true';
             const filterUser = document.getElementById('crm-sales-filter-user');
+            const filterDateRange = document.getElementById('crm-sales-filter-date-range');
             const labels = {
                 noSales: '{{ __('whatsapp_no_results') }}',
                 failed: '{{ __('whatsapp_request_failed') }}',
@@ -111,8 +135,8 @@
                             <td><small class="text-muted">${escapeHtml(createdAt)}</small></td>
                             <td>
                                 <div class="d-flex gap-1">
-                                    <a class="btn btn-sm btn-primary" href="${root.dataset.editUrlTemplate.replace('__ID__', sale.id)}" title="{{ __('edit') }}"><i class="fas fa-pen"></i></a>
-                                    <button type="button" class="btn btn-sm btn-danger" data-action="delete" data-id="${sale.id}" title="{{ __('delete') }}"><i class="fas fa-trash"></i></button>
+                                    ${canEdit ? `<a class="btn btn-sm btn-primary" href="${root.dataset.editUrlTemplate.replace('__ID__', sale.id)}" title="{{ __('edit') }}"><i class="fas fa-pen"></i></a>` : ''}
+                                    ${canDelete ? `<button type="button" class="btn btn-sm btn-danger" data-action="delete" data-id="${sale.id}" title="{{ __('delete') }}"><i class="fas fa-trash"></i></button>` : ''}
                                 </div>
                             </td>
                         </tr>
@@ -125,7 +149,11 @@
                     url: indexUrl,
                     type: 'GET',
                     headers: { 'Accept': 'application/json' },
-                    data: { crm_user_id: filterUser.value },
+                    data: {
+                        crm_user_id: filterUser.value,
+                        date_from: document.getElementById('crm-sales-date-from').value,
+                        date_to: document.getElementById('crm-sales-date-to').value,
+                    },
                     success: function (response) {
                         render((response.data || {}).items || []);
                     },
@@ -136,6 +164,15 @@
             }
 
             document.getElementById('crm-sales-filter-apply').addEventListener('click', load);
+            document.getElementById('crm-sales-filter-reset').addEventListener('click', function () {
+                filterUser.value = '';
+                filterDateRange.value = '';
+                document.getElementById('crm-sales-date-from').value = '';
+                document.getElementById('crm-sales-date-to').value = '';
+                load();
+            });
+
+            window.initSanadDateRangePicker('#crm-sales-filter-date-range');
 
             body.addEventListener('click', function (event) {
                 const button = event.target.closest('[data-action="delete"]');

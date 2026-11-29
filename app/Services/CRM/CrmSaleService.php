@@ -13,11 +13,13 @@ class CrmSaleService extends MainService
         $this->model = $model;
     }
 
-    public function listSales(?int $crmUserId = null): Collection
+    public function listSales(?int $crmUserId = null, ?string $dateFrom = null, ?string $dateTo = null): Collection
     {
         return $this->model->query()
             ->with('crmUser:id,name')
             ->when($crmUserId, fn ($query) => $query->where('crm_user_id', $crmUserId))
+            ->when($dateFrom, fn ($query) => $query->whereDate('created_at', '>=', $dateFrom))
+            ->when($dateTo, fn ($query) => $query->whereDate('created_at', '<=', $dateTo))
             ->latest()
             ->get();
     }

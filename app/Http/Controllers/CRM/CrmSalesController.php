@@ -16,8 +16,18 @@ class CrmSalesController extends Controller
     public function index(Request $request, CrmSaleService $service, CrmUsersService $usersService): View|JsonResponse
     {
         if ($request->ajax() || $request->wantsJson()) {
+            $filters = $request->validate([
+                'crm_user_id' => ['nullable', 'integer'],
+                'date_from' => ['nullable', 'date_format:Y-m-d'],
+                'date_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_from'],
+            ]);
+
             return jsonSuccess([
-                'items' => $service->listSales($request->integer('crm_user_id') ?: null),
+                'items' => $service->listSales(
+                    ! empty($filters['crm_user_id']) ? (int) $filters['crm_user_id'] : null,
+                    $filters['date_from'] ?? null,
+                    $filters['date_to'] ?? null,
+                ),
             ]);
         }
 

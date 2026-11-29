@@ -1,5 +1,18 @@
 @php($user = $user ?? null)
 @php($selectedPermissions = old('permissions', $user->permissions ?? []))
+<style>
+.crm-img-uploader{width:110px;height:110px;border:2px dashed #dee2e6;border-radius:14px;cursor:pointer;overflow:hidden;position:relative;background:#f8f9fa;transition:border-color .2s,background .2s;flex:0 0 auto}
+.crm-img-uploader:hover{border-color:#203df4;background:#f0f3ff}
+.crm-img-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:5px;color:#9aa0ac;pointer-events:none}
+.crm-img-empty i{font-size:26px;opacity:.6}
+.crm-img-empty span{font-size:11px;font-weight:600}
+.crm-img-has{position:relative;width:100%;height:100%}
+.crm-img-has img{width:100%;height:100%;object-fit:cover;display:block}
+.crm-img-clear{position:absolute;top:5px;inset-inline-end:5px;width:22px;height:22px;border:none;background:rgba(0,0,0,.55);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:11px;padding:0;line-height:1;z-index:1}
+.crm-img-clear:hover{background:rgba(220,53,69,.85)}
+[data-pc-theme="dark"] .crm-img-uploader{border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.04)}
+[data-pc-theme="dark"] .crm-img-uploader:hover{border-color:#203df4;background:rgba(32,61,244,.1)}
+</style>
 <form id="crm-user-form" class="from-submit-global" data-action="{{ $action }}" enctype="multipart/form-data">
     @csrf
     @if($method !== 'POST')
@@ -25,7 +38,7 @@
             <label class="form-label fw-semibold">{{ __('password') }} @if(! $user)<span class="text-danger">*</span>@endif</label>
             <input type="password" name="password" class="form-control" dir="ltr" autocomplete="new-password" @if(! $user) data-validation="required,length" data-validation-length="min6" @endif>
             @if($user)
-                <div class="form-text">{{ __('password') }} — {{ __('all') }}: {{ __('optional') }}</div>
+                <div class="form-text">{{ __('optional') }}</div>
             @endif
         </div>
         <div class="col-md-6">
@@ -36,9 +49,19 @@
             </select>
         </div>
         <div class="col-12">
-            <label for="image" class="form-label fw-semibold">{{ __('image') }}</label>
-            <input type="file" id="image" name="image" class="dropify" data-allowed-file-extensions="jpg jpeg png webp"
-                   @if($user && $user->image) data-default-file="{{ $user->image_url }}" @endif>
+            <label class="form-label fw-semibold d-block">{{ __('image') }}</label>
+            <input type="file" name="image" id="crm-img-input" accept=".jpg,.jpeg,.png,.webp" class="d-none">
+            <div class="crm-img-uploader" id="crm-img-uploader" title="{{ __('image') }}">
+                <div class="crm-img-empty" id="crm-img-empty" @if($user && $user->image) style="display:none" @endif>
+                    <i class="fal fa-image"></i>
+                    <span>{{ __('image') }}</span>
+                </div>
+                <div class="crm-img-has" id="crm-img-has" @if(! ($user && $user->image)) style="display:none" @endif>
+                    <img id="crm-img-thumb" src="{{ ($user && $user->image) ? $user->image_url : '' }}" alt="">
+                    <button type="button" class="crm-img-clear" id="crm-img-clear" title="{{ __('remove') }}"><i class="fal fa-times"></i></button>
+                </div>
+            </div>
+            <div class="form-text mt-1">JPG, PNG, WEBP — 4MB</div>
         </div>
         <div class="col-12">
             <label class="form-label fw-semibold">{{ __('permissions') }}</label>
@@ -54,9 +77,9 @@
                 @endforeach
             </div>
             <div class="border rounded p-3 bg-light">
-                <div class="fw-semibold mb-2 small text-muted">{{ __('whatsapp_labels') }}</div>
+                <div class="fw-semibold mb-2 small text-muted">{{ __('crm_sales') }}</div>
                 <div class="row g-2">
-                    @foreach($labelPermissions as $perm)
+                    @foreach($salesPermissions as $perm)
                         <div class="col-md-4">
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" name="permissions[]" value="{{ $perm }}"
@@ -75,3 +98,41 @@
         <a href="{{ route('crm.users.index') }}" class="btn btn-outline-secondary">{{ __('cancel') }}</a>
     </div>
 </form>
+<script>
+(function () {
+    var uploader = document.getElementById('crm-img-uploader');
+    var input    = document.getElementById('crm-img-input');
+    var empty    = document.getElementById('crm-img-empty');
+    var has      = document.getElementById('crm-img-has');
+    var thumb    = document.getElementById('crm-img-thumb');
+    var clear    = document.getElementById('crm-img-clear');
+    if (!uploader || !input) return;
+
+    uploader.addEventListener('click', function (e) {
+        if (e.target.closest('#crm-img-clear')) return;
+        input.click();
+    });
+
+    input.addEventListener('change', function () {
+        var file = input.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (e) {
+            thumb.src = e.target.result;
+            empty.style.display = 'none';
+            has.style.display = '';
+        };
+        reader.readAsDataURL(file);
+    });
+
+    if (clear) {
+        clear.addEventListener('click', function (e) {
+            e.stopPropagation();
+            input.value = '';
+            thumb.src = '';
+            empty.style.display = '';
+            has.style.display = 'none';
+        });
+    }
+})();
+</script>

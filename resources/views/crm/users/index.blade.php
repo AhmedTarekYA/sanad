@@ -31,7 +31,6 @@
                                         <th>{{ __('name') }}</th>
                                         <th>{{ __('email') }}</th>
                                         <th>{{ __('phone') }}</th>
-                                        <th>{{ __('role') }}</th>
                                         <th>{{ __('status') }}</th>
                                         <th>{{ __('actions') }}</th>
                                     </tr>
@@ -63,8 +62,6 @@
                 cancel: '{{ __('cancel') }}',
                 confirm: '{{ __('whatsapp_delete_contact_confirm') }}',
                 done: '{{ __('auth.done successfully') }}',
-                admin: '{{ __('admin') }}',
-                agent: '{{ __('agent') }}',
                 active: '{{ __('active') }}',
                 inactive: '{{ __('inactive') }}',
             };
@@ -84,7 +81,6 @@
                 { data: 'name', render: function (v) { return '<span class="fw-bold">' + esc(v) + '</span>'; } },
                 { data: 'email', render: function (v) { return '<span dir="ltr">' + esc(v) + '</span>'; } },
                 { data: 'phone', render: function (v) { return '<span dir="ltr">' + esc(v || '') + '</span>'; } },
-                { data: 'role', render: function (v) { return esc(v === 'admin' ? L.admin : L.agent); } },
                 {
                     data: 'is_active',
                     render: function (v) {

@@ -965,6 +965,8 @@
     "slug": "الرابط المختصر",
     "whatsapp_menu": "واتساب",
     "crm_sales": "المبيعات",
+    "crm_sales_edit": "إضافة وتعديل المبيعات",
+    "crm_sales_delete": "حذف المبيعات",
     "management": "الإدارة",
     "agent": "موظف",
     "customer_name": "اسم العميل",
@@ -977,8 +979,7 @@
     "whatsapp_broadcasts": "الحملات التسويقية",
     "whatsapp_contacts": "جهات الاتصال",
     "whatsapp_labels": "التصنيفات",
-    "whatsapp_labels_edit": "تعديل التصنيفات",
-    "whatsapp_labels_delete": "حذف التصنيفات",
+
     "whatsapp_quick_replies": "الرد السريع",
     "whatsapp_business_hours": "ساعات العمل",
     "whatsapp_analytics": "التقارير",
