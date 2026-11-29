@@ -4,7 +4,7 @@
 @php($whatsappPages = [
     'whatsapp_business_settings' => 'fal fa-gear',
     'whatsapp_setup'             => 'fal fa-plug',
-    'whatsapp_chat'              => 'fal fa-comment-dots',
+    'whatsapp_chat'              => null,
     'whatsapp_broadcasts'        => 'fal fa-bullhorn',
     'whatsapp_contacts'          => 'fal fa-address-book',
     'whatsapp_labels'            => 'fal fa-tag',
@@ -32,7 +32,13 @@
                     @if($crmUser && $crmUser->canAccess($page))
                         <li class="pc-item {{ $currentRoute === 'crm.'.$page ? 'active' : '' }}">
                             <a class="pc-link" href="{{ route('crm.'.$page) }}">
-                                <span class="pc-micon"><i class="{{ $icon }}" aria-hidden="true"></i></span>
+                                <span class="pc-micon">
+                                    @if($page === 'whatsapp_chat')
+                                        <img src="{{ $sidebarLogo }}" alt="" aria-hidden="true" class="crm-sidebar-chat-icon">
+                                    @else
+                                        <i class="{{ $icon }}" aria-hidden="true"></i>
+                                    @endif
+                                </span>
                                 <span class="pc-mtext">{{ __($page) }}</span>
                             </a>
                         </li>
@@ -200,6 +206,12 @@ body.crm-app[data-pc-theme="light"] .pc-sidebar.wb-crm-compact .pc-caption label
 .pc-sidebar.wb-crm-compact .pc-micon i {
     font-size: 19px;
     color: inherit !important;
+}
+.pc-sidebar.wb-crm-compact .crm-sidebar-chat-icon {
+    display: block;
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
 }
 
 .pc-sidebar.wb-crm-compact .pc-mtext {
