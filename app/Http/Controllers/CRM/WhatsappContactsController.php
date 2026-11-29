@@ -11,6 +11,9 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class WhatsappContactsController extends Controller
 {
@@ -101,6 +104,49 @@ class WhatsappContactsController extends Controller
         $result = $service->importForUser($user, $request->file('file')->getRealPath());
 
         return jsonSuccess($result, null, 201);
+    }
+
+    public function downloadTemplate(): StreamedResponse
+    {
+        return response()->streamDownload(function (): void {
+            $spreadsheet = new Spreadsheet;
+            $contactsSheet = $spreadsheet->getActiveSheet();
+            $contactsSheet->setTitle('Contacts');
+            $contactsSheet->fromArray(
+                [
+                    ['wa_id', 'name', 'email', 'source', 'note'],
+                    ['966512345678', 'اسم العميل', '', 'إضافة من ملف', ''],
+                ],
+                null,
+                'A1'
+            );
+            $contactsSheet->getStyle('A1:E1')->getFont()->setBold(true);
+            foreach (range('A', 'E') as $column) {
+                $contactsSheet->getColumnDimension($column)->setAutoSize(true);
+            }
+
+            $guideSheet = $spreadsheet->createSheet();
+            $guideSheet->setTitle('طريقة الاستخدام');
+            $guideSheet->fromArray(
+                [
+                    ['طريقة إضافة جهات الاتصال'],
+                    ['اكتب بيانات كل جهة اتصال في صف منفصل تحت عناوين الأعمدة.'],
+                    ['wa_id: رقم واتساب بمفتاح الدولة، مثال سعودي: 966512345678. يمكن تركه فارغًا، لكن لا يمكن بدء محادثة بدون رقم.'],
+                    ['name: اسم جهة الاتصال.'],
+                    ['email و source و note: بيانات اختيارية.'],
+                    ['لا تحذف أو تغيّر أسماء الأعمدة في صفحة Contacts.'],
+                ],
+                null,
+                'A1'
+            );
+            $guideSheet->getStyle('A1:A6')->getAlignment()->setWrapText(true);
+            $guideSheet->getColumnDimension('A')->setWidth(100);
+
+            (new Xlsx($spreadsheet))->save('php://output');
+            $spreadsheet->disconnectWorksheets();
+        }, 'whatsapp-contacts-template.xlsx', [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
     }
 
     public function notesIndex(int $id, Request $request, WhatsappContactService $service): JsonResponse

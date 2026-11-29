@@ -67,8 +67,8 @@ class WhatsappContactService extends MainService
         }
 
         return $query
-            ->orderByDesc('last_activity')
-            ->orderBy('wa_id')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->simplePaginate($limit)
             ->appends($filters);
     }

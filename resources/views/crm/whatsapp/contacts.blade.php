@@ -41,7 +41,12 @@
                     <button type="button" class="btn btn-primary" id="wa-add-contact">
                         <i class="fa fa-plus"></i> {{ __('whatsapp_add_contact') }}
                     </button>
-<button type="button" class="btn btn-outline-primary" id="wa-import-open"><i class="fa fa-file-excel"></i> {{ __('whatsapp_import_contacts') }}</button>
+                    <a class="btn btn-outline-primary" href="{{ route('crm.whatsapp_contacts.template') }}">
+                        <i class="fa fa-download"></i> {{ __('whatsapp_download_add_template') }}
+                    </a>
+                    <button type="button" class="btn btn-outline-secondary" id="wa-import-open">
+                        <i class="fa fa-file-excel"></i> {{ __('whatsapp_import_contacts') }}
+                    </button>
                 </div>
             </div>
 
@@ -116,7 +121,7 @@
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <label class="form-label">{{ __('whatsapp_number') }}</label>
-                                <input type="text" id="wa-contact-wa-id" class="form-control" dir="ltr" maxlength="30">
+                                <input type="text" id="wa-contact-wa-id" class="form-control" dir="ltr" maxlength="30" placeholder="{{ __('whatsapp_number_placeholder') }}">
                                 <div class="form-text">{{ __('whatsapp_number_input_hint') }}</div>
                             </div>
                             <div class="col-md-6">
@@ -168,7 +173,14 @@
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('close') }}"></button>
                     </div>
                     <div class="modal-body">
-                        <div class="alert alert-light border small py-2 px-3">{{ __('whatsapp_csv_import_hint') }}</div>
+                        <div class="alert alert-light border small py-2 px-3">
+                            <p class="mb-2">{{ __('whatsapp_import_template_help') }}</p>
+                            <ul class="mb-0 ps-3">
+                                <li><code>wa_id</code> — {{ __('whatsapp_import_wa_id_help') }}</li>
+                                <li><code>name</code> — {{ __('whatsapp_import_name_help') }}</li>
+                                <li><code>email</code>, <code>source</code>, <code>note</code> — {{ __('whatsapp_import_optional_fields_help') }}</li>
+                            </ul>
+                        </div>
                         <div class="mb-3">
                             <label class="form-label" for="wa-import-file">{{ __('whatsapp_import') }}</label>
                             <input type="file" class="form-control" id="wa-import-file" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel">
