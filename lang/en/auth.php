@@ -14,7 +14,7 @@ return [
     */
 
     'failed' => 'These credentials do not match our records.',
-    'password' => 'password.',
+    'password' => 'Password',
     'throttle' => 'Too many login attempts. Please try again in :seconds seconds.',
     'failed email' => 'Email is not registered',
     'an error occurred' => 'an error occurred',
@@ -93,7 +93,7 @@ return [
     'arabic' => 'In Arabic',
     'english' => 'In English',
     'failed' => 'These credentials do not match our records.',
-    'password' => 'password.',
+    'password' => 'Password',
     'throttle' => 'Too many login attempts. Please try again in :seconds seconds.',
     'failed email' => 'Email is not registered',
     'an error occurred' => 'an error occurred',
