@@ -3893,6 +3893,151 @@
                 padding: 14px 12px;
             }
         }
+
+        #whats-chat-root .wb-chat.is-empty .wb-chat-header,
+        #whats-chat-root .wb-chat.is-empty .wb-quick-actions,
+        #whats-chat-root .wb-chat.is-empty .wb-composer {
+            display: none;
+        }
+
+        #whats-chat-root .wb-chat.is-empty .wb-messages {
+            display: grid;
+            place-items: center;
+            padding: clamp(24px, 5vw, 72px);
+            background-color: #f7f8fb;
+            background-image: none;
+        }
+
+        #whats-chat-root .wb-empty-state {
+            width: min(100%, 390px);
+            color: #64748b;
+            text-align: center;
+        }
+
+        #whats-chat-root .wb-empty-state__art {
+            position: relative;
+            width: 212px;
+            height: 176px;
+            margin: 0 auto 22px;
+        }
+
+        #whats-chat-root .wb-empty-state__halo {
+            position: absolute;
+            top: 18px;
+            left: 50%;
+            display: grid;
+            width: 112px;
+            height: 112px;
+            place-items: center;
+            border: 1px solid rgba(37, 211, 102, 0.18);
+            border-radius: 50%;
+            background: rgba(37, 211, 102, 0.08);
+            transform: translateX(-50%);
+        }
+
+        #whats-chat-root .wb-empty-state__icon {
+            display: grid;
+            width: 72px;
+            height: 72px;
+            place-items: center;
+            border-radius: 50%;
+            background: #25d366;
+            color: #fff;
+            font-size: 38px;
+            animation: wb-empty-state-float 3s ease-in-out infinite;
+        }
+
+        #whats-chat-root .wb-empty-state__message {
+            position: absolute;
+            top: 50px;
+            display: flex;
+            width: 62px;
+            height: 46px;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            border: 1px solid #e7ebf1;
+            border-radius: 14px;
+            background: #fff;
+            box-shadow: 0 5px 14px rgba(23, 32, 51, 0.06);
+        }
+
+        #whats-chat-root .wb-empty-state__message--left {
+            left: 2px;
+            animation: wb-empty-state-float 3.4s ease-in-out 0.2s infinite;
+        }
+
+        #whats-chat-root .wb-empty-state__message--right {
+            right: 2px;
+            top: 94px;
+            width: 72px;
+            height: 42px;
+            background: #f0fbf4;
+            animation: wb-empty-state-float 3.4s ease-in-out 0.7s infinite;
+        }
+
+        #whats-chat-root .wb-empty-state__message span {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: #a8b2c2;
+        }
+
+        #whats-chat-root .wb-empty-state__message--right span {
+            background: #25d366;
+        }
+
+        #whats-chat-root .wb-empty-state__title {
+            margin: 0 0 8px;
+            color: #1f2a3d;
+            font-size: 20px;
+            font-weight: 700;
+            text-wrap: balance;
+        }
+
+        #whats-chat-root .wb-empty-state__hint {
+            margin: 0;
+            font-size: 14px;
+            line-height: 1.7;
+            text-wrap: pretty;
+        }
+
+        [data-pc-theme="dark"] #whats-chat-root .wb-chat.is-empty .wb-messages {
+            background-color: #1b1e2a;
+        }
+
+        [data-pc-theme="dark"] #whats-chat-root .wb-empty-state {
+            color: rgba(255, 255, 255, 0.58);
+        }
+
+        [data-pc-theme="dark"] #whats-chat-root .wb-empty-state__title {
+            color: rgba(255, 255, 255, 0.92);
+        }
+
+        [data-pc-theme="dark"] #whats-chat-root .wb-empty-state__message {
+            border-color: rgba(255, 255, 255, 0.1);
+            background: #262a38;
+        }
+
+        [data-pc-theme="dark"] #whats-chat-root .wb-empty-state__message--right {
+            background: #20382d;
+        }
+
+        @keyframes wb-empty-state-float {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-5px);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            #whats-chat-root .wb-empty-state__icon,
+            #whats-chat-root .wb-empty-state__message {
+                animation: none;
+            }
+        }
     </style>
 @endsection
 
@@ -4145,7 +4290,7 @@
             <button class="wb-sidebar-backdrop" type="button" id="wb-sidebar-backdrop"
                 aria-label="{{ __('close') }}"></button>
 
-            <div class="wb-chat">
+            <div class="wb-chat {{ isset($activeConversation) && $activeConversation ? '' : 'is-empty' }}">
                 <div class="wb-chat-header">
                     <div class="wb-chat-head-left">
                         <button class="wb-icon-btn wb-mobile-back" type="button" id="wb-mobile-back"
@@ -4388,12 +4533,16 @@
                             <div class="wb-empty">{{ __('whatsapp_no_messages') }}</div>
                         @endif
                     @else
-                        <div class="wb-empty">
-                            <div>
-                                <div style="font-weight: 800; color: var(--wb-text); margin-bottom: 6px;">
-                                    {{ __('whatsapp_inbox') }}</div>
-                                <div>{{ __('whatsapp_choose_conversation') }}</div>
+                        <div class="wb-empty-state" role="status" aria-live="polite">
+                            <div class="wb-empty-state__art" aria-hidden="true">
+                                <div class="wb-empty-state__halo">
+                                    <div class="wb-empty-state__icon"><i class="fab fa-whatsapp"></i></div>
+                                </div>
+                                <div class="wb-empty-state__message wb-empty-state__message--left"><span></span><span></span><span></span></div>
+                                <div class="wb-empty-state__message wb-empty-state__message--right"><span></span><span></span><span></span></div>
                             </div>
+                            <h2 class="wb-empty-state__title">{{ __('whatsapp_inbox') }}</h2>
+                            <p class="wb-empty-state__hint">{{ __('whatsapp_choose_conversation') }}</p>
                         </div>
                     @endif
                 </div>
@@ -4872,6 +5021,9 @@
                 isFirstMessagesRender = true;
                 clearReplyToMessage();
                 updateActiveConversationUi(conversation || {});
+
+                const chatPane = document.querySelector('.wb-chat');
+                if (chatPane) chatPane.classList.remove('is-empty');
 
                 const messagesBox = document.querySelector('.wb-messages');
                 if (messagesBox) {
