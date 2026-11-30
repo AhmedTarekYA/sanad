@@ -7,6 +7,7 @@ use App\Models\Sanad\MainSetting;
 use App\Models\Sanad\Setting;
 use App\Repositories\Contracts\WhatsappBusinessRepositoryInterface;
 use App\Repositories\Sanad\WhatsappBusinessCloudApiRepository;
+use App\Services\CRM\CrmAccountService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -67,6 +68,14 @@ class AppServiceProvider extends ServiceProvider
             $view->with('main_setting', app('main_setting'));
             $view->with('user_permission_list', app('user_permission_list'));
             $view->with('consultationUnreadCount', ConsultationRequest::where('is_read', false)->count());
+        });
+
+        View::composer('crm.partials.header', function (\Illuminate\View\View $view): void {
+            $user = Auth::guard('crm')->user();
+
+            if ($user !== null) {
+                $view->with('crmSubscription', app(CrmAccountService::class)->subscription($user));
+            }
         });
     }
 }

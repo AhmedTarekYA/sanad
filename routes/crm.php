@@ -3,6 +3,7 @@
 use App\Http\Controllers\CRM\CrmAuthController;
 use App\Http\Controllers\CRM\CrmDashboardController;
 use App\Http\Controllers\CRM\CrmSalesController;
+use App\Http\Controllers\CRM\CrmSubscriptionController;
 use App\Http\Controllers\CRM\CrmUsersController;
 use App\Http\Controllers\CRM\WhatsappAnalyticsController;
 use App\Http\Controllers\CRM\WhatsappBroadcastController;
@@ -13,6 +14,7 @@ use App\Http\Controllers\CRM\WhatsappContactsController;
 use App\Http\Controllers\CRM\WhatsappLabelsController;
 use App\Http\Controllers\CRM\WhatsappQuickRepliesController;
 use App\Http\Controllers\CRM\WhatsappWebhookController;
+use App\Http\Middleware\EnsureCrmSubscriptionIsActive;
 use App\Http\Middleware\SetCrmLocale;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -32,7 +34,10 @@ Route::domain(config('app.crm_domain'))->name('crm.')->middleware(SetCrmLocale::
         Route::post('/login', [CrmAuthController::class, 'login'])->name('login.attempt');
     });
 
-    Route::middleware(['auth:crm', 'crmPermission'])->group(function (): void {
+    Route::middleware(['auth:crm', EnsureCrmSubscriptionIsActive::class, 'crmPermission'])->group(function (): void {
+        Route::get('/subscription-expired', [CrmSubscriptionController::class, 'expired'])->name('subscription.expired');
+        Route::get('/subscription-status', [CrmSubscriptionController::class, 'status'])->name('subscription.status');
+
         Route::get('/', [CrmDashboardController::class, 'index'])->name('dashboard');
 
         Route::middleware('crmPermission:users')->group(function (): void {

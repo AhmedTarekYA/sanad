@@ -64,7 +64,7 @@ class CrmTest extends TestCase
         }
     }
 
-    public function test_inactive_or_expired_crm_user_cannot_login(): void
+    public function test_inactive_accounts_cannot_login_and_expired_accounts_are_sent_to_renewal(): void
     {
         $inactive = CrmUser::factory()->inactive()->create([
             'email' => 'inactive@test.com',
@@ -84,7 +84,7 @@ class CrmTest extends TestCase
         $this->post($this->baseUrl.'/login', [
             'email' => $expired->email,
             'password' => 'password',
-        ])->assertSessionHasErrors('email');
+        ])->assertRedirect(route('crm.subscription.expired'));
     }
 
     public function test_customer_tag_filter_only_shows_owned_matching_conversations(): void

@@ -3,16 +3,18 @@
 namespace App\Http\Controllers\CRM;
 
 use App\Http\Controllers\Controller;
-use App\Models\CRM\CrmUser;
+use App\Http\Requests\CRM\CrmLoginRequest;
+use App\Services\CRM\CrmAccountService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class CrmAuthController extends Controller
 {
+    public function __construct(private CrmAccountService $accounts) {}
+
     public function showLogin(): View|RedirectResponse
     {
         if (Auth::guard('crm')->check()) {
@@ -31,46 +33,18 @@ class CrmAuthController extends Controller
         return view('crm.auth.loginn');
     }
 
-    public function login(Request $request): JsonResponse|RedirectResponse
+    public function login(CrmLoginRequest $request): JsonResponse|RedirectResponse
     {
-        $credentials = $request->validate([
-            'email' => ['required', 'email'],
-            'password' => ['required', 'string'],
-        ]);
-
-        $user = CrmUser::where('email', $credentials['email'])->first();
-
-        if (! $user) {
-            throw ValidationException::withMessages([
-                'email' => __('auth.failed'),
-            ]);
-        }
-
-        if (! $user->is_active) {
-            throw ValidationException::withMessages([
-                'email' => __('auth.crm_account_inactive'),
-            ]);
-        }
-
-        if ($user->subscription_ends_at && $user->subscription_ends_at->isPast()) {
-            throw ValidationException::withMessages([
-                'email' => __('auth.crm_subscription_expired'),
-            ]);
-        }
-
-        if (! Auth::guard('crm')->attempt($credentials)) {
-            throw ValidationException::withMessages([
-                'email' => __('auth.failed'),
-            ]);
-        }
-
+        $user = $this->accounts->authenticate($request->validated());
         $request->session()->regenerate();
+        $subscription = $this->accounts->subscription($user);
+        $destination = $subscription['expired'] ? route('crm.subscription.expired') : route('crm.dashboard');
 
         if ($request->expectsJson()) {
-            return jsonSuccess(['url' => '/'], __('auth.login successful'));
+            return jsonSuccess(['url' => $destination], __('auth.login successful'));
         }
 
-        return redirect()->intended('/');
+        return $subscription['expired'] ? redirect()->to($destination) : redirect()->intended($destination);
     }
 
     public function logout(Request $request): RedirectResponse

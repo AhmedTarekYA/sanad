@@ -30,7 +30,7 @@ class CrmPermission
                 $page = 'whatsapp_contacts';
             }
 
-            if (in_array($page, ['', 'dashboard', 'logout'], true)) {
+            if (in_array($page, ['', 'dashboard', 'logout', 'subscription'], true)) {
                 return $next($request);
             }
         }

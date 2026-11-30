@@ -1,0 +1,27 @@
+<?php
+
+return [
+    'active' => 'Subscription active',
+    'unlimited' => 'No expiry date',
+    'days_remaining' => '{0} Subscription expired|{1} 1 day remaining|[2,*] :count days remaining',
+    'expires_on' => 'Expires on',
+    'expired_title' => 'Your subscription ended. Your next success is waiting.',
+    'page_title' => 'Time to renew your subscription',
+    'badge' => 'A short pause. A fresh start.',
+    'description' => 'Renew your subscription and get back to managing your customers and conversations in one place. Contact support for renewal details and payment options.',
+    'encouragement' => 'Every conversation is a new opportunity. Let’s keep your customer success growing.',
+    'expired_on' => 'Subscription ended on',
+    'account' => 'Your account',
+    'contact_support' => 'Contact support to renew & pay',
+    'check_renewal' => 'I’ve renewed — return to CRM',
+    'renewal_hint' => 'Once payment is confirmed and your subscription is updated by the team, return to your account.',
+    'support_message' => 'Hello, I would like to renew my Chat Business subscription and learn about payment options. My account email is: :email',
+    'renewal_subject' => 'Chat Business subscription renewal',
+    'support_email' => 'Or email our support team',
+    'visual_title' => 'Your next step brings you closer to customers',
+    'visual_subtitle' => 'Organize conversations. Follow opportunities. Grow your business.',
+    'visual_customers' => 'Your customers',
+    'visual_conversations' => 'Your conversations',
+    'visual_growth' => 'Your next success',
+    'renewal_pending' => 'Your subscription has not been renewed yet. Contact support to complete renewal, then try again.',
+];

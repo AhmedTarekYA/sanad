@@ -11,6 +11,27 @@
         </div>
         <div class="ms-auto">
             <ul class="list-unstyled d-flex align-items-center mb-0">
+                @if(isset($crmSubscription))
+                    <li class="pc-h-item crm-subscription-item">
+                        <div class="crm-subscription {{ $crmSubscription['remaining_days'] !== null && $crmSubscription['remaining_days'] <= 7 ? 'is-ending' : '' }}"
+                            id="crm-subscription"
+                            data-ends-at="{{ $crmSubscription['ends_at'] ?? '' }}"
+                            data-server-now="{{ $crmSubscription['server_now'] }}"
+                            data-status-url="{{ route('crm.subscription.status') }}"
+                            data-expired-url="{{ route('crm.subscription.expired') }}"
+                            data-login-url="{{ route('crm.login') }}">
+                            <i class="fal fa-calendar-alt" aria-hidden="true"></i>
+                            <div class="crm-subscription-text">
+                                <strong id="crm-subscription-remaining">{{ $crmSubscription['remaining_label'] }}</strong>
+                                <span>
+                                    <span id="crm-subscription-expiry-prefix" {{ $crmSubscription['ends_at'] ? '' : 'hidden' }}>{{ __('crm_subscription.expires_on') }}</span>
+                                    <time id="crm-subscription-expiry" datetime="{{ $crmSubscription['ends_at'] ?? '' }}"
+                                        title="{{ $crmSubscription['expires_label'] }}">{{ $crmSubscription['ends_at'] ? substr($crmSubscription['expires_label'], 0, 10) : __('crm_subscription.unlimited') }}</time>
+                                </span>
+                            </div>
+                        </div>
+                    </li>
+                @endif
                 <li class="pc-h-item crm-clock-item d-none d-md-flex">
                     <div class="crm-clock" title="{{ __('date') }}">
                         <div class="crm-clock-text">
@@ -94,6 +115,24 @@ body.crm-app[data-pc-theme="light"] .pc-header .crm-clock {
 .pc-header .crm-profile-dropdown .wid-40{width:40px;height:40px;object-fit:cover}
 .pc-header .crm-profile-dropdown .dropdown-item{padding:8px 16px}
 
+.pc-header .crm-subscription-item{margin-inline-end:12px}
+.pc-header .crm-subscription{display:flex;align-items:center;gap:10px;padding:8px 13px;border:1px solid rgba(255,255,255,.24);border-radius:12px;background:rgba(255,255,255,.09);color:#fff}
+.pc-header .crm-subscription>i{font-size:19px}
+.pc-header .crm-subscription-text{display:grid;gap:3px;line-height:1.35;white-space:nowrap}
+.pc-header .crm-subscription-text strong{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.pc-header .crm-subscription-text>span{font-size:10px;opacity:.88}
+.pc-header .crm-subscription-text time{display:inline-block;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+.pc-header .crm-subscription.is-ending{border-color:#fbd77a;background:rgba(251,215,122,.13)}
+@media(max-width:575px){
+    .pc-header .header-wrapper{padding-inline:8px}
+    .pc-header .crm-subscription-item{margin-inline-end:2px}
+    .pc-header .crm-subscription{gap:0;padding:6px 8px;border-radius:9px}
+    .pc-header .crm-subscription>i{display:none}
+    .pc-header .crm-subscription-text strong{font-size:10px}
+    .pc-header .crm-subscription-text>span{font-size:9px}
+    .pc-header .pc-head-link{margin-inline:0;padding-inline:5px;min-width:34px}
+}
+
 /* Live clock */
 .pc-header .crm-clock-item{min-height:74px;margin-inline-end:10px}
 .pc-header .crm-clock{display:flex;align-items:center;gap:12px;color:#fff}
@@ -103,6 +142,53 @@ body.crm-app[data-pc-theme="light"] .pc-header .crm-clock {
 </style>
 <script>
 document.addEventListener('DOMContentLoaded',function(){
+    var subscription=document.getElementById('crm-subscription');
+    if(subscription){
+        var statusRequestPending=false;
+        function checkSubscription(){
+            if(statusRequestPending||document.hidden)return;
+            statusRequestPending=true;
+            fetch(subscription.dataset.statusUrl,{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}})
+                .then(function(response){
+                    if(response.status===401){window.location.replace(subscription.dataset.loginUrl);return null}
+                    return response.ok?response.json():null;
+                })
+                .then(function(status){
+                    if(!status)return;
+                    if(status.expired){window.location.replace(subscription.dataset.expiredUrl);return}
+                    subscription.dataset.endsAt=status.ends_at||'';
+                    subscription.classList.toggle('is-ending',status.remaining_days!==null&&status.remaining_days<=7);
+                    document.getElementById('crm-subscription-remaining').textContent=status.remaining_label;
+                    var expiry=document.getElementById('crm-subscription-expiry');
+                    expiry.dateTime=status.ends_at||'';
+                    expiry.title=status.expires_label;
+                    expiry.textContent=status.ends_at?status.expires_label.substring(0,10):@json(__('crm_subscription.unlimited'));
+                    document.getElementById('crm-subscription-expiry-prefix').hidden=!status.ends_at;
+                    scheduleExpiryCheck(status.ends_at,status.server_now);
+                })
+                .catch(function(){})
+                .finally(function(){statusRequestPending=false});
+        }
+        var expiryTimer=null;
+        function scheduleExpiryCheck(endsAt,serverNow){
+            window.clearTimeout(expiryTimer);
+            if(!endsAt)return;
+            var remaining=Date.parse(endsAt)-Date.parse(serverNow);
+            if(!Number.isFinite(remaining))return;
+            expiryTimer=window.setTimeout(checkSubscription,Math.max(100,Math.min(remaining,2147483647)));
+        }
+        scheduleExpiryCheck(subscription.dataset.endsAt,subscription.dataset.serverNow);
+        window.setInterval(checkSubscription,60000);
+        document.addEventListener('visibilitychange',function(){if(!document.hidden)checkSubscription()});
+        window.addEventListener('pageshow',function(event){if(event.persisted)checkSubscription()});
+        if(window.jQuery){
+            window.jQuery(document).ajaxError(function(event,xhr){
+                if(xhr.status===402&&xhr.responseJSON&&xhr.responseJSON.code==='subscription_expired'){
+                    window.location.replace(subscription.dataset.expiredUrl);
+                }
+            });
+        }
+    }
     var themeToggle=document.getElementById('theme-toggle'),themeToggleIcon=document.getElementById('theme-toggle-icon');
     function applyTheme(value){var mode=value==='dark'?'dark':'light';if(typeof layout_change==='function')layout_change(mode);document.body.setAttribute('data-pc-theme',mode);document.body.setAttribute('data-pc-sidebar-theme',mode==='dark'?'dark':'light');var logo=document.querySelector('.crm-sidebar-logo');if(logo)logo.src=mode==='dark'?'{{ asset('brand/chat-icon-dark2.png') }}':'{{ asset('brand/chat-icon.png') }}';if(themeToggleIcon)themeToggleIcon.className=mode==='dark'?'ph-duotone ph-moon':'ph-duotone ph-sun-dim';if(themeToggle)themeToggle.setAttribute('aria-label',mode)}
     if(themeToggle){themeToggle.addEventListener('click',function(e){e.preventDefault();var current=document.body.getAttribute('data-pc-theme')==='dark'?'dark':'light';var next=current==='dark'?'light':'dark';applyTheme(next);localStorage.setItem('sanad-theme',next)})}
