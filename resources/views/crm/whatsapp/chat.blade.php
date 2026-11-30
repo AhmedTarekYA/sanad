@@ -3357,6 +3357,56 @@
             background: #4a5cff;
         }
 
+        #whats-chat-root .wb-contact-tag-filter-label {
+            flex: 0 0 auto;
+            align-self: center;
+            padding-inline-start: 14px;
+            border-inline-start: 1px solid #e6eaf1;
+            color: #9aa5b8;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        #whats-chat-root .wb-contact-tag-tab i {
+            display: inline-block;
+            color: #9aa5b8;
+            font-size: 11px;
+        }
+
+        #whats-chat-root .wb-contact-tag-tab span {
+            max-width: 132px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        [data-pc-theme="dark"] #whats-chat-root .wb-contact-tag-filter-label {
+            border-color: rgba(255, 255, 255, 0.12);
+            color: #9aa5b8;
+        }
+
+        @media (min-width: 769px) {
+            #whats-chat-root .wb-conversation-tabs {
+                scrollbar-width: thin;
+                scrollbar-color: rgba(74, 92, 255, 0.35) transparent;
+            }
+
+            #whats-chat-root .wb-conversation-tabs::-webkit-scrollbar {
+                display: block;
+                height: 4px;
+            }
+
+            #whats-chat-root .wb-conversation-tabs::-webkit-scrollbar-track {
+                background: transparent;
+            }
+
+            #whats-chat-root .wb-conversation-tabs::-webkit-scrollbar-thumb {
+                border-radius: 4px;
+                background: rgba(74, 92, 255, 0.35);
+            }
+        }
+
         #whats-chat-root .wb-conv-list {
             padding: 6px 10px 14px;
             margin-top: 0;
@@ -4081,6 +4131,7 @@
         data-initial-messages-before-id="{{ $messagesNextBeforeId ?? '' }}"
         data-selected-account-id="{{ isset($selectedAccount) && $selectedAccount ? $selectedAccount->id : '' }}"
         data-current-status-filter="{{ $statusFilter ?? '' }}" data-current-tag-filter="{{ $tagFilterId ?? '' }}"
+        data-current-customer-tag-filter="{{ $contactTagFilterId ?? '' }}"
         data-locale="{{ str_replace('_', '-', app()->getLocale()) }}"
         data-chat-index-url="{{ route('crm.whatsapp_chat', [], false) }}"
         data-conversations-url="{{ route('crm.whatsapp_chat.conversations', [], false) }}"
@@ -4144,7 +4195,7 @@
                         $accountAvatar = mb_strtoupper(mb_substr($accountName, 0, 2));
                     @endphp
                     <a class="wb-acc-item {{ isset($selectedAccount) && $selectedAccount && $selectedAccount->id === $account->id ? 'is-active' : '' }}"
-                        href="{{ route('crm.whatsapp_chat', array_filter(['account_id' => $account->id, 'filter' => request()->query('filter'), 'status' => $statusFilter ?? null], fn($value) => $value !== null && $value !== '')) }}"
+                        href="{{ route('crm.whatsapp_chat', array_filter(['account_id' => $account->id, 'filter' => request()->query('filter'), 'status' => $statusFilter ?? null, 'customer_tag_id' => $contactTagFilterId ?? null], fn($value) => $value !== null && $value !== '')) }}"
                         title="{{ $accountName }}">
                         <span class="wb-acc-avatar">{{ $accountAvatar }}</span>
                         <span class="wb-acc-body">
@@ -4198,36 +4249,52 @@
                     </div>
                 </div>
 
-                <div class="wb-conversation-tabs" id="wb-conversation-tabs" role="tablist"
+                <div class="wb-conversation-tabs" id="wb-conversation-tabs" role="group"
                     aria-label="{{ __('whatsapp_filter_conversations') }}">
                     <button class="wb-conversation-tab {{ $activeConversationFilter === 'all' ? 'is-active' : '' }}"
-                        type="button" role="tab"
-                        aria-selected="{{ $activeConversationFilter === 'all' ? 'true' : 'false' }}"
+                        type="button"
+                        aria-pressed="{{ $activeConversationFilter === 'all' ? 'true' : 'false' }}"
                         data-conversation-filter="all">
                         <i class="fal fa-comments"></i>
                         <span>{{ __('whatsapp_all') }}</span>
                     </button>
                     <button class="wb-conversation-tab {{ $activeConversationFilter === 'unread' ? 'is-active' : '' }}"
-                        type="button" role="tab"
-                        aria-selected="{{ $activeConversationFilter === 'unread' ? 'true' : 'false' }}"
+                        type="button"
+                        aria-pressed="{{ $activeConversationFilter === 'unread' ? 'true' : 'false' }}"
                         data-conversation-filter="unread">
                         <i class="fal fa-envelope"></i>
                         <span>{{ __('whatsapp_filter_unread') }}</span>
                     </button>
                     <button class="wb-conversation-tab {{ $activeConversationFilter === 'open' ? 'is-active' : '' }}"
-                        type="button" role="tab"
-                        aria-selected="{{ $activeConversationFilter === 'open' ? 'true' : 'false' }}"
+                        type="button"
+                        aria-pressed="{{ $activeConversationFilter === 'open' ? 'true' : 'false' }}"
                         data-conversation-filter="open">
                         <i class="fal fa-circle"></i>
                         <span>{{ __('whatsapp_filter_open') }}</span>
                     </button>
                     <button class="wb-conversation-tab {{ $activeConversationFilter === 'closed' ? 'is-active' : '' }}"
-                        type="button" role="tab"
-                        aria-selected="{{ $activeConversationFilter === 'closed' ? 'true' : 'false' }}"
+                        type="button"
+                        aria-pressed="{{ $activeConversationFilter === 'closed' ? 'true' : 'false' }}"
                         data-conversation-filter="closed">
                         <i class="fal fa-check-circle"></i>
                         <span>{{ __('whatsapp_filter_closed') }}</span>
                     </button>
+                    @if($contactTags->isNotEmpty())
+                        <span class="wb-contact-tag-filter-label">{{ __('whatsapp_contact_tags') }}</span>
+                        @foreach($contactTags as $contactTag)
+                            @php
+                                $isContactTagActive = (string) $contactTagFilterId === (string) $contactTag->id;
+                            @endphp
+                            <button class="wb-conversation-tab wb-contact-tag-tab {{ $isContactTagActive ? 'is-active' : '' }}"
+                                type="button"
+                                aria-pressed="{{ $isContactTagActive ? 'true' : 'false' }}"
+                                data-contact-tag-filter="{{ $contactTag->id }}"
+                                title="{{ $contactTag->name }}">
+                                <i class="fal fa-tag" aria-hidden="true"></i>
+                                <span>{{ $contactTag->name }}</span>
+                            </button>
+                        @endforeach
+                    @endif
                 </div>
 
                 <div class="wb-conv-list">
@@ -4253,7 +4320,7 @@
                                     }
                                     : ($lastBody ?: '');
                             @endphp
-                            <a href="{{ route('crm.whatsapp_chat', array_filter(['account_id' => $selectedAccount ? $selectedAccount->id : null, 'conversation_id' => $conv->id, 'filter' => request()->query('filter'), 'status' => $statusFilter ?? null], fn($value) => $value !== null && $value !== '')) }}"
+                            <a href="{{ route('crm.whatsapp_chat', array_filter(['account_id' => $selectedAccount ? $selectedAccount->id : null, 'conversation_id' => $conv->id, 'filter' => request()->query('filter'), 'status' => $statusFilter ?? null, 'customer_tag_id' => $contactTagFilterId ?? null], fn($value) => $value !== null && $value !== '')) }}"
                                 class="wb-conv-item {{ $selectedId === $conv->id ? 'is-active' : '' }}"
                                 data-conversation-id="{{ $conv->id }}" data-wa-id="{{ $conv->wa_id }}"
                                 data-display-name="{{ $conv->display_name }}" data-profile-pic="{{ $conv->profile_pic }}">
@@ -4843,6 +4910,9 @@
             const selectedAccountId = root && root.dataset.selectedAccountId ? Number(root.dataset.selectedAccountId) : null;
             let currentStatusFilter = root && root.dataset.currentStatusFilter ? String(root.dataset.currentStatusFilter) : '';
             let currentTagFilter = '';
+            let currentCustomerTagFilter = root && root.dataset.currentCustomerTagFilter
+                ? String(root.dataset.currentCustomerTagFilter)
+                : '';
             let currentConversationFilter = (function () {
                 let requested = '';
                 try {
@@ -5120,6 +5190,9 @@
                 }
                 if (currentTagFilter) {
                     search.set('tag_id', String(currentTagFilter));
+                }
+                if (currentCustomerTagFilter) {
+                    search.set('customer_tag_id', String(currentCustomerTagFilter));
                 }
                 if (currentConversationFilter && currentConversationFilter !== 'all') {
                     search.set('filter', currentConversationFilter);
@@ -5707,7 +5780,7 @@
                 const requestedLimit = loadMore ? 50 : Math.max(50, conversationsCache.length || 50);
                 let continueSearchLoading = false;
                 conversationsLoadingMore = true;
-                return $.get(convUrl, { limit: requestedLimit, offset: requestedOffset, account_id: selectedAccountId, conversation_id: activeConversationId || '', status: currentStatusFilter || '', tag_id: currentTagFilter || '', search: requestedSearch })
+                return $.get(convUrl, { limit: requestedLimit, offset: requestedOffset, account_id: selectedAccountId, conversation_id: activeConversationId || '', status: currentStatusFilter || '', tag_id: currentTagFilter || '', customer_tag_id: currentCustomerTagFilter || '', search: requestedSearch })
                     .done(function (res) {
                         if (requestedSearch !== conversationSearchTerm) return;
                         if (res && res.data && res.data.items) {
@@ -5876,6 +5949,7 @@
             function bindConversationTabs() {
                 const tabsContainer = document.getElementById('wb-conversation-tabs');
                 const tabs = Array.from(document.querySelectorAll('[data-conversation-filter]'));
+                const contactTagTabs = Array.from(document.querySelectorAll('[data-contact-tag-filter]'));
                 if (!tabs.length) return;
 
                 if (tabsContainer) {
@@ -5894,8 +5968,13 @@
                     tabs.forEach(function (tab) {
                         const active = tab.getAttribute('data-conversation-filter') === currentConversationFilter;
                         tab.classList.toggle('is-active', active);
-                        tab.setAttribute('aria-selected', active ? 'true' : 'false');
-                        tab.setAttribute('tabindex', active ? '0' : '-1');
+                        tab.setAttribute('aria-pressed', active ? 'true' : 'false');
+                    });
+
+                    contactTagTabs.forEach(function (tab) {
+                        const active = tab.getAttribute('data-contact-tag-filter') === currentCustomerTagFilter;
+                        tab.classList.toggle('is-active', active);
+                        tab.setAttribute('aria-pressed', active ? 'true' : 'false');
                     });
                 }
 
@@ -5934,6 +6013,38 @@
                         loadConversations(false);
                     });
                 });
+
+                contactTagTabs.forEach(function (tab) {
+                    tab.addEventListener('click', function () {
+                        const nextTagId = tab.getAttribute('data-contact-tag-filter') || '';
+                        currentCustomerTagFilter = nextTagId === currentCustomerTagFilter ? '' : nextTagId;
+                        root.dataset.currentCustomerTagFilter = currentCustomerTagFilter;
+                        updateTabs();
+
+                        const list = document.querySelector('.wb-conv-list');
+                        if (list) {
+                            list.innerHTML = '<div class="wb-empty">' + escapeHtml(t.loading) + '</div>';
+                        }
+
+                        if (chatIndexUrl && window.history && typeof window.history.replaceState === 'function') {
+                            const nextUrl = buildChatIndexUrl({
+                                customer_tag_id: currentCustomerTagFilter || null,
+                                conversation_id: null,
+                                wa_id: null
+                            });
+                            window.history.replaceState(null, '', nextUrl);
+                        }
+
+                        loadConversations(false);
+                    });
+                });
+
+                const activeContactTagTab = contactTagTabs.find(function (tab) {
+                    return tab.getAttribute('data-contact-tag-filter') === currentCustomerTagFilter;
+                });
+                if (activeContactTagTab) {
+                    activeContactTagTab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                }
             }
 
             function openQuickRepliesPanel() {

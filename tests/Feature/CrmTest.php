@@ -3,6 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\CRM\CrmUser;
+use App\Models\CRM\WhatsappContact;
+use App\Models\CRM\WhatsappContactTag;
+use App\Models\CRM\WhatsappConversation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -82,5 +85,60 @@ class CrmTest extends TestCase
             'email' => $expired->email,
             'password' => 'password',
         ])->assertSessionHasErrors('email');
+    }
+
+    public function test_customer_tag_filter_only_shows_owned_matching_conversations(): void
+    {
+        $crmUser = CrmUser::factory()->create();
+        $otherCrmUser = CrmUser::factory()->create();
+
+        $customerTag = WhatsappContactTag::query()->create([
+            'crm_user_id' => $crmUser->id,
+            'name' => 'Interested',
+        ]);
+        $otherCustomerTag = WhatsappContactTag::query()->create([
+            'crm_user_id' => $otherCrmUser->id,
+            'name' => 'Private tag',
+        ]);
+
+        $matchingContact = WhatsappContact::query()->create([
+            'crm_user_id' => $crmUser->id,
+            'wa_id' => '201000000001',
+        ]);
+        $untaggedContact = WhatsappContact::query()->create([
+            'crm_user_id' => $crmUser->id,
+            'wa_id' => '201000000002',
+        ]);
+        $otherUserContact = WhatsappContact::query()->create([
+            'crm_user_id' => $otherCrmUser->id,
+            'wa_id' => '201000000003',
+        ]);
+        $matchingContact->tags()->attach($customerTag->id);
+        $otherUserContact->tags()->attach($otherCustomerTag->id);
+
+        $matchingConversation = WhatsappConversation::query()->create([
+            'crm_user_id' => $crmUser->id,
+            'wa_id' => $matchingContact->wa_id,
+        ]);
+        WhatsappConversation::query()->create([
+            'crm_user_id' => $crmUser->id,
+            'wa_id' => $untaggedContact->wa_id,
+        ]);
+        WhatsappConversation::query()->create([
+            'crm_user_id' => $otherCrmUser->id,
+            'wa_id' => $otherUserContact->wa_id,
+        ]);
+
+        $this->actingAs($crmUser, 'crm')
+            ->get($this->baseUrl.'/whatsapp-chat')
+            ->assertSee('data-contact-tag-filter="'.$customerTag->id.'"', false)
+            ->assertDontSee($otherCustomerTag->name);
+
+        $this->getJson($this->baseUrl.'/whatsapp-chat/conversations?customer_tag_id='.$customerTag->id)
+            ->assertJsonCount(1, 'data.items')
+            ->assertJsonPath('data.items.0.id', $matchingConversation->id);
+
+        $this->getJson($this->baseUrl.'/whatsapp-chat/conversations?customer_tag_id='.$otherCustomerTag->id)
+            ->assertJsonCount(0, 'data.items');
     }
 }

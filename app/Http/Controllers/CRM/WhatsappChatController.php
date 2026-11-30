@@ -8,6 +8,7 @@ use App\Http\Requests\Sanad\CRM\WhatsappChatSendRequest;
 use App\Http\Requests\Sanad\CRM\WhatsappChatTagRequest;
 use App\Models\CRM\WhatsappBusinessSetting;
 use App\Services\Sanad\WhatsappChatService;
+use App\Services\Sanad\WhatsappContactService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -16,8 +17,11 @@ use Illuminate\View\View;
 
 class WhatsappChatController extends Controller
 {
-    public function index(Request $request, WhatsappChatService $service): View
-    {
+    public function index(
+        Request $request,
+        WhatsappChatService $service,
+        WhatsappContactService $contactService
+    ): View {
         $user = Auth::guard('crm')->user();
 
         $accounts = WhatsappBusinessSetting::query()
@@ -38,6 +42,7 @@ class WhatsappChatController extends Controller
             'offset' => 0,
             'status' => $request->query('status'),
             'tag_id' => $request->query('tag_id'),
+            'customer_tag_id' => $request->query('customer_tag_id'),
             'search' => $request->query('search'),
             'account_id' => $accountId,
         ]);
@@ -63,10 +68,12 @@ class WhatsappChatController extends Controller
             'messages' => $messages,
             'messagesHasMore' => $messagesHasMore,
             'messagesNextBeforeId' => $messagesNextBeforeId,
+            'contactTags' => $contactService->contactTagsForUser($user),
             'chatTags' => $service->listChatTags($user->id),
             'quickReplies' => $service->listQuickReplies($user->id),
             'statusFilter' => $request->query('status'),
             'tagFilterId' => $request->query('tag_id'),
+            'contactTagFilterId' => $request->query('customer_tag_id'),
             'selectedAccountId' => $accountId,
         ]);
     }
@@ -177,6 +184,7 @@ class WhatsappChatController extends Controller
             'offset' => $request->query('offset', 0),
             'status' => $request->query('status'),
             'tag_id' => $request->query('tag_id'),
+            'customer_tag_id' => $request->query('customer_tag_id'),
             'search' => $request->query('search'),
             'account_id' => $request->query('account_id'),
         ]);
