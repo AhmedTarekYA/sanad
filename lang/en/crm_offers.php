@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'title' => 'Offers',
+    'create' => 'Add offer',
+    'edit' => 'Edit offer',
+    'details' => 'Offer details',
+    'name' => 'Offer name',
+    'ends_at' => 'End date',
+    'description' => 'Description',
+    'image' => 'Offer image',
+    'name_placeholder' => 'Example: 20% year-end discount',
+    'ends_at_placeholder' => '2026-12-31',
+    'date_hint' => 'Choose a date or enter YYYY-MM-DD, for example 2026-12-31.',
+    'description_placeholder' => 'Example: New customers get 20% off the annual plan until the end of the year.',
+    'image_placeholder' => 'Drop an offer image here or click to choose, for example offer.jpg',
+    'image_replace' => 'Drop a new image here or click to replace the offer image',
+    'image_hint' => 'JPG, PNG or WEBP — up to 4 MB. Example: offer.jpg',
+    'image_keep_hint' => 'Keep the current image or upload a new image to replace it.',
+    'optional' => 'Optional',
+    'empty' => 'No offers yet.',
+    'empty_hint' => 'Add your first offer with an end date and image.',
+    'no_description' => 'No description has been added to this offer.',
+    'delete_confirm' => 'Delete this offer and its image? This cannot be undone.',
+    'failed' => 'Could not complete the request. Please try again.',
+];

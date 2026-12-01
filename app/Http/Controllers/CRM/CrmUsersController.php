@@ -30,6 +30,13 @@ class CrmUsersController extends Controller
         'crm_sales_delete',
     ];
 
+    public const OFFER_PERMISSIONS = [
+        'crm_offers',
+        'crm_offers_create',
+        'crm_offers_edit',
+        'crm_offers_delete',
+    ];
+
     public function index(Request $request, CrmUsersService $service): View|JsonResponse
     {
         abort_unless(Auth::guard('crm')->user()?->role === 'admin', 403);
@@ -49,6 +56,7 @@ class CrmUsersController extends Controller
             'pageTitle' => __('users'),
             'permissionPages' => self::PERMISSION_PAGES,
             'salesPermissions' => self::SALES_PERMISSIONS,
+            'offerPermissions' => self::OFFER_PERMISSIONS,
         ]);
     }
 
@@ -69,6 +77,7 @@ class CrmUsersController extends Controller
             'user' => $service->find($id),
             'permissionPages' => self::PERMISSION_PAGES,
             'salesPermissions' => self::SALES_PERMISSIONS,
+            'offerPermissions' => self::OFFER_PERMISSIONS,
         ]);
     }
 

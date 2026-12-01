@@ -1,0 +1,41 @@
+<?php
+
+namespace App\Repositories\CRM;
+
+use App\Models\CRM\CrmOffer;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+
+class CrmOfferRepository
+{
+    public function __construct(private CrmOffer $model) {}
+
+    /** @return LengthAwarePaginator<int, CrmOffer> */
+    public function paginateForUser(int $crmUserId): LengthAwarePaginator
+    {
+        return $this->model->newQuery()->where('crm_user_id', $crmUserId)->latest('id')->paginate(15);
+    }
+
+    public function findForUser(int $crmUserId, int $id): CrmOffer
+    {
+        return $this->model->newQuery()->where('crm_user_id', $crmUserId)->findOrFail($id);
+    }
+
+    /** @param array{crm_user_id: int, name: string, ends_at: string, description: ?string, image: string} $data */
+    public function create(array $data): CrmOffer
+    {
+        return $this->model->newQuery()->create($data);
+    }
+
+    /** @param array{name: string, ends_at: string, description: ?string, image?: string} $data */
+    public function update(CrmOffer $offer, array $data): CrmOffer
+    {
+        $offer->update($data);
+
+        return $offer->refresh();
+    }
+
+    public function delete(CrmOffer $offer): void
+    {
+        $offer->delete();
+    }
+}

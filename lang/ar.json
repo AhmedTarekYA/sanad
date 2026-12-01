@@ -1337,5 +1337,9 @@
     "whatsapp_setup_subtitle": "دليل خطوة بخطوة لربط حساب واتساب Business API بالنظام. اتبع الخطوات ثم أدخل بياناتك في إعدادات الواتساب.",
     "whatsapp_connection_help_title": "تواجه صعوبة في الربط؟",
     "whatsapp_connection_help_desc": "تواصل مع فريق الدعم وسنساعدك في ربط حسابك بخطوات بسيطة وسريعة.",
-    "whatsapp_how_to_connect": "كيفية الربط"
+    "whatsapp_how_to_connect": "كيفية الربط",
+    "crm_offers": "عرض العروض",
+    "crm_offers_create": "إضافة العروض",
+    "crm_offers_edit": "تعديل العروض",
+    "crm_offers_delete": "حذف العروض"
 }

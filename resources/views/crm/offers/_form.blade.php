@@ -1,0 +1,52 @@
+<style>
+    #crm-offer-form .form-control::placeholder{color:var(--crm-muted);opacity:.85}
+    #crm-offer-form .dropify-wrapper{border:1px dashed var(--crm-border);border-radius:14px;background:var(--crm-card);color:var(--crm-muted)}
+    #crm-offer-form .dropify-wrapper:hover{background:var(--crm-chip)}
+    #crm-offer-form .dropify-wrapper:focus-within{outline:3px solid var(--crm-brand);outline-offset:3px}
+    #crm-offer-form .dropify-message p{color:var(--crm-muted);font-size:14px;line-height:1.7}
+    #crm-offer-form .dropify-preview{background:var(--crm-card)}
+    body.crm-app[data-pc-theme="dark"] #crm-offer-form .dropify-wrapper .dropify-message,
+    body.crm-app[data-pc-theme="dark"] #crm-offer-form .dropify-wrapper .dropify-message p,
+    body.crm-app[data-pc-theme="dark"] #crm-offer-form .dropify-wrapper .file-icon::before{color:var(--crm-muted)}
+</style>
+<form id="crm-offer-form" method="POST" action="{{ $action }}" enctype="multipart/form-data">
+    @csrf
+    @if($offer)
+        @method('PUT')
+    @endif
+    <div id="crm-offer-error" class="alert alert-danger d-none" role="alert"></div>
+    <div class="row g-4">
+        <div class="col-md-6">
+            <label for="offer-name" class="form-label fw-semibold">{{ __('crm_offers.name') }} <span class="text-danger" aria-hidden="true">*</span></label>
+            <input type="text" id="offer-name" name="name" class="form-control" required maxlength="255"
+                value="{{ old('name', $offer?->name) }}" placeholder="{{ __('crm_offers.name_placeholder') }}" aria-describedby="offer-name-error">
+            <div class="invalid-feedback" id="offer-name-error"></div>
+        </div>
+        <div class="col-md-6">
+            <label for="offer-ends-at" class="form-label fw-semibold">{{ __('crm_offers.ends_at') }} <span class="text-danger" aria-hidden="true">*</span></label>
+            <input type="text" id="offer-ends-at" name="ends_at" class="form-control" required autocomplete="off" dir="ltr"
+                value="{{ old('ends_at', $offer?->ends_at?->format('Y-m-d')) }}" placeholder="{{ __('crm_offers.ends_at_placeholder') }}"
+                aria-describedby="offer-ends-at-hint offer-ends-at-error">
+            <div class="form-text" id="offer-ends-at-hint">{{ __('crm_offers.date_hint') }}</div>
+            <div class="invalid-feedback" id="offer-ends-at-error"></div>
+        </div>
+        <div class="col-12">
+            <label for="offer-description" class="form-label fw-semibold">{{ __('crm_offers.description') }} <span class="text-muted small">({{ __('crm_offers.optional') }})</span></label>
+            <textarea id="offer-description" name="description" class="form-control" rows="4" maxlength="5000"
+                placeholder="{{ __('crm_offers.description_placeholder') }}" aria-describedby="offer-description-error">{{ old('description', $offer?->description) }}</textarea>
+            <div class="invalid-feedback" id="offer-description-error"></div>
+        </div>
+        <div class="col-12">
+            <label for="offer-image" class="form-label fw-semibold">{{ __('crm_offers.image') }} <span class="text-danger" aria-hidden="true">*</span></label>
+            <input type="file" id="offer-image" name="image" class="dropify" accept=".jpg,.jpeg,.png,.webp"
+                data-allowed-file-extensions="jpg jpeg png webp" data-max-file-size="4M" data-height="200" data-show-remove="false"
+                data-default-file="{{ $offer ? $offer->image_url : '' }}" aria-describedby="offer-image-hint offer-image-error" @if(!$offer) required @endif>
+            <div class="form-text" id="offer-image-hint">{{ __('crm_offers.image_hint') }} @if($offer){{ __('crm_offers.image_keep_hint') }}@endif</div>
+            <div class="invalid-feedback" id="offer-image-error"></div>
+        </div>
+    </div>
+    <div class="d-flex gap-2 mt-4">
+        <button class="btn btn-primary" type="submit">{{ __('save') }}</button>
+        <a class="btn btn-outline-secondary" href="{{ route('crm.crm_offers.index') }}">{{ __('cancel') }}</a>
+    </div>
+</form>

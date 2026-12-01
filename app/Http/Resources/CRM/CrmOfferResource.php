@@ -1,0 +1,25 @@
+<?php
+
+namespace App\Http\Resources\CRM;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+class CrmOfferResource extends JsonResource
+{
+    /**
+     * Transform the resource into an array.
+     *
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'name' => $this->name,
+            'ends_at' => $this->ends_at->format('Y-m-d'),
+            'description' => $this->description,
+            'image_url' => $this->image_url,
+        ];
+    }
+}

@@ -17,9 +17,7 @@
                             id="crm-subscription"
                             data-ends-at="{{ $crmSubscription['ends_at'] ?? '' }}"
                             data-server-now="{{ $crmSubscription['server_now'] }}"
-                            data-status-url="{{ route('crm.subscription.status') }}"
-                            data-expired-url="{{ route('crm.subscription.expired') }}"
-                            data-login-url="{{ route('crm.login') }}">
+                            data-expired-url="{{ route('crm.subscription.expired') }}">
                             <i class="fal fa-calendar-alt" aria-hidden="true"></i>
                             <div class="crm-subscription-text">
                                 <strong id="crm-subscription-remaining">{{ $crmSubscription['remaining_label'] }}</strong>
@@ -144,43 +142,18 @@ body.crm-app[data-pc-theme="light"] .pc-header .crm-clock {
 document.addEventListener('DOMContentLoaded',function(){
     var subscription=document.getElementById('crm-subscription');
     if(subscription){
-        var statusRequestPending=false;
-        function checkSubscription(){
-            if(statusRequestPending||document.hidden)return;
-            statusRequestPending=true;
-            fetch(subscription.dataset.statusUrl,{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}})
-                .then(function(response){
-                    if(response.status===401){window.location.replace(subscription.dataset.loginUrl);return null}
-                    return response.ok?response.json():null;
-                })
-                .then(function(status){
-                    if(!status)return;
-                    if(status.expired){window.location.replace(subscription.dataset.expiredUrl);return}
-                    subscription.dataset.endsAt=status.ends_at||'';
-                    subscription.classList.toggle('is-ending',status.remaining_days!==null&&status.remaining_days<=7);
-                    document.getElementById('crm-subscription-remaining').textContent=status.remaining_label;
-                    var expiry=document.getElementById('crm-subscription-expiry');
-                    expiry.dateTime=status.ends_at||'';
-                    expiry.title=status.expires_label;
-                    expiry.textContent=status.ends_at?status.expires_label.substring(0,10):@json(__('crm_subscription.unlimited'));
-                    document.getElementById('crm-subscription-expiry-prefix').hidden=!status.ends_at;
-                    scheduleExpiryCheck(status.ends_at,status.server_now);
-                })
-                .catch(function(){})
-                .finally(function(){statusRequestPending=false});
-        }
         var expiryTimer=null;
         function scheduleExpiryCheck(endsAt,serverNow){
             window.clearTimeout(expiryTimer);
             if(!endsAt)return;
             var remaining=Date.parse(endsAt)-Date.parse(serverNow);
             if(!Number.isFinite(remaining))return;
-            expiryTimer=window.setTimeout(checkSubscription,Math.max(100,Math.min(remaining,2147483647)));
+            /* redirect to expired page exactly when the subscription ends */
+            expiryTimer=window.setTimeout(function(){
+                window.location.replace(subscription.dataset.expiredUrl);
+            },Math.max(100,Math.min(remaining,2147483647)));
         }
         scheduleExpiryCheck(subscription.dataset.endsAt,subscription.dataset.serverNow);
-        window.setInterval(checkSubscription,60000);
-        document.addEventListener('visibilitychange',function(){if(!document.hidden)checkSubscription()});
-        window.addEventListener('pageshow',function(event){if(event.persisted)checkSubscription()});
         if(window.jQuery){
             window.jQuery(document).ajaxError(function(event,xhr){
                 if(xhr.status===402&&xhr.responseJSON&&xhr.responseJSON.code==='subscription_expired'){

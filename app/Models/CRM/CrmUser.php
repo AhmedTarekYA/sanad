@@ -72,6 +72,10 @@ class CrmUser extends Authenticatable
                 || in_array('crm_sales_delete', $this->permissions, true);
         }
 
+        if ($page === 'crm_offers') {
+            return array_intersect(['crm_offers', 'crm_offers_create', 'crm_offers_edit', 'crm_offers_delete'], $this->permissions) !== [];
+        }
+
         return in_array($page, $this->permissions, true);
     }
 

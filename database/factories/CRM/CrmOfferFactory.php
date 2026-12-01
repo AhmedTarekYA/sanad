@@ -1,0 +1,29 @@
+<?php
+
+namespace Database\Factories\CRM;
+
+use App\Models\CRM\CrmOffer;
+use App\Models\CRM\CrmUser;
+use Illuminate\Database\Eloquent\Factories\Factory;
+
+/**
+ * @extends Factory<CrmOffer>
+ */
+class CrmOfferFactory extends Factory
+{
+    /**
+     * Define the model's default state.
+     *
+     * @return array<string, mixed>
+     */
+    public function definition(): array
+    {
+        return [
+            'crm_user_id' => CrmUser::factory(),
+            'name' => fake()->sentence(3),
+            'ends_at' => now()->addMonth()->toDateString(),
+            'description' => null,
+            'image' => 'crm/offers/example.webp',
+        ];
+    }
+}

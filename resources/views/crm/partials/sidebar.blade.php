@@ -54,6 +54,15 @@
                     </li>
                 @endif
 
+                @if($crmUser && $crmUser->canAccess('crm_offers'))
+                    <li class="pc-item {{ str_starts_with($currentRoute ?? '', 'crm.crm_offers.') ? 'active' : '' }}">
+                        <a class="pc-link" href="{{ route('crm.crm_offers.index') }}">
+                            <span class="pc-micon"><i class="fal fa-gift" aria-hidden="true"></i></span>
+                            <span class="pc-mtext">{{ __('crm_offers.title') }}</span>
+                        </a>
+                    </li>
+                @endif
+
                 @if($crmUser && $crmUser->role === 'admin')
                     <li class="pc-item {{ $currentRoute === 'crm.users.index' ? 'active' : '' }}">
                         <a class="pc-link" href="{{ route('crm.users.index') }}">

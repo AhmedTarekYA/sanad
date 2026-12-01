@@ -90,6 +90,20 @@
                     @endforeach
                 </div>
             </div>
+            <div class="border rounded p-3 bg-light mt-3">
+                <div class="fw-semibold mb-2 small text-muted">{{ __('crm_offers.title') }}</div>
+                <div class="row g-2">
+                    @foreach($offerPermissions as $permission)
+                        <div class="col-md-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="permissions[]" value="{{ $permission }}"
+                                    id="permission-{{ $permission }}" @checked(in_array($permission, $selectedPermissions, true))>
+                                <label class="form-check-label" for="permission-{{ $permission }}">{{ __($permission) }}</label>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
         </div>
     </div>
 

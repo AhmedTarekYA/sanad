@@ -1336,5 +1336,9 @@
     "whatsapp_setup_subtitle": "A step-by-step guide to connecting your WhatsApp Business API account to the system. Follow the steps, then enter your details in the WhatsApp settings.",
     "whatsapp_connection_help_title": "Having trouble connecting?",
     "whatsapp_connection_help_desc": "Contact our support team and we'll help you connect your account in a few simple, quick steps.",
-    "whatsapp_how_to_connect": "How to connect"
+    "whatsapp_how_to_connect": "How to connect",
+    "crm_offers": "View offers",
+    "crm_offers_create": "Create offers",
+    "crm_offers_edit": "Edit offers",
+    "crm_offers_delete": "Delete offers"
 }

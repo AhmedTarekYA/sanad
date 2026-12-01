@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\CRM\CrmAuthController;
 use App\Http\Controllers\CRM\CrmDashboardController;
+use App\Http\Controllers\CRM\CrmOffersController;
 use App\Http\Controllers\CRM\CrmSalesController;
 use App\Http\Controllers\CRM\CrmSubscriptionController;
 use App\Http\Controllers\CRM\CrmUsersController;
@@ -39,6 +40,14 @@ Route::domain(config('app.crm_domain'))->name('crm.')->middleware(SetCrmLocale::
         Route::get('/subscription-status', [CrmSubscriptionController::class, 'status'])->name('subscription.status');
 
         Route::get('/', [CrmDashboardController::class, 'index'])->name('dashboard');
+
+        Route::get('/offers', [CrmOffersController::class, 'index'])->name('crm_offers.index');
+        Route::get('/offers/create', [CrmOffersController::class, 'create'])->name('crm_offers.create');
+        Route::post('/offers', [CrmOffersController::class, 'store'])->name('crm_offers.store');
+        Route::get('/offers/{id}', [CrmOffersController::class, 'show'])->whereNumber('id')->name('crm_offers.show');
+        Route::get('/offers/{id}/edit', [CrmOffersController::class, 'edit'])->whereNumber('id')->name('crm_offers.edit');
+        Route::put('/offers/{id}', [CrmOffersController::class, 'update'])->whereNumber('id')->name('crm_offers.update');
+        Route::delete('/offers/{id}', [CrmOffersController::class, 'destroy'])->whereNumber('id')->name('crm_offers.destroy');
 
         Route::middleware('crmPermission:users')->group(function (): void {
             Route::get('/users', [CrmUsersController::class, 'index'])->name('users.index');

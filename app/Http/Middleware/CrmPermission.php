@@ -41,6 +41,15 @@ class CrmPermission
             return $next($request);
         }
 
+        if ($page === 'crm_offers') {
+            $page = match ($request->route()?->getActionMethod()) {
+                'create', 'store' => 'crm_offers_create',
+                'edit', 'update' => 'crm_offers_edit',
+                'destroy' => 'crm_offers_delete',
+                default => 'crm_offers',
+            };
+        }
+
         if (! $user->canAccess($page)) {
             if ($request->expectsJson()) {
                 abort(403);
