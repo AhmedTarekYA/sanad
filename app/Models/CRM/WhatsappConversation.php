@@ -19,6 +19,9 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $resolved_at
  * @property Carbon|null $last_message_at
  * @property int $unread_count
+ * @property string|null $ai_summary
+ * @property int $ai_summary_message_count
+ * @property Carbon|null $ai_summary_updated_at
  */
 class WhatsappConversation extends Model
 {
@@ -33,12 +36,17 @@ class WhatsappConversation extends Model
         'resolved_at',
         'last_message_at',
         'unread_count',
+        'ai_summary',
+        'ai_summary_message_count',
+        'ai_summary_updated_at',
     ];
 
     protected $casts = [
         'last_message_at' => 'datetime',
         'resolved_at' => 'datetime',
         'unread_count' => 'integer',
+        'ai_summary_message_count' => 'integer',
+        'ai_summary_updated_at' => 'datetime',
     ];
 
     public function messages(): HasMany

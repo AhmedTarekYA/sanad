@@ -2,6 +2,7 @@
 
 namespace App\Services\Sanad;
 
+use App\Models\CRM\CrmAiAssistant;
 use App\Models\CRM\CrmContactNote;
 use App\Models\CRM\WhatsappBusinessHoursSetting;
 use App\Models\CRM\WhatsappBusinessSetting;
@@ -24,6 +25,10 @@ use RuntimeException;
 
 class WhatsappChatService extends MainService
 {
+    public const SUMMARY_REFRESH_EVERY = 10;
+
+    public const SUGGEST_HISTORY_LIMIT = 5;
+
     public function __construct(
         protected WhatsappBusinessRepositoryInterface $repository,
     ) {}
@@ -523,6 +528,10 @@ class WhatsappChatService extends MainService
             }
         }
 
+        if ($conversation && ! empty($created)) {
+            $this->refreshConversationSummary($conversation);
+        }
+
         $awayReplySent = false;
         if ($newInboundCount > 0 && $conversation) {
             $awayReplySent = $this->sendAwayReplyIfNeeded($crmUserId, $conversation, $settings);
@@ -651,6 +660,8 @@ class WhatsappChatService extends MainService
 
         $conversation->last_message_at = $message->wa_timestamp ?: now();
         $conversation->save();
+
+        $this->refreshConversationSummary($conversation);
 
         $this->touchContact($crmUserId, $toNormalized, null, $message->wa_timestamp ?: now());
     }
@@ -1106,9 +1117,11 @@ class WhatsappChatService extends MainService
 
     /**
      * Build a short, natural suggested reply for a conversation using Google Gemini.
+     * Uses the last five messages, the persisted conversation summary, and the
+     * company description configured on the AI assistant settings.
      * The reply is returned as editable plain text (never sent automatically).
      */
-    public function suggestReply(int $crmUserId, int $conversationId, int $historyLimit = 14): string
+    public function suggestReply(int $crmUserId, int $conversationId, int $historyLimit = self::SUGGEST_HISTORY_LIMIT): string
     {
         $conversation = $this->findOwnedConversation($crmUserId, $conversationId);
 
@@ -1125,7 +1138,132 @@ class WhatsappChatService extends MainService
             throw new RuntimeException(__('whatsapp_ai_suggest_failed'));
         }
 
+        $lines = $this->buildConversationLines($messages);
+
+        if (empty($lines)) {
+            throw new RuntimeException(__('whatsapp_ai_suggest_failed'));
+        }
+
+        $companyDescription = $this->companyDescription($crmUserId);
+        $summary = trim((string) ($conversation->ai_summary ?? ''));
+
+        $prompt = 'You are a helpful customer-support agent replying in a WhatsApp chat. '
+            .'Draft a single short, natural, polite reply from the agent to the customer. '
+            .'Use the business description, the running conversation summary, and the most recent messages as context. '
+            .'Write the reply in the SAME language as the conversation (use Arabic if the conversation is mostly Arabic). '
+            ."Return ONLY the reply text: no markdown, no quotes, no labels, no explanations.\n\n"
+            ."Business description (for context about the company):\n"
+            .($companyDescription !== '' ? $companyDescription : '(not provided)')
+            ."\n\nRunning summary of the conversation so far:\n"
+            .($summary !== '' ? $summary : '(no summary yet)')
+            ."\n\nLast messages (Agent = us, Customer = the contact):\n"
+            .implode("\n", $lines)
+            ."\n\nSuggested agent reply:";
+
+        try {
+            $result = Gemini::generativeModel(model: 'gemini-2.0-flash')
+                ->generateContent($prompt);
+
+            $text = trim((string) $result->text());
+        } catch (\Throwable $e) {
+            Log::error('Gemini suggest reply failed', [
+                'conversation_id' => $conversation->id,
+                'message' => $e->getMessage(),
+            ]);
+
+            throw new RuntimeException(__('whatsapp_ai_suggest_failed'));
+        }
+
+        if ($text === '') {
+            throw new RuntimeException(__('whatsapp_ai_suggest_failed'));
+        }
+
+        return $text;
+    }
+
+    /**
+     * Regenerate the persisted summary for a conversation once roughly
+     * every {@see self::SUMMARY_REFRESH_EVERY} new messages have been exchanged.
+     * Failures are logged and swallowed so the messaging flow is never blocked.
+     */
+    public function refreshConversationSummary(WhatsappConversation $conversation, bool $force = false): void
+    {
+        try {
+            $messageCount = WhatsappMessage::query()
+                ->where('conversation_id', $conversation->id)
+                ->where('crm_user_id', $conversation->crm_user_id)
+                ->count();
+
+            if ($messageCount === 0) {
+                return;
+            }
+
+            $sinceLast = $messageCount - (int) ($conversation->ai_summary_message_count ?? 0);
+
+            if (! $force && $sinceLast < self::SUMMARY_REFRESH_EVERY) {
+                return;
+            }
+
+            $messages = WhatsappMessage::query()
+                ->where('conversation_id', $conversation->id)
+                ->where('crm_user_id', $conversation->crm_user_id)
+                ->orderByDesc('id')
+                ->limit(60)
+                ->get(['id', 'direction', 'type', 'body'])
+                ->reverse()
+                ->values();
+
+            $lines = $this->buildConversationLines($messages);
+
+            if (empty($lines)) {
+                return;
+            }
+
+            $companyDescription = $this->companyDescription((int) $conversation->crm_user_id);
+            $previousSummary = trim((string) ($conversation->ai_summary ?? ''));
+
+            $prompt = 'You maintain a running summary of a WhatsApp customer-support conversation. '
+                .'Produce a concise summary (a few sentences) capturing the customer needs, agreed details, '
+                .'open questions, and important context. Merge the previous summary with the new messages. '
+                .'Write the summary in the SAME language as the conversation (use Arabic if the conversation is mostly Arabic). '
+                ."Return ONLY the summary text: no markdown, no labels, no explanations.\n\n"
+                ."Business description (for context about the company):\n"
+                .($companyDescription !== '' ? $companyDescription : '(not provided)')
+                ."\n\nPrevious summary:\n"
+                .($previousSummary !== '' ? $previousSummary : '(none)')
+                ."\n\nConversation transcript (Agent = us, Customer = the contact):\n"
+                .implode("\n", $lines)
+                ."\n\nUpdated summary:";
+
+            $result = Gemini::generativeModel(model: 'gemini-2.0-flash')
+                ->generateContent($prompt);
+
+            $summary = trim((string) $result->text());
+
+            if ($summary === '') {
+                return;
+            }
+
+            $conversation->forceFill([
+                'ai_summary' => $summary,
+                'ai_summary_message_count' => $messageCount,
+                'ai_summary_updated_at' => now(),
+            ])->save();
+        } catch (\Throwable $e) {
+            Log::error('Gemini conversation summary failed', [
+                'conversation_id' => $conversation->id,
+                'message' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    protected function buildConversationLines(Collection $messages): array
+    {
         $lines = [];
+
         foreach ($messages as $message) {
             $direction = strtolower(trim((string) ($message->direction ?? '')));
             $type = strtolower(trim((string) ($message->type ?? 'text')));
@@ -1152,39 +1290,16 @@ class WhatsappChatService extends MainService
             $lines[] = ($direction === 'out' ? 'Agent: ' : 'Customer: ').$body;
         }
 
-        if (empty($lines)) {
-            throw new RuntimeException(__('whatsapp_ai_suggest_failed'));
-        }
+        return $lines;
+    }
 
-        $conversationText = implode("\n", $lines);
+    protected function companyDescription(int $crmUserId): string
+    {
+        $assistant = CrmAiAssistant::query()
+            ->where('crm_user_id', $crmUserId)
+            ->first();
 
-        $prompt = 'You are a helpful customer-support agent replying in a WhatsApp chat. '
-            .'Draft a single short, natural, polite reply from the agent to the customer. '
-            .'Write the reply in the SAME language as the conversation (use Arabic if the conversation is mostly Arabic). '
-            ."Return ONLY the reply text: no markdown, no quotes, no labels, no explanations.\n\n"
-            ."Conversation (Agent = us, Customer = the contact):\n"
-            .$conversationText
-            ."\n\nSuggested agent reply:";
-
-        try {
-            $result = Gemini::generativeModel(model: 'gemini-2.0-flash')
-                ->generateContent($prompt);
-
-            $text = trim((string) $result->text());
-        } catch (\Throwable $e) {
-            Log::error('Gemini suggest reply failed', [
-                'conversation_id' => $conversation->id,
-                'message' => $e->getMessage(),
-            ]);
-
-            throw new RuntimeException(__('whatsapp_ai_suggest_failed'));
-        }
-
-        if ($text === '') {
-            throw new RuntimeException(__('whatsapp_ai_suggest_failed'));
-        }
-
-        return $text;
+        return trim((string) ($assistant->description ?? ''));
     }
 
     /**
