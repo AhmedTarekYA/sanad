@@ -7,7 +7,7 @@
 @endsection
 
 @section('content')
-<div id="crm-ai-assistant" data-max-files="{{ $maxDocuments }}" data-max-size="{{ $maxFileSizeMb }}"
+<div id="crm-ai-assistant" data-max-files="{{ $maxDocuments }}" data-max-size="{{ $maxFileSizeMb }}" data-max-request-size="{{ $maxRequestSizeBytes }}"
      data-has-errors="{{ $errors->any() ? '1' : '0' }}" data-messages="{{ json_encode(__('crm_ai.client')) }}">
     <header class="ai-page-heading">
         <div class="ai-page-title">
@@ -39,11 +39,13 @@
             <div class="ai-editor-column">
                 <section class="card ai-editor" aria-labelledby="ai-description-label">
                     <div class="card-body">
+                        @php($descriptionValue = old('description', $assistant?->description))
                         <div class="ai-section-heading">
                             <label for="ai-description" id="ai-description-label" class="ai-section-title">{{ __('crm_ai.description') }}</label>
                             <span class="ai-count"><output for="ai-description" id="ai-word-count" aria-live="off">0</output> {{ __('crm_ai.words') }}</span>
                         </div>
                         <p id="ai-description-hint" class="ai-muted">{{ __('crm_ai.description_hint') }}</p>
+                        <a href="#ai-files-heading" class="ai-upload-shortcut small">{{ __('crm_ai.upload_instead') }}</a>
                         <div class="ai-prompt-area">
                             <span class="ai-muted small">{{ __('crm_ai.prompts_title') }}</span>
                             <div class="ai-prompts">
@@ -54,7 +56,7 @@
                         </div>
                         <textarea id="ai-description" name="description" class="form-control" rows="50" maxlength="100000"
                                   placeholder="{{ __('crm_ai.placeholder') }}" aria-describedby="ai-description-hint ai-description-error ai-character-hint"
-                                  @if($errors->has('description')) aria-invalid="true" @endif>{{ old('description', $assistant?->description) }}</textarea>
+                                  @if($errors->has('description')) aria-invalid="true" @endif>{{ is_string($descriptionValue) ? $descriptionValue : $assistant?->description }}</textarea>
                         <div id="ai-description-error" class="text-danger small">{{ $errors->first('description') }}</div>
                         <div class="ai-editor-footer" id="ai-character-hint">
                             <span><output for="ai-description" id="ai-character-count" aria-live="off">0</output> {{ __('crm_ai.characters') }}</span>
@@ -94,7 +96,7 @@
                                     </div>
                                     <div class="ai-document-remove form-check">
                                         <input class="form-check-input" id="remove-{{ $document['id'] }}" type="checkbox" name="remove_documents[]" value="{{ $document['id'] }}"
-                                               @checked(in_array($document['id'], old('remove_documents', []), true))>
+                                               @checked(in_array($document['id'], (array) old('remove_documents', []), true))>
                                         <label class="form-check-label small" for="remove-{{ $document['id'] }}">{{ __('crm_ai.remove') }}<span class="visually-hidden">: {{ $document['name'] }}</span></label>
                                     </div>
                                 </li>

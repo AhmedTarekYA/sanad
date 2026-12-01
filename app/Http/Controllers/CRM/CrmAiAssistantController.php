@@ -20,7 +20,8 @@ class CrmAiAssistantController extends Controller
             'pageTitle' => __('crm_ai.title'),
             'assistant' => $this->service->findForUser(Auth::guard('crm')->user()),
             'maxDocuments' => CrmAiAssistantService::MAX_DOCUMENTS,
-            'maxFileSizeMb' => CrmAiAssistantService::MAX_FILE_SIZE_KB / 1024,
+            'maxFileSizeMb' => CrmAiAssistantService::maxFileSizeKb() / 1024,
+            'maxRequestSizeBytes' => CrmAiAssistantService::maxRequestSizeBytes(),
         ]);
     }
 

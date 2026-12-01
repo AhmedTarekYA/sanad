@@ -22,6 +22,16 @@ class CrmAiAssistantService
 
     public function __construct(private CrmAiAssistantRepository $repository) {}
 
+    public static function maxFileSizeKb(): int
+    {
+        return (int) min(self::MAX_FILE_SIZE_KB, floor(UploadedFile::getMaxFilesize() / 1024));
+    }
+
+    public static function maxRequestSizeBytes(): int
+    {
+        return ini_parse_quantity((string) ini_get('post_max_size'));
+    }
+
     public function findForUser(CrmUser $user): ?CrmAiAssistant
     {
         abort_unless($user->canAccess('ai_assistant'), 403);
@@ -30,7 +40,7 @@ class CrmAiAssistantService
     }
 
     /**
-     * @param array{description?: ?string, documents?: array<int, UploadedFile>, remove_documents?: array<int, string>} $data
+     * @param  array{description?: ?string, documents?: array<int, UploadedFile>, remove_documents?: array<int, string>}  $data
      */
     public function saveForUser(CrmUser $user, array $data): void
     {

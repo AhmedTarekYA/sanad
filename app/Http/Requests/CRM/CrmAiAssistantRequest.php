@@ -26,7 +26,7 @@ class CrmAiAssistantRequest extends FormRequest
         return [
             'description' => ['present', 'nullable', 'string', 'max:100000'],
             'documents' => ['nullable', 'array', 'max:'.CrmAiAssistantService::MAX_DOCUMENTS],
-            'documents.*' => ['required', 'file', 'mimes:pdf,doc,docx,xls,xlsx', 'extensions:pdf,doc,docx,xls,xlsx', 'max:'.CrmAiAssistantService::MAX_FILE_SIZE_KB],
+            'documents.*' => ['required', 'file', 'mimes:pdf,doc,docx,xls,xlsx', 'extensions:pdf,doc,docx,xls,xlsx', 'max:'.CrmAiAssistantService::maxFileSizeKb()],
             'remove_documents' => ['nullable', 'array', 'max:'.CrmAiAssistantService::MAX_DOCUMENTS],
             'remove_documents.*' => ['required', 'uuid', 'distinct'],
         ];

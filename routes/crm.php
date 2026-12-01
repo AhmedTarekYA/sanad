@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\CRM\CrmAuthController;
 use App\Http\Controllers\CRM\CrmAiAssistantController;
+use App\Http\Controllers\CRM\CrmAuthController;
 use App\Http\Controllers\CRM\CrmDashboardController;
 use App\Http\Controllers\CRM\CrmOffersController;
 use App\Http\Controllers\CRM\CrmSalesController;

@@ -215,8 +215,17 @@
             }
 
             if ($.fn && $.fn.DataTable) {
-                $('#contactTagsTable').DataTable({ pageLength: 25 });
-                $('#chatTagsTable').DataTable({ pageLength: 25 });
+                ['#contactTagsTable', '#chatTagsTable'].forEach(function (selector) {
+                    const table = $(selector);
+                    if (!table.length || table.find('tbody td[colspan]').length) {
+                        return;
+                    }
+                    try {
+                        table.DataTable({ pageLength: 25 });
+                    } catch (error) {
+                        /* keep the page usable even if DataTables fails on this table */
+                    }
+                });
             }
 
             const storeUrl = root.dataset.storeUrl || '';

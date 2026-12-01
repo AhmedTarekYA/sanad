@@ -19,6 +19,7 @@
 .ai-prompt { border: 1px solid var(--crm-border); border-radius: 20px; padding: 7px 12px; background: var(--crm-card); color: var(--crm-ink); font-size: 12px; line-height: 1.6; }
 .ai-prompt span { margin-inline-start: 8px; color: var(--crm-brand); font-weight: 700; }
 .ai-prompt:hover { background: var(--crm-chip); }
+.ai-upload-shortcut { color: var(--crm-ink); text-decoration: underline; text-underline-offset: 4px; }
 #ai-description { font-size: 15px; line-height: 1.95; padding: 20px; border-radius: 12px; resize: vertical; min-height: 500px; }
 #ai-description::placeholder { color: var(--crm-muted); opacity: 1; }
 .ai-editor-footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 20px; color: var(--crm-muted); font-size: 11px; margin-top: 12px; line-height: 1.8; }
@@ -80,7 +81,7 @@
     .ai-companion-column { position: static; order: -1; }
     .ai-companion .card-body { display: grid; grid-template-columns: 135px minmax(0, 1fr); gap: 8px 18px; align-items: center; }
     .ai-robot-scene { grid-row: span 2; height: 155px; }
-    .ai-robot { transform: scale(.8); }
+    .ai-robot { scale: .8; }
     .ai-spark { display: none; }
     .ai-speech { min-height: 0; margin: 0; }
     .ai-speech::before { display: none; }
@@ -95,7 +96,7 @@
     .ai-page-heading > button { width: 100%; }
     .ai-companion .card-body { grid-template-columns: 100px minmax(0, 1fr); gap: 8px 12px; }
     .ai-robot-scene { height: 145px; }
-    .ai-robot { transform: scale(.65); }
+    .ai-robot { scale: .65; }
     .ai-speech { padding: 12px; font-size: 12px; }
     .ai-upload-zone { padding: 16px; }
     .ai-document { flex-wrap: wrap; }

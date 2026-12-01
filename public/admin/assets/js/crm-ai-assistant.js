@@ -14,6 +14,7 @@
     const status = document.getElementById('ai-save-status');
     const maxFiles = Number(root.dataset.maxFiles);
     const maxSize = Number(root.dataset.maxSize);
+    const maxRequestSize = Number(root.dataset.maxRequestSize);
     const formatter = new Intl.NumberFormat(document.documentElement.lang || 'ar');
     const savedDocuments = Array.from(root.querySelectorAll('#ai-saved-files .ai-document'));
     let dirty = root.dataset.hasErrors === '1';
@@ -70,6 +71,10 @@
         }
         if (retainedFiles() + selectedFiles().length > maxFiles) {
             return messages.too_many_files.replace(':count', String(maxFiles));
+        }
+        const requestSize = selectedFiles().reduce((total, file) => total + file.size, 0) + new Blob([description.value]).size + 65536;
+        if (maxRequestSize > 0 && requestSize > maxRequestSize) {
+            return messages.request_too_large.replace(':size', String(maxRequestSize / 1024 / 1024));
         }
         return '';
     }
