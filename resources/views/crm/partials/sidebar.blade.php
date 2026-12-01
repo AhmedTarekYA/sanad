@@ -4,7 +4,7 @@
 @php($whatsappPages = [
     'whatsapp_business_settings' => 'fal fa-gear',
     'whatsapp_setup'             => 'fal fa-plug',
-    'whatsapp_chat'              => null,
+    'whatsapp_chat'              => 'fal fa-comments',
     'whatsapp_broadcasts'        => 'fal fa-bullhorn',
     'whatsapp_contacts'          => 'fal fa-address-book',
     'whatsapp_labels'            => 'fal fa-tag',
@@ -33,11 +33,7 @@
                         <li class="pc-item {{ $currentRoute === 'crm.'.$page ? 'active' : '' }}">
                             <a class="pc-link" href="{{ route('crm.'.$page) }}">
                                 <span class="pc-micon">
-                                    @if($page === 'whatsapp_chat')
-                                        <img src="{{ $sidebarLogo }}" alt="" aria-hidden="true" class="crm-sidebar-chat-icon">
-                                    @else
-                                        <i class="{{ $icon }}" aria-hidden="true"></i>
-                                    @endif
+                                    <i class="{{ $icon }}" aria-hidden="true"></i>
                                 </span>
                                 <span class="pc-mtext">{{ __($page) }}</span>
                             </a>
