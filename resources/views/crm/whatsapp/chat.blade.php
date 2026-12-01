@@ -1698,6 +1698,135 @@
             background: #f59e0b;
         }
 
+        .wb-composer-tool-icon.is-offer {
+            background: #10b981;
+        }
+
+        .wb-offers-panel {
+            position: absolute;
+            left: 12px;
+            right: 12px;
+            bottom: 68px;
+            background: #fff;
+            border: 1px solid var(--wb-border);
+            border-radius: 14px;
+            box-shadow: 0 18px 60px rgba(0,0,0,0.16);
+            overflow: hidden;
+            z-index: 50;
+        }
+
+        .wb-offers-list {
+            max-height: 360px;
+            overflow-y: auto;
+        }
+
+        .wb-offer-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-bottom: 1px solid rgba(0,0,0,0.06);
+            cursor: pointer;
+        }
+
+        .wb-offer-item:hover {
+            background: rgba(16,185,129,0.06);
+        }
+
+        .wb-offer-item-img {
+            width: 52px;
+            height: 44px;
+            border-radius: 8px;
+            object-fit: cover;
+            flex-shrink: 0;
+        }
+
+        .wb-offer-item-info {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
+        .wb-offer-item-name {
+            font-weight: 700;
+            font-size: 13px;
+            color: rgba(0,0,0,0.85);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .wb-offer-item-date {
+            font-size: 11px;
+            color: rgba(0,0,0,0.5);
+            margin-top: 2px;
+        }
+
+        .wb-offer-item-desc {
+            font-size: 12px;
+            color: rgba(0,0,0,0.6);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-top: 2px;
+        }
+
+        .wb-offer-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 12px;
+            border: 1px solid rgba(16,185,129,0.25);
+            border-radius: 12px;
+            background: rgba(16,185,129,0.06);
+            margin-bottom: 8px;
+        }
+
+        .wb-offer-bar-img {
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            object-fit: cover;
+            flex-shrink: 0;
+        }
+
+        .wb-offer-bar-info {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
+        .wb-offer-bar-name {
+            font-weight: 700;
+            font-size: 13px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .wb-offer-bar-date {
+            font-size: 11px;
+            color: rgba(0,0,0,0.5);
+            margin-top: 2px;
+        }
+
+        [data-pc-theme="dark"] .wb-offers-panel {
+            background: #20232f;
+            border-color: rgba(255,255,255,0.08);
+            box-shadow: 0 18px 60px rgba(0,0,0,0.5);
+        }
+
+        [data-pc-theme="dark"] .wb-offer-item:hover {
+            background: rgba(16,185,129,0.1);
+        }
+
+        [data-pc-theme="dark"] .wb-offer-item-name {
+            color: rgba(255,255,255,0.88);
+        }
+
+        [data-pc-theme="dark"] .wb-offer-bar {
+            background: rgba(16,185,129,0.1);
+            border-color: rgba(16,185,129,0.3);
+        }
+
         .wb-composer-error {
             margin-top: 8px;
             padding: 8px 10px;
@@ -4154,6 +4283,7 @@
         data-crm-user-name="{{ $crmUserName }}" data-crm-user-initial="{{ $crmUserInitial }}"
         data-send-message-url="{{ route('crm.whatsapp_chat.store', [], false) }}"
         data-quick-replies-url="{{ route('crm.whatsapp_chat.quickReplies', [], false) }}"
+        data-offers-url="{{ route('crm.crm_offers.index', [], false) }}"
         data-media-url="{{ route('crm.whatsapp_chat.media', [], false) }}"
         data-message-media-url-template="{{ route('crm.whatsapp_chat.messageMedia', ['messageId' => '__ID__'], false) }}"
         data-delete-message-url-template="{{ route('crm.whatsapp_chat.messages.delete', ['messageId' => '__ID__'], false) }}"
@@ -4224,10 +4354,10 @@
                         </div>
                     </div>
                     <div class="wb-header-actions">
-                        <a class="wb-icon-btn" href="{{ route('crm.whatsapp_contacts') }}"
-                            title="{{ __('whatsapp_contacts') }}">
-                            <i class="fal fa-address-book"></i>
-                        </a>
+                        <button class="wb-icon-btn" type="button" id="wb-new-message-btn"
+                            title="{{ app()->getLocale() === 'ar' ? 'رسالة جديدة' : 'New Message' }}">
+                            <i class="fal fa-comment-plus"></i>
+                        </button>
                     </div>
                     <button class="wb-icon-btn wb-sidebar-close" type="button" id="wb-sidebar-close"
                         title="{{ __('close') }}">
@@ -4632,6 +4762,16 @@
                                 <i class="fal fa-times"></i>
                             </button>
                         </div>
+                        <div class="wb-offer-bar" id="wb-offer-bar" style="display:none;">
+                            <img class="wb-offer-bar-img" id="wb-offer-bar-img" src="" alt="" width="44" height="44">
+                            <div class="wb-offer-bar-info">
+                                <div class="wb-offer-bar-name" id="wb-offer-bar-name"></div>
+                                <div class="wb-offer-bar-date" id="wb-offer-bar-date"></div>
+                            </div>
+                            <button class="wb-reply-close" type="button" id="wb-offer-clear" title="{{ __('close') }}">
+                                <i class="fal fa-times"></i>
+                            </button>
+                        </div>
                         <div class="wb-composer-inner">
                             <button class="wb-icon-btn" type="button" id="wb-composer-tools-btn"
                                 title="{{ __('whatsapp_add_attachment') }}" aria-expanded="false"
@@ -4687,6 +4827,10 @@
                             <span class="wb-composer-tool-icon is-quick"><i class="fal fa-bolt"></i></span>
                             <span>{{ __('whatsapp_quick_replies') }}</span>
                         </button>
+                        <button class="wb-composer-tool" type="button" id="wb-offers-btn" {{ isset($activeConversation) && $activeConversation ? '' : 'disabled' }}>
+                            <span class="wb-composer-tool-icon is-offer"><i class="fal fa-gift"></i></span>
+                            <span>{{ app()->getLocale() === 'ar' ? 'العروض' : 'Offers' }}</span>
+                        </button>
                     </div>
                     <div class="wb-emoji-picker" id="wb-emoji-picker" aria-hidden="true">
                         <div class="wb-emoji-picker-grid">
@@ -4704,6 +4848,16 @@
                             </button>
                         </div>
                         <div class="wb-qr-list" id="wb-qr-list"></div>
+                    </div>
+                    <div class="wb-offers-panel" id="wb-offers-panel" style="display:none;">
+                        <div class="wb-qr-head">
+                            <input type="text" class="wb-qr-search" id="wb-offers-search"
+                                placeholder="{{ app()->getLocale() === 'ar' ? 'ابحث في العروض...' : 'Search offers...' }}">
+                            <button class="wb-icon-btn" type="button" id="wb-offers-close" title="{{ __('close') }}">
+                                <i class="fal fa-times"></i>
+                            </button>
+                        </div>
+                        <div class="wb-offers-list" id="wb-offers-list"></div>
                     </div>
                 </div>
             </div>
@@ -4837,6 +4991,29 @@
             </div>
         </div>
 
+        <div class="wb-modal" id="wb-new-message-modal" aria-hidden="true">
+            <div class="wb-modal-backdrop" id="wb-new-message-backdrop"></div>
+            <div class="wb-modal-card" role="dialog" aria-modal="true" style="max-width:380px;">
+                <div class="wb-modal-header">
+                    <div class="wb-modal-title">{{ app()->getLocale() === 'ar' ? 'رسالة جديدة' : 'New Message' }}</div>
+                    <button class="wb-icon-btn" type="button" id="wb-new-message-close" title="{{ __('close') }}">
+                        <i class="fal fa-times"></i>
+                    </button>
+                </div>
+                <div class="wb-modal-body">
+                    <p style="font-size:13px;color:var(--wb-muted);margin-bottom:12px;">
+                        {{ app()->getLocale() === 'ar' ? 'أدخل رقم واتساب مع رمز الدولة لبدء محادثة جديدة.' : 'Enter a WhatsApp number with country code to start a new conversation.' }}
+                    </p>
+                    <input type="tel" id="wb-new-message-phone" class="wb-input" dir="ltr"
+                        placeholder="+966500000000" autocomplete="off" style="margin-bottom:12px;">
+                    <div id="wb-new-message-error" style="font-size:12px;color:#dc2626;display:none;margin-bottom:8px;"></div>
+                    <button class="wb-primary" type="button" id="wb-new-message-submit" style="width:100%;">
+                        {{ app()->getLocale() === 'ar' ? 'بدء المحادثة' : 'Start Conversation' }}
+                    </button>
+                </div>
+            </div>
+        </div>
+
         <div class="wb-contact-meta-panel" id="wb-contact-meta-panel" aria-hidden="true">
             <div class="wb-contact-meta-backdrop" id="wb-contact-meta-backdrop"></div>
             <div class="wb-contact-meta-card" role="dialog" aria-modal="true">
@@ -4946,6 +5123,7 @@
             const resolveUrlTemplate = root ? root.dataset.resolveUrlTemplate : '';
             const sendMessageUrl = root ? root.dataset.sendMessageUrl : '';
             const quickRepliesUrl = root ? root.dataset.quickRepliesUrl : '';
+            const offersUrl = root ? root.dataset.offersUrl : '';
             const mediaUrl = root ? root.dataset.mediaUrl : '';
             const messageMediaUrlTemplate = root ? root.dataset.messageMediaUrlTemplate : '';
             const deleteMessageUrlTemplate = root ? root.dataset.deleteMessageUrlTemplate : '';
@@ -4995,6 +5173,9 @@
             let metaLoadingConversationId = null;
             let quickRepliesCache = [];
             let quickRepliesLoaded = false;
+            let offersCache = [];
+            let offersLoaded = false;
+            let pendingOffer = null;
             let messageSearchTimer = null;
 
             function setConversationControlsEnabled(enabled) {
@@ -5003,6 +5184,7 @@
                     'wb-composer-tools-btn',
                     'wb-attach-btn',
                     'wb-qr-btn',
+                    'wb-offers-btn',
                     'wb-audio-btn',
                     'wb-ai-suggest-btn'
                 ].forEach(function (id) {
@@ -6116,6 +6298,83 @@
                     });
             }
 
+            function openOffersPanel() {
+                const panel = document.getElementById('wb-offers-panel');
+                if (!panel) return;
+                panel.style.display = '';
+                const search = document.getElementById('wb-offers-search');
+                if (search) { search.value = ''; search.focus(); }
+                renderOffersList(offersCache, '');
+                loadOffers(false);
+            }
+
+            function closeOffersPanel() {
+                const panel = document.getElementById('wb-offers-panel');
+                if (panel) panel.style.display = 'none';
+            }
+
+            function renderOffersList(items, query) {
+                const list = document.getElementById('wb-offers-list');
+                if (!list) return;
+                const q = query ? String(query).trim().toLowerCase() : '';
+                const filtered = (items || []).filter(function (it) {
+                    if (!q) return true;
+                    const s = (it.name || '') + ' ' + (it.description || '');
+                    return s.toLowerCase().indexOf(q) !== -1;
+                }).slice(0, 30);
+                if (!filtered.length) {
+                    list.innerHTML = '<div class="wb-empty">' + (currentLocale.indexOf('ar') === 0 ? 'لا توجد عروض' : 'No offers') + '</div>';
+                    return;
+                }
+                list.innerHTML = filtered.map(function (offer) {
+                    const desc = offer.description ? (offer.description.length > 60 ? offer.description.slice(0, 60) + '…' : offer.description) : '';
+                    return '<div class="wb-offer-item" data-offer-id="' + Number(offer.id) + '">' +
+                        '<img class="wb-offer-item-img" src="' + escapeHtml(offer.image_url || '') + '" alt="' + escapeHtml(offer.name || '') + '" loading="lazy">' +
+                        '<div class="wb-offer-item-info">' +
+                        '<div class="wb-offer-item-name">' + escapeHtml(offer.name || '') + '</div>' +
+                        (offer.ends_at ? '<div class="wb-offer-item-date">' + escapeHtml(offer.ends_at) + '</div>' : '') +
+                        (desc ? '<div class="wb-offer-item-desc">' + escapeHtml(desc) + '</div>' : '') +
+                        '</div></div>';
+                }).join('');
+            }
+
+            function loadOffers(force) {
+                if (!offersUrl) return;
+                if (offersLoaded && !force) return;
+                $.get(offersUrl, {}, null, 'json')
+                    .done(function (res) {
+                        offersCache = res && res.data && res.data.items ? res.data.items : [];
+                        offersLoaded = true;
+                        const search = document.getElementById('wb-offers-search');
+                        renderOffersList(offersCache, search ? search.value : '');
+                    })
+                    .fail(function () {
+                        const list = document.getElementById('wb-offers-list');
+                        if (list) list.innerHTML = '<div class="wb-empty">' + (currentLocale.indexOf('ar') === 0 ? 'فشل تحميل العروض' : 'Failed to load offers') + '</div>';
+                    });
+            }
+
+            function setPendingOffer(offer) {
+                pendingOffer = offer;
+                const bar = document.getElementById('wb-offer-bar');
+                const img = document.getElementById('wb-offer-bar-img');
+                const name = document.getElementById('wb-offer-bar-name');
+                const date = document.getElementById('wb-offer-bar-date');
+                if (!bar) return;
+                if (img) { img.src = offer.image_url || ''; img.alt = offer.name || ''; }
+                if (name) name.textContent = offer.name || '';
+                if (date) date.textContent = offer.ends_at || '';
+                bar.style.display = '';
+            }
+
+            function clearPendingOffer() {
+                pendingOffer = null;
+                const bar = document.getElementById('wb-offer-bar');
+                if (bar) bar.style.display = 'none';
+                const img = document.getElementById('wb-offer-bar-img');
+                if (img) img.src = '';
+            }
+
             function sendMessageAjax(text) {
                 if (!sendMessageUrl || activeConversationId === null) return $.Deferred().reject().promise();
                 const toInput = document.querySelector('form.wb-composer-form input[name="to"]');
@@ -7132,6 +7391,43 @@
                 }
             }
 
+            function bindOffers() {
+                const btn = document.getElementById('wb-offers-btn');
+                const closeBtn = document.getElementById('wb-offers-close');
+                const panel = document.getElementById('wb-offers-panel');
+                const list = document.getElementById('wb-offers-list');
+                const search = document.getElementById('wb-offers-search');
+                const clearBtn = document.getElementById('wb-offer-clear');
+
+                if (btn) btn.addEventListener('click', openOffersPanel);
+                if (closeBtn) closeBtn.addEventListener('click', closeOffersPanel);
+                if (clearBtn) clearBtn.addEventListener('click', clearPendingOffer);
+
+                if (panel) {
+                    panel.addEventListener('click', function (e) {
+                        const item = e.target && e.target.closest ? e.target.closest('.wb-offer-item') : null;
+                        if (!item) return;
+                        const id = Number(item.getAttribute('data-offer-id'));
+                        const offer = (offersCache || []).find(function (x) { return Number(x.id) === id; });
+                        if (!offer) return;
+                        closeOffersPanel();
+                        setPendingOffer(offer);
+                    });
+                }
+
+                if (search) {
+                    search.addEventListener('input', function () {
+                        renderOffersList(offersCache, search.value);
+                    });
+                }
+
+                document.addEventListener('click', function (e) {
+                    if (!panel || panel.style.display === 'none') return;
+                    const inside = e.target && e.target.closest ? e.target.closest('#wb-offers-panel, #wb-offers-btn') : null;
+                    if (!inside) closeOffersPanel();
+                });
+            }
+
             function bindComposerSubmit() {
                 const form = document.querySelector('form.wb-composer-form');
                 const input = document.getElementById('wb-composer-input');
@@ -7143,6 +7439,35 @@
                 });
 
                 function submitComposer() {
+                    if (pendingOffer && !composerSending) {
+                        composerSending = true;
+                        const offer = pendingOffer;
+                        const caption = [offer.name, offer.ends_at, offer.description].filter(Boolean).join('\n');
+                        fetch(offer.image_url)
+                            .then(function (r) { return r.blob(); })
+                            .then(function (blob) {
+                                const parts = (offer.image_url || '').split('.');
+                                const ext = parts.length > 1 ? parts[parts.length - 1].split('?')[0] : 'jpg';
+                                const file = new File([blob], 'offer.' + ext, { type: blob.type || 'image/jpeg' });
+                                return sendMediaAjax(file, caption).promise();
+                            })
+                            .then(function () {
+                                clearPendingOffer();
+                                clearReplyToMessage();
+                                markActiveConversationOnline();
+                                tick();
+                            })
+                            .catch(function () {
+                                const msg = currentLocale.indexOf('ar') === 0 ? 'فشل إرسال العرض' : 'Failed to send offer';
+                                showComposerError(msg);
+                                showErrorDialog(msg);
+                            })
+                            .finally(function () {
+                                composerSending = false;
+                                focusComposerIfDesktop(input);
+                            });
+                        return;
+                    }
                     const text = String(input.value || '').trim();
                     if (!text || composerSending) return;
                     showComposerError('');
@@ -7198,6 +7523,46 @@
                             submitComposer();
                         }
                     }, { passive: false });
+                }
+            }
+
+            function bindNewMessageModal() {
+                const btn = document.getElementById('wb-new-message-btn');
+                const modal = document.getElementById('wb-new-message-modal');
+                const backdrop = document.getElementById('wb-new-message-backdrop');
+                const closeBtn = document.getElementById('wb-new-message-close');
+                const phoneInput = document.getElementById('wb-new-message-phone');
+                const submitBtn = document.getElementById('wb-new-message-submit');
+                const errorEl = document.getElementById('wb-new-message-error');
+                if (!btn || !modal) return;
+
+                function openModal() {
+                    modal.classList.add('is-open');
+                    modal.setAttribute('aria-hidden', 'false');
+                    if (phoneInput) { phoneInput.value = ''; phoneInput.focus(); }
+                    if (errorEl) errorEl.style.display = 'none';
+                }
+                function closeModal() {
+                    modal.classList.remove('is-open');
+                    modal.setAttribute('aria-hidden', 'true');
+                }
+                function submit() {
+                    const phone = phoneInput ? String(phoneInput.value || '').trim() : '';
+                    if (!phone) {
+                        if (errorEl) { errorEl.textContent = currentLocale.indexOf('ar') === 0 ? 'أدخل رقم الهاتف' : 'Enter a phone number'; errorEl.style.display = ''; }
+                        if (phoneInput) phoneInput.focus();
+                        return;
+                    }
+                    window.location.href = buildChatIndexUrl({ wa_id: phone, conversation_id: null });
+                }
+
+                btn.addEventListener('click', openModal);
+                if (closeBtn) closeBtn.addEventListener('click', closeModal);
+                if (backdrop) backdrop.addEventListener('click', closeModal);
+                if (submitBtn) submitBtn.addEventListener('click', submit);
+                if (phoneInput) {
+                    phoneInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') submit(); });
+                    phoneInput.addEventListener('input', function () { if (errorEl) errorEl.style.display = 'none'; });
                 }
             }
 
@@ -8031,6 +8396,8 @@
                 bindComposerAiSuggest();
                 bindAttachments();
                 bindQuickReplies();
+                bindOffers();
+                bindNewMessageModal();
                 bindHeaderActions();
                 bindActionMenu();
                 bindTags();

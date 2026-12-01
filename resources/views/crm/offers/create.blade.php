@@ -4,6 +4,7 @@
 
 @section('style')
     <link rel="stylesheet" href="{{ asset('admin/assets/cssbundle/flatpickr.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('admin/assets/cssbundle/dropify.min.css') }}">
 @endsection
 
 @section('content')
@@ -16,5 +17,6 @@
 @endsection
 
 @section('js')
+    <script src="{{ asset('admin/assets/js/bundle/dropify.bundle.js') }}"></script>
     @include('crm.offers._script')
 @endsection
