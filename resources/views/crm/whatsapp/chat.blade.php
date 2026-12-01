@@ -4409,6 +4409,21 @@
                         <i class="fal fa-check-circle"></i>
                         <span>{{ __('whatsapp_filter_closed') }}</span>
                     </button>
+                    @if($chatTags->isNotEmpty())
+                        @foreach($chatTags as $chatTag)
+                            @php
+                                $isChatTagActive = (string) $tagFilterId === (string) $chatTag->id;
+                            @endphp
+                            <button class="wb-conversation-tab wb-contact-tag-tab wb-chat-tag-tab {{ $isChatTagActive ? 'is-active' : '' }}"
+                                type="button"
+                                aria-pressed="{{ $isChatTagActive ? 'true' : 'false' }}"
+                                data-tag-filter="{{ $chatTag->id }}"
+                                title="{{ $chatTag->name }}">
+                                <i class="fal fa-tag" aria-hidden="true" @if($chatTag->color) style="color: {{ $chatTag->color }}" @endif></i>
+                                <span>{{ $chatTag->name }}</span>
+                            </button>
+                        @endforeach
+                    @endif
                     @if($contactTags->isNotEmpty())
                         <span class="wb-contact-tag-filter-label">{{ __('whatsapp_contact_tags') }}</span>
                         @foreach($contactTags as $contactTag)
@@ -5086,7 +5101,7 @@
             let activeConversationId = root && root.dataset.activeConversationId ? Number(root.dataset.activeConversationId) : null;
             const selectedAccountId = root && root.dataset.selectedAccountId ? Number(root.dataset.selectedAccountId) : null;
             let currentStatusFilter = root && root.dataset.currentStatusFilter ? String(root.dataset.currentStatusFilter) : '';
-            let currentTagFilter = '';
+            let currentTagFilter = root && root.dataset.currentTagFilter ? String(root.dataset.currentTagFilter) : '';
             let currentCustomerTagFilter = root && root.dataset.currentCustomerTagFilter
                 ? String(root.dataset.currentCustomerTagFilter)
                 : '';
@@ -6131,6 +6146,7 @@
             function bindConversationTabs() {
                 const tabsContainer = document.getElementById('wb-conversation-tabs');
                 const tabs = Array.from(document.querySelectorAll('[data-conversation-filter]'));
+                const chatTagTabs = Array.from(document.querySelectorAll('[data-tag-filter]'));
                 const contactTagTabs = Array.from(document.querySelectorAll('[data-contact-tag-filter]'));
                 if (!tabs.length) return;
 
@@ -6149,6 +6165,12 @@
                 function updateTabs() {
                     tabs.forEach(function (tab) {
                         const active = tab.getAttribute('data-conversation-filter') === currentConversationFilter;
+                        tab.classList.toggle('is-active', active);
+                        tab.setAttribute('aria-pressed', active ? 'true' : 'false');
+                    });
+
+                    chatTagTabs.forEach(function (tab) {
+                        const active = tab.getAttribute('data-tag-filter') === currentTagFilter;
                         tab.classList.toggle('is-active', active);
                         tab.setAttribute('aria-pressed', active ? 'true' : 'false');
                     });
@@ -6196,6 +6218,31 @@
                     });
                 });
 
+                chatTagTabs.forEach(function (tab) {
+                    tab.addEventListener('click', function () {
+                        const nextTagId = tab.getAttribute('data-tag-filter') || '';
+                        currentTagFilter = nextTagId === currentTagFilter ? '' : nextTagId;
+                        root.dataset.currentTagFilter = currentTagFilter;
+                        updateTabs();
+
+                        const list = document.querySelector('.wb-conv-list');
+                        if (list) {
+                            list.innerHTML = '<div class="wb-empty">' + escapeHtml(t.loading) + '</div>';
+                        }
+
+                        if (chatIndexUrl && window.history && typeof window.history.replaceState === 'function') {
+                            const nextUrl = buildChatIndexUrl({
+                                tag_id: currentTagFilter || null,
+                                conversation_id: null,
+                                wa_id: null
+                            });
+                            window.history.replaceState(null, '', nextUrl);
+                        }
+
+                        loadConversations(false);
+                    });
+                });
+
                 contactTagTabs.forEach(function (tab) {
                     tab.addEventListener('click', function () {
                         const nextTagId = tab.getAttribute('data-contact-tag-filter') || '';
@@ -6220,6 +6267,13 @@
                         loadConversations(false);
                     });
                 });
+
+                const activeChatTagTab = chatTagTabs.find(function (tab) {
+                    return tab.getAttribute('data-tag-filter') === currentTagFilter;
+                });
+                if (activeChatTagTab) {
+                    activeChatTagTab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                }
 
                 const activeContactTagTab = contactTagTabs.find(function (tab) {
                     return tab.getAttribute('data-contact-tag-filter') === currentCustomerTagFilter;

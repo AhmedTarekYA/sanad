@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\CRM\CrmUser;
+use App\Models\CRM\WhatsappChatTag;
 use App\Models\CRM\WhatsappContact;
 use App\Models\CRM\WhatsappContactTag;
 use App\Models\CRM\WhatsappConversation;
@@ -139,6 +140,43 @@ class CrmTest extends TestCase
             ->assertJsonPath('data.items.0.id', $matchingConversation->id);
 
         $this->getJson($this->baseUrl.'/whatsapp-chat/conversations?customer_tag_id='.$otherCustomerTag->id)
+            ->assertJsonCount(0, 'data.items');
+    }
+
+    public function test_chat_tag_filter_only_shows_owned_matching_conversations(): void
+    {
+        $crmUser = CrmUser::factory()->create();
+        $otherCrmUser = CrmUser::factory()->create();
+
+        $chatTag = WhatsappChatTag::query()->create([
+            'crm_user_id' => $crmUser->id,
+            'name' => 'VIP',
+        ]);
+        $otherChatTag = WhatsappChatTag::query()->create([
+            'crm_user_id' => $otherCrmUser->id,
+            'name' => 'Private chat tag',
+        ]);
+
+        $matchingConversation = WhatsappConversation::query()->create([
+            'crm_user_id' => $crmUser->id,
+            'wa_id' => '201000000011',
+        ]);
+        WhatsappConversation::query()->create([
+            'crm_user_id' => $crmUser->id,
+            'wa_id' => '201000000012',
+        ]);
+        $matchingConversation->tags()->attach($chatTag->id);
+
+        $this->actingAs($crmUser, 'crm')
+            ->get($this->baseUrl.'/whatsapp-chat')
+            ->assertSee('data-tag-filter="'.$chatTag->id.'"', false)
+            ->assertDontSee($otherChatTag->name);
+
+        $this->getJson($this->baseUrl.'/whatsapp-chat/conversations?tag_id='.$chatTag->id)
+            ->assertJsonCount(1, 'data.items')
+            ->assertJsonPath('data.items.0.id', $matchingConversation->id);
+
+        $this->getJson($this->baseUrl.'/whatsapp-chat/conversations?tag_id='.$otherChatTag->id)
             ->assertJsonCount(0, 'data.items');
     }
 }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CRM\CrmAuthController;
+use App\Http\Controllers\CRM\CrmAiAssistantController;
 use App\Http\Controllers\CRM\CrmDashboardController;
 use App\Http\Controllers\CRM\CrmOffersController;
 use App\Http\Controllers\CRM\CrmSalesController;
@@ -40,6 +41,10 @@ Route::domain(config('app.crm_domain'))->name('crm.')->middleware(SetCrmLocale::
         Route::get('/subscription-status', [CrmSubscriptionController::class, 'status'])->name('subscription.status');
 
         Route::get('/', [CrmDashboardController::class, 'index'])->name('dashboard');
+
+        Route::get('/ai-assistant', [CrmAiAssistantController::class, 'index'])->name('ai_assistant.index');
+        Route::post('/ai-assistant', [CrmAiAssistantController::class, 'store'])->name('ai_assistant.store');
+        Route::get('/ai-assistant/documents/{document}', [CrmAiAssistantController::class, 'download'])->whereUuid('document')->name('ai_assistant.download');
 
         Route::get('/offers', [CrmOffersController::class, 'index'])->name('crm_offers.index');
         Route::get('/offers/create', [CrmOffersController::class, 'create'])->name('crm_offers.create');

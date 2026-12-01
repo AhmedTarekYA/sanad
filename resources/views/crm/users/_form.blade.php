@@ -71,7 +71,7 @@
                         <div class="form-check">
                             <input class="form-check-input" type="checkbox" name="permissions[]" value="{{ $page }}"
                                    id="permission-{{ $page }}" @checked(in_array($page, $selectedPermissions, true))>
-                            <label class="form-check-label" for="permission-{{ $page }}">{{ __($page) }}</label>
+                            <label class="form-check-label" for="permission-{{ $page }}">{{ $page === 'ai_assistant' ? __('crm_ai.title') : __($page) }}</label>
                         </div>
                     </div>
                 @endforeach

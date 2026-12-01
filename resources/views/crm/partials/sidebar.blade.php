@@ -45,6 +45,15 @@
                     @endif
                 @endforeach
 
+                @if($crmUser && $crmUser->canAccess('ai_assistant'))
+                    <li class="pc-item {{ str_starts_with($currentRoute ?? '', 'crm.ai_assistant.') ? 'active' : '' }}">
+                        <a class="pc-link" href="{{ route('crm.ai_assistant.index') }}">
+                            <span class="pc-micon"><img src="{{ asset('brand/ai.png') }}" alt="" class="crm-sidebar-chat-icon"></span>
+                            <span class="pc-mtext">{{ __('crm_ai.title') }}</span>
+                        </a>
+                    </li>
+                @endif
+
                 @if($crmUser && $crmUser->canAccess('crm_sales'))
                     <li class="pc-item {{ $currentRoute === 'crm.crm_sales.index' ? 'active' : '' }}">
                         <a class="pc-link" href="{{ route('crm.crm_sales.index') }}">

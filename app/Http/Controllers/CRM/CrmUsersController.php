@@ -13,6 +13,7 @@ use Illuminate\View\View;
 class CrmUsersController extends Controller
 {
     public const PERMISSION_PAGES = [
+        'ai_assistant',
         'whatsapp_business_settings',
         'whatsapp_setup',
         'whatsapp_chat',
