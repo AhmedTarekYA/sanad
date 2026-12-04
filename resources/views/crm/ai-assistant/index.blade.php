@@ -11,7 +11,7 @@
      data-has-errors="{{ $errors->any() ? '1' : '0' }}" data-messages="{{ json_encode(__('crm_ai.client')) }}">
     <header class="ai-page-heading">
         <div class="ai-page-title">
-            <span class="ai-brand-icon"><img src="{{ asset('brand/ai.png') }}" alt="" width="36" height="36"></span>
+            <span class="ai-brand-icon"><img src="{{ asset('brand/ai-icon.png') }}" alt="" width="36" height="36"></span>
             <div>
                 <span class="ai-eyebrow">{{ __('crm_ai.eyebrow') }}</span>
                 <h1>{{ $pageTitle }}</h1>
@@ -128,7 +128,7 @@
                                 <div class="ai-robot-head">
                                     <div class="ai-robot-face"><span class="ai-eye"></span><span class="ai-eye"></span><span class="ai-smile"></span></div>
                                 </div>
-                                <div class="ai-robot-body"><img src="{{ asset('brand/ai.png') }}" alt="" width="32" height="32"></div>
+                                <div class="ai-robot-body"><img src="{{ asset('brand/ai-icon.png') }}" alt="" width="32" height="32"></div>
                             </div>
                         </div>
                         <p id="ai-encouragement" class="ai-speech" aria-live="polite" aria-atomic="true">{{ __('crm_ai.client.messages.0') }}</p>

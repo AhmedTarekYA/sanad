@@ -72,7 +72,9 @@
             <div class="col-12">
                 <div class="row g-3">
                     @foreach($tags as $tag)
-                        @php($color = $tag->color ?: '#128C7E')
+                        @php
+                            $color = $tag->color ?: '#128C7E';
+                        @endphp
                         <div class="col-12 col-sm-6 col-md-4 col-xl-3">
                             <a href="{{ route('crm.whatsapp_chat') }}?tag_id={{ $tag->id }}"
                                class="card wb-label-card"
@@ -101,11 +103,19 @@
         <script src="{{ asset('admin/assets/js/bundle/apexcharts.bundle.js') }}"></script>
         <script>
             (function () {
-                const tags  = @json($tags->map(fn($t) => ['name' => $t->name, 'count' => $t->conversations_count, 'color' => $t->color ?: '#128C7E', 'url' => '{{ route('crm.whatsapp_chat') }}?tag_id=']));
+                @php
+                    $chartTags = $tags->map(fn ($tag) => [
+                        'name' => $tag->name,
+                        'count' => $tag->conversations_count,
+                        'color' => $tag->color ?: '#128C7E',
+                        'url' => route('crm.whatsapp_chat', ['tag_id' => $tag->id]),
+                    ])->values();
+                @endphp
+                const tags = @json($chartTags);
                 const names  = tags.map(t => t.name);
                 const counts = tags.map(t => t.count);
                 const colors = tags.map(t => t.color);
-                const urls   = tags.map(t => t.url + t.id);
+                const urls   = tags.map(t => t.url);
 
                 const isRtl = document.body.getAttribute('data-pc-direction') === 'rtl';
 

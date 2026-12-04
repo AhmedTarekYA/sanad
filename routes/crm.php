@@ -6,6 +6,7 @@ use App\Http\Controllers\CRM\CrmDashboardController;
 use App\Http\Controllers\CRM\CrmOffersController;
 use App\Http\Controllers\CRM\CrmSalesController;
 use App\Http\Controllers\CRM\CrmSubscriptionController;
+use App\Http\Controllers\CRM\CrmTeamMembersController;
 use App\Http\Controllers\CRM\CrmUsersController;
 use App\Http\Controllers\CRM\WhatsappAnalyticsController;
 use App\Http\Controllers\CRM\WhatsappBroadcastController;
@@ -120,6 +121,14 @@ Route::domain(config('app.crm_domain'))->name('crm.')->middleware(SetCrmLocale::
         Route::put('/whatsapp-business-hours', [WhatsappBusinessHoursController::class, 'update'])->name('whatsapp_business_hours.update');
         Route::get('/whatsapp-labels', [WhatsappLabelsController::class, 'index'])->name('whatsapp_labels');
         Route::get('/whatsapp-analytics', [WhatsappAnalyticsController::class, 'index'])->name('whatsapp_analytics');
+
+        Route::get('/team', [CrmTeamMembersController::class, 'index'])->name('team.index');
+        Route::post('/team', [CrmTeamMembersController::class, 'store'])->name('team.store');
+        Route::get('/team/{id}', [CrmTeamMembersController::class, 'show'])->whereNumber('id')->name('team.show');
+        Route::put('/team/{id}', [CrmTeamMembersController::class, 'update'])->whereNumber('id')->name('team.update');
+        Route::delete('/team/{id}', [CrmTeamMembersController::class, 'destroy'])->whereNumber('id')->name('team.destroy');
+        Route::get('/team/{id}/schedule', [CrmTeamMembersController::class, 'schedule'])->whereNumber('id')->name('team.schedule');
+        Route::put('/team/{id}/schedule', [CrmTeamMembersController::class, 'updateSchedule'])->whereNumber('id')->name('team.schedule.update');
 
         Route::post('/logout', [CrmAuthController::class, 'logout'])->name('logout');
     });

@@ -64,6 +64,10 @@ class AppServiceProvider extends ServiceProvider
 
         // مشاركة البيانات مع جميع الـ Views
         View::composer('*', function ($view) {
+            if ($view->name() === 'crm.error') {
+                return;
+            }
+
             $view->with('settings', app('settings'));
             $view->with('main_setting', app('main_setting'));
             $view->with('user_permission_list', app('user_permission_list'));

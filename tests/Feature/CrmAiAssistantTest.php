@@ -32,7 +32,7 @@ class CrmAiAssistantTest extends TestCase
 
         $this->actingAs($user, 'crm')->get(route('crm.ai_assistant.index'))
             ->assertSee(__('crm_ai.title'))->assertSee('rows="50"', false)
-            ->assertSee('brand/ai.png')->assertSee('id="ai-strength"', false)
+            ->assertSee('brand/ai-icon.png')->assertSee('id="ai-strength"', false)
             ->assertSee(__('crm_ai.knowledge_note'));
         $this->get(route('crm.users.create'))->assertSee('value="ai_assistant"', false);
         $this->assertDatabaseCount('crm_ai_assistants', 0);

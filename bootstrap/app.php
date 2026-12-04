@@ -18,6 +18,7 @@ use Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRoutes;
 use Mcamara\LaravelLocalization\Middleware\LaravelLocalizationViewPath;
 use Mcamara\LaravelLocalization\Middleware\LocaleCookieRedirect;
 use Mcamara\LaravelLocalization\Middleware\LocaleSessionRedirect;
+use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -69,4 +70,23 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        $exceptions->respond(function (Response $response, Throwable $exception, Request $request): Response {
+            $statusCode = $response->getStatusCode();
+
+            if ($request->getHost() !== config('app.crm_domain')
+                || ! in_array($statusCode, [500, 422], true)
+                || $request->expectsJson()
+                || $request->is('api/*')
+                || str_contains($response->headers->get('Content-Type', ''), 'json')
+                || ($statusCode === 500 && config('app.debug'))) {
+                return $response;
+            }
+
+            $response->setContent(view('crm.error', ['statusCode' => $statusCode])->render());
+            $response->headers->set('Content-Type', 'text/html; charset=UTF-8');
+            $response->headers->set('Cache-Control', 'no-store, private');
+
+            return $response;
+        });
     })->create();

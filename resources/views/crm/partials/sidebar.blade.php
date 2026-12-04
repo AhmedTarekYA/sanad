@@ -43,7 +43,7 @@
                 @if($crmUser && $crmUser->canAccess('ai_assistant'))
                     <li class="pc-item {{ str_starts_with($currentRoute ?? '', 'crm.ai_assistant.') ? 'active' : '' }}">
                         <a class="pc-link" href="{{ route('crm.ai_assistant.index') }}">
-                            <span class="pc-micon"><img src="{{ asset('brand/ai.png') }}" alt="" class="crm-sidebar-chat-icon"></span>
+                            <span class="pc-micon"><img src="{{ asset('brand/ai-icon.png') }}" alt="" class="crm-sidebar-chat-icon"></span>
                             <span class="pc-mtext">{{ __('crm_ai.title') }}</span>
                         </a>
                     </li>
@@ -75,6 +75,14 @@
                         </a>
                     </li>
                 @endif
+
+                <li class="pc-item pc-caption"><label>{{ __('crm_team') }}</label></li>
+                <li class="pc-item {{ str_starts_with($currentRoute ?? '', 'crm.team') ? 'active' : '' }}">
+                    <a class="pc-link" href="{{ route('crm.team.index') }}">
+                        <span class="pc-micon"><i class="fal fa-user-friends" aria-hidden="true"></i></span>
+                        <span class="pc-mtext">{{ __('crm_team') }}</span>
+                    </a>
+                </li>
             </ul>
         </div>
     </div>
