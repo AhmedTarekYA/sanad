@@ -6,19 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Sanad\CRM\WhatsappBusinessSettingRequest;
 use App\Services\Sanad\WhatsappBusinessSettingService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\View\View;
 
 class WhatsappBusinessSettingController extends Controller
 {
-    public function index(WhatsappBusinessSettingService $service): View
+    public function index(): RedirectResponse
     {
-        $user = Auth::guard('crm')->user();
-
-        return view('crm.whatsapp.business_settings', [
-            'pageTitle' => __('whatsapp_business_settings'),
-            'whatsapp_settings' => $service->allForUser($user),
-        ]);
+        return redirect()->route('crm.whatsapp_setup');
     }
 
     public function store(WhatsappBusinessSettingRequest $request, WhatsappBusinessSettingService $service): JsonResponse

@@ -1222,6 +1222,7 @@
     "whatsapp_csv_import_hint": "ارفع ملف CSV أو Excel (.xlsx, .xls) باستخدام الأعمدة: wa_id, name, email, source, note, tags",
     "whatsapp_download_template": "تحميل النموذج",
     "whatsapp_download_add_template": "تحميل قالب الإضافة",
+    "whatsapp_export_contacts": "تصدير جهات الاتصال",
     "whatsapp_import_template_help": "نزّل القالب، واكتب بيانات كل جهة اتصال في صف، ثم ارفع الملف بعد حفظه بصيغة CSV أو Excel.",
     "whatsapp_import_wa_id_help": "رقم واتساب مع مفتاح الدولة، مثل 966512345678. اتركه فارغًا إذا لم يتوفر؛ يلزم وجوده لبدء محادثة.",
     "whatsapp_import_name_help": "اسم جهة الاتصال.",

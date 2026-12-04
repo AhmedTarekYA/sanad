@@ -9,6 +9,8 @@ use Illuminate\View\View;
 
 class CrmDashboardController extends Controller
 {
+    public function __construct(private WhatsappBusinessSettingService $whatsappBusinessSettingService) {}
+
     public function index(): View
     {
         return view('crm.dashboard', [
@@ -21,17 +23,19 @@ class CrmDashboardController extends Controller
         return $this->placeholder('whatsapp_business_settings');
     }
 
-    public function setup(WhatsappBusinessSettingService $service): View
+    public function setup(): View
     {
         $user = Auth::guard('crm')->user();
-        $settings = $service->getPrimaryForUser($user);
+        $whatsappSettings = $this->whatsappBusinessSettingService->allForUser($user);
+        $settings = $whatsappSettings->first();
 
         return view('crm.whatsapp.setup', [
             'pageTitle' => __('whatsapp_setup'),
             'settings' => $settings,
+            'whatsapp_settings' => $whatsappSettings,
             'webhookUrl' => route('crm.whatsapp.webhook.receive'),
             'verifyUrl' => route('crm.whatsapp.webhook.verify'),
-            'hasActive' => (bool) $service->allForUser($user)->contains('is_active', true),
+            'hasActive' => $whatsappSettings->contains('is_active', true),
             'hasRequired' => $settings && $settings->api_version && $settings->phone_number_id && $settings->access_token,
             'metaAppsUrl' => 'https://developers.facebook.com/apps/',
         ]);

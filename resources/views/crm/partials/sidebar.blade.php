@@ -1,7 +1,6 @@
 @php($currentRoute = Route::currentRouteName())
 @php($crmUser = auth('crm')->user())
 @php($whatsappPages = [
-    'whatsapp_business_settings' => 'fal fa-gear',
     'whatsapp_setup'             => 'fal fa-plug',
     'whatsapp_chat'              => 'fal fa-comments',
     'whatsapp_broadcasts'        => 'fal fa-bullhorn',

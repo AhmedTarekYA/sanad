@@ -4,6 +4,25 @@
 
 @section('style')
     <style>
+        .crm-whatsapp-help-card {
+            background: var(--crm-card);
+            border: 1px solid var(--crm-border) !important;
+            color: var(--crm-ink);
+        }
+        .crm-whatsapp-help-card h5,
+        .crm-whatsapp-help-card p { color: var(--crm-ink); }
+        .crm-whatsapp-help-card p { opacity: .82; }
+        .crm-whatsapp-help-card .crm-whatsapp-contact-link {
+            background: var(--crm-brand);
+            color: #fff !important;
+        }
+        .crm-whatsapp-help-card .crm-whatsapp-setup-link {
+            background: var(--crm-chip);
+            color: var(--crm-ink) !important;
+            border: 1px solid var(--crm-border);
+        }
+    </style>
+    <style>
         body.crm-app {
             --wb-green: var(--crm-brand, #203df4);
             --wb-green-dark: color-mix(in srgb, var(--wb-green) 82%, #000);
@@ -285,10 +304,13 @@
                        style="border-radius:10px;font-size:15px;padding:10px 20px;box-shadow:0 4px 14px rgba(0,0,0,0.15);">
                         <i class="fa fa-external-link"></i> {{ __('whatsapp_open_meta_console') }}
                     </a>
-                    <a class="btn wb-settings-link fw-bold d-flex align-items-center gap-2" href="{{ route('crm.whatsapp_business_settings') }}"
+                    @if(auth('crm')->user()->canAccess('whatsapp_business_settings'))
+                    <a class="btn wb-settings-link fw-bold d-flex align-items-center gap-2" href="#whatsapp-account-settings"
                        style="border-radius:10px;font-size:15px;padding:10px 20px;backdrop-filter:blur(4px);">
                         <i class="fa fa-cog"></i> {{ __('whatsapp_open_settings') }}
                     </a>
+                    @endif
+                    <a class="btn wb-settings-link fw-bold" href="#whatsapp-connection-guide">{{ __('whatsapp_how_to_connect') }}</a>
                 </div>
             </div>
             <div class="col-md-4 text-center p-4 p-md-5">
@@ -298,6 +320,11 @@
         </div>
     </div>
 
+    @if(auth('crm')->user()->canAccess('whatsapp_business_settings'))
+        @include('crm.whatsapp.business_settings')
+    @endif
+
+    <section id="whatsapp-connection-guide" class="mt-4" aria-label="{{ __('whatsapp_how_to_connect') }}">
     <div class="wb-wrap" id="whatsapp-setup-root"
          data-t-copied="{{ __('whatsapp_copied') }}">
         <div class="wb-body">
@@ -398,6 +425,7 @@
             </div>
         </div>
     </div>
+    </section>
     @include('crm.partials.help-modal', [
         'title' => __('crm_help_setup_title'),
         'description' => __('crm_help_setup_desc'),
@@ -405,6 +433,7 @@
 @endsection
 
 @section('js')
+    @stack('whatsapp-settings-scripts')
     <script>
         (function () {
             const root = document.getElementById('whatsapp-setup-root');

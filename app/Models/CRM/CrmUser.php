@@ -65,6 +65,10 @@ class CrmUser extends Authenticatable
             return true;
         }
 
+        if ($page === 'whatsapp_setup') {
+            return array_intersect(['whatsapp_setup', 'whatsapp_business_settings'], $this->permissions) !== [];
+        }
+
         // Sales page is accessible if the user has any sales permission
         if ($page === 'crm_sales') {
             return in_array('crm_sales', $this->permissions, true)

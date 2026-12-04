@@ -1221,6 +1221,7 @@
     "whatsapp_csv_import_hint": "Upload a CSV or Excel file (.xlsx, .xls) using these columns: wa_id, name, email, source, note, tags",
     "whatsapp_download_template": "Download Template",
     "whatsapp_download_add_template": "Download Add Contacts Template",
+    "whatsapp_export_contacts": "Export contacts",
     "whatsapp_import_template_help": "Download the template, enter each contact on a separate row, then upload the saved CSV or Excel file.",
     "whatsapp_import_wa_id_help": "WhatsApp number with country code, e.g. 966512345678. Leave blank if unavailable; a number is required to start a chat.",
     "whatsapp_import_name_help": "Contact name.",

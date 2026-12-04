@@ -14,7 +14,14 @@ class CrmTest extends TestCase
 {
     use RefreshDatabase;
 
-    private string $baseUrl = 'http://crm.sanadcx.com';
+    private string $baseUrl;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->baseUrl = rtrim(route('crm.dashboard'), '/');
+    }
 
     public function test_crm_login_page_renders(): void
     {
@@ -38,7 +45,7 @@ class CrmTest extends TestCase
         $this->actingAs($user, 'crm')
             ->get($this->baseUrl.'/')
             ->assertOk()
-            ->assertSee(route('crm.whatsapp_business_settings'))
+            ->assertDontSee(route('crm.whatsapp_business_settings'))
             ->assertSee(route('crm.whatsapp_setup'))
             ->assertSee(route('crm.whatsapp_chat'))
             ->assertSee(route('crm.whatsapp_broadcasts'))
@@ -49,7 +56,6 @@ class CrmTest extends TestCase
             ->assertSee(route('crm.whatsapp_analytics'));
 
         foreach ([
-            'crm.whatsapp_business_settings',
             'crm.whatsapp_setup',
             'crm.whatsapp_chat',
             'crm.whatsapp_broadcasts',
@@ -63,6 +69,85 @@ class CrmTest extends TestCase
                 ->get(route($routeName))
                 ->assertOk();
         }
+    }
+
+    public function test_whatsapp_setup_combines_account_settings_and_connection_guide(): void
+    {
+        $user = CrmUser::factory()->create();
+        $otherUser = CrmUser::factory()->create();
+
+        $this->actingAs($otherUser, 'crm')
+            ->postJson(route('crm.whatsapp_business_settings.store'), [
+                'accounts' => [['name' => 'Private WhatsApp account', 'phone_number_id' => '999999']],
+            ])->assertSuccessful();
+
+        $this->actingAs($user, 'crm')
+            ->postJson(route('crm.whatsapp_business_settings.store'), [
+                'accounts' => [[
+                    'name' => 'My WhatsApp account',
+                    'is_active' => true,
+                    'phone_number_id' => '123456789',
+                    'access_token' => 'test-access-token',
+                    'webhook_verify_token' => 'test-verify-token',
+                ]],
+            ])->assertSuccessful();
+
+        $this->get(route('crm.whatsapp_setup'))
+            ->assertOk()
+            ->assertSee('id="whatsapp-account-settings"', false)
+            ->assertSee('id="whatsapp-connection-guide"', false)
+            ->assertSee('My WhatsApp account')
+            ->assertSee('123456789')
+            ->assertSee('test-access-token')
+            ->assertSee('id="add-whatsapp-account"', false)
+            ->assertSee('function cardMarkup(index)', false)
+            ->assertSee('data-copy-btn=', false)
+            ->assertDontSee('Private WhatsApp account')
+            ->assertDontSee('999999');
+    }
+
+    public function test_old_whatsapp_settings_page_redirects_to_setup(): void
+    {
+        $user = CrmUser::factory()->create();
+
+        $this->actingAs($user, 'crm')
+            ->get(route('crm.whatsapp_business_settings'))
+            ->assertRedirect(route('crm.whatsapp_setup'));
+    }
+
+    public function test_settings_only_users_can_access_the_combined_setup_page(): void
+    {
+        $user = CrmUser::factory()->create(['permissions' => ['whatsapp_business_settings']]);
+
+        $this->actingAs($user, 'crm')
+            ->get(route('crm.whatsapp_business_settings'))
+            ->assertRedirect(route('crm.whatsapp_setup'));
+
+        $this->get(route('crm.whatsapp_setup'))
+            ->assertOk()
+            ->assertSee('id="whatsapp-account-settings"', false)
+            ->assertSee('id="whatsapp-connection-guide"', false);
+
+        $this->get(route('crm.dashboard'))
+            ->assertSee(route('crm.whatsapp_setup'))
+            ->assertDontSee(route('crm.whatsapp_business_settings'));
+    }
+
+    public function test_setup_only_users_can_read_the_guide_but_cannot_edit_accounts(): void
+    {
+        $user = CrmUser::factory()->create(['permissions' => ['whatsapp_setup']]);
+
+        $this->actingAs($user, 'crm')
+            ->get(route('crm.whatsapp_setup'))
+            ->assertOk()
+            ->assertSee('id="whatsapp-connection-guide"', false)
+            ->assertDontSee('id="whatsapp-account-settings"', false);
+
+        $this->postJson(route('crm.whatsapp_business_settings.store'), [
+            'accounts' => [['name' => 'Forbidden account']],
+        ])->assertForbidden();
+
+        $this->assertDatabaseCount('whatsapp_business_settings', 0);
     }
 
     public function test_inactive_accounts_cannot_login_and_expired_accounts_are_sent_to_renewal(): void

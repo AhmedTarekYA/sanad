@@ -41,12 +41,12 @@
                     <button type="button" class="btn btn-primary" id="wa-add-contact">
                         <i class="fa fa-plus"></i> {{ __('whatsapp_add_contact') }}
                     </button>
-                    <a class="btn btn-outline-primary" href="{{ route('crm.whatsapp_contacts.template') }}">
-                        <i class="fa fa-download"></i> {{ __('whatsapp_download_add_template') }}
-                    </a>
                     <button type="button" class="btn btn-outline-secondary" id="wa-import-open">
                         <i class="fa fa-file-excel"></i> {{ __('whatsapp_import_contacts') }}
                     </button>
+                    <a class="btn btn-outline-success" href="{{ route('crm.whatsapp_contacts.export') }}">
+                        <i class="fa fa-file-export"></i> {{ __('whatsapp_export_contacts') }}
+                    </a>
                 </div>
             </div>
 
@@ -188,6 +188,9 @@
                         <div class="small text-muted d-none" id="wa-import-result"></div>
                     </div>
                     <div class="modal-footer">
+                        <a class="btn btn-outline-primary me-auto" href="{{ route('crm.whatsapp_contacts.template') }}">
+                            <i class="fa fa-download"></i> {{ __('whatsapp_download_add_template') }}
+                        </a>
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ __('close') }}</button>
                         <button type="button" class="btn btn-primary" id="wa-import-save">{{ __('whatsapp_import') }}</button>
                     </div>

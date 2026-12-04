@@ -1,32 +1,4 @@
-@extends('crm.layout')
-
-@section('page-title', $pageTitle)
-
-@section('style')
-    <style>
-        .crm-whatsapp-help-card {
-            background: var(--crm-card);
-            border: 1px solid var(--crm-border) !important;
-            color: var(--crm-ink);
-        }
-        .crm-whatsapp-help-card h5,
-        .crm-whatsapp-help-card p { color: var(--crm-ink); }
-        .crm-whatsapp-help-card p { opacity: .82; }
-        .crm-whatsapp-help-card .crm-whatsapp-contact-link {
-            background: var(--crm-brand);
-            color: #fff !important;
-        }
-        .crm-whatsapp-help-card .crm-whatsapp-setup-link {
-            background: var(--crm-chip);
-            color: var(--crm-ink) !important;
-            border: 1px solid var(--crm-border);
-        }
-    </style>
-@endsection
-
-@section('content')
-
-    <div class="col-12 mt-4">
+<div class="col-12 mt-4">
         <div class="card crm-whatsapp-help-card border-0 overflow-hidden">
             <div class="card-body p-0">
                 <div class="row g-0 align-items-center">
@@ -44,7 +16,7 @@
                                 <i class="fab fa-whatsapp" style="font-size:20px;"></i>
                                 +201099977904
                             </a>
-                            <a href="{{ route('crm.whatsapp_setup') }}"
+                            <a href="#whatsapp-connection-guide"
                                class="btn crm-whatsapp-setup-link fw-bold d-flex align-items-center gap-2"
                                style="border-radius:10px;font-size:15px;padding:10px 20px;backdrop-filter:blur(4px);">
                                 <i class="ti ti-plug" style="font-size:18px;"></i>
@@ -107,7 +79,7 @@
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     @endphp
 
-    <form class="row g-3 from-submit-global" method="post" action="{{ route('crm.whatsapp_business_settings.store') }}">
+    <form id="whatsapp-account-settings" class="row g-3 from-submit-global" method="post" action="{{ route('crm.whatsapp_business_settings.store') }}">
         @csrf
         <div id="whatsapp-account-labels" class="d-none" data-labels='{{ $accountLabels }}'></div>
 
@@ -152,65 +124,65 @@
 
                         <div class="row g-3">
                             <div class="col-md-4">
-                                <label class="form-label">{{ __('whatsapp_account_name') }}</label>
+                                <label class="form-label" for="whatsapp-account-{{ $index }}-name">{{ __('whatsapp_account_name') }}</label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-white"><i class="fa fa-tag text-muted"></i></span>
-                                    <input type="text" name="accounts[{{ $index }}][name]" class="form-control border-start-0"
+                                    <input type="text" name="accounts[{{ $index }}][name]" id="whatsapp-account-{{ $index }}-name" class="form-control border-start-0"
                                            value="{{ $account['name'] }}" data-account-name-input
                                            placeholder="{{ __('whatsapp_placeholder_name') }}">
                                 </div>
                             </div>
 
                             <div class="col-md-4">
-                                <label class="form-label">{{ __('whatsapp_api_version') }}</label>
+                                <label class="form-label" for="whatsapp-account-{{ $index }}-api_version">{{ __('whatsapp_api_version') }}</label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-white"><i class="fa fa-code text-muted"></i></span>
-                                    <input type="text" name="accounts[{{ $index }}][api_version]" class="form-control border-start-0"
+                                    <input type="text" name="accounts[{{ $index }}][api_version]" id="whatsapp-account-{{ $index }}-api_version" class="form-control border-start-0"
                                            value="{{ $account['api_version'] }}" placeholder="v20.0">
                                 </div>
                             </div>
 
                             <div class="col-md-4">
-                                <label class="form-label">{{ __('whatsapp_phone_number_id') }}</label>
+                                <label class="form-label" for="whatsapp-account-{{ $index }}-phone_number_id">{{ __('whatsapp_phone_number_id') }}</label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-white"><i class="fa fa-hashtag text-muted"></i></span>
-                                    <input type="text" name="accounts[{{ $index }}][phone_number_id]" class="form-control border-start-0"
+                                    <input type="text" name="accounts[{{ $index }}][phone_number_id]" id="whatsapp-account-{{ $index }}-phone_number_id" class="form-control border-start-0"
                                            value="{{ $account['phone_number_id'] }}" placeholder="123456789012345">
                                 </div>
                             </div>
 
                             <div class="col-md-4">
-                                <label class="form-label">{{ __('whatsapp_business_account_id') }}</label>
+                                <label class="form-label" for="whatsapp-account-{{ $index }}-business_account_id">{{ __('whatsapp_business_account_id') }}</label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-white"><i class="fa fa-building text-muted"></i></span>
-                                    <input type="text" name="accounts[{{ $index }}][business_account_id]" class="form-control border-start-0"
+                                    <input type="text" name="accounts[{{ $index }}][business_account_id]" id="whatsapp-account-{{ $index }}-business_account_id" class="form-control border-start-0"
                                            value="{{ $account['business_account_id'] }}" placeholder="987654321098765">
                                 </div>
                             </div>
 
                             <div class="col-md-6">
-                                <label class="form-label">{{ __('whatsapp_access_token') }}</label>
+                                <label class="form-label" for="whatsapp-account-{{ $index }}-access_token">{{ __('whatsapp_access_token') }}</label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-white"><i class="fa fa-key text-muted"></i></span>
-                                    <input type="text" name="accounts[{{ $index }}][access_token]" class="form-control border-start-0"
+                                    <input type="text" name="accounts[{{ $index }}][access_token]" id="whatsapp-account-{{ $index }}-access_token" class="form-control border-start-0"
                                            value="{{ $account['access_token'] }}" placeholder="EAABsbCS1234abcdXYZabcdef1234567890ABCDEFabcd">
                                 </div>
                             </div>
 
                             <div class="col-md-6">
-                                <label class="form-label">{{ __('whatsapp_webhook_verify_token') }}</label>
+                                <label class="form-label" for="whatsapp-account-{{ $index }}-webhook_verify_token">{{ __('whatsapp_webhook_verify_token') }}</label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-white"><i class="fa fa-key text-muted"></i></span>
-                                    <input type="text" name="accounts[{{ $index }}][webhook_verify_token]" class="form-control border-start-0"
+                                    <input type="text" name="accounts[{{ $index }}][webhook_verify_token]" id="whatsapp-account-{{ $index }}-webhook_verify_token" class="form-control border-start-0"
                                            value="{{ $account['webhook_verify_token'] }}" placeholder="my_secure_verify_token_2024">
                                 </div>
                             </div>
 
                             <div class="col-md-6">
-                                <label class="form-label">{{ __('whatsapp_app_secret') }}</label>
+                                <label class="form-label" for="whatsapp-account-{{ $index }}-app_secret">{{ __('whatsapp_app_secret') }}</label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-white"><i class="fa fa-lock text-muted"></i></span>
-                                    <input type="text" name="accounts[{{ $index }}][app_secret]" class="form-control border-start-0"
+                                    <input type="text" name="accounts[{{ $index }}][app_secret]" id="whatsapp-account-{{ $index }}-app_secret" class="form-control border-start-0"
                                            value="{{ $account['app_secret'] }}" placeholder="a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4">
                                 </div>
                             </div>
@@ -228,13 +200,7 @@
     <div class="modal fade" id="createModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog"></div>
     </div>
-    @include('crm.partials.help-modal', [
-        'title' => __('crm_help_business_settings_title'),
-        'description' => __('crm_help_business_settings_desc'),
-    ])
-@endsection
-
-@section('js')
+@push('whatsapp-settings-scripts')
     <script>
         (function () {
             const accountsList = document.getElementById('whatsapp-accounts-list');
@@ -284,59 +250,59 @@
 
                             <div class="row g-3">
                                 <div class="col-md-4">
-                                    <label class="form-label">${labels.accountName}</label>
+                                    <label class="form-label" for="whatsapp-account-${index}-name">${labels.accountName}</label>
                                     <div class="input-group">
                                         <span class="input-group-text bg-white"><i class="fa fa-tag text-muted"></i></span>
-                                        <input type="text" name="accounts[${index}][name]" class="form-control border-start-0" value="" data-account-name-input
+                                        <input type="text" name="accounts[${index}][name]" id="whatsapp-account-${index}-name" class="form-control border-start-0" value="" data-account-name-input
                                        placeholder="${labels.namePlaceholder}">
                                     </div>
                                 </div>
 
                                 <div class="col-md-4">
-                                    <label class="form-label">${labels.apiVersion}</label>
+                                    <label class="form-label" for="whatsapp-account-${index}-api_version">${labels.apiVersion}</label>
                                     <div class="input-group">
                                         <span class="input-group-text bg-white"><i class="fa fa-code text-muted"></i></span>
-                                        <input type="text" name="accounts[${index}][api_version]" class="form-control border-start-0" value="v20.0" placeholder="v20.0">
+                                        <input type="text" name="accounts[${index}][api_version]" id="whatsapp-account-${index}-api_version" class="form-control border-start-0" value="v20.0" placeholder="v20.0">
                                     </div>
                                 </div>
 
                                 <div class="col-md-4">
-                                    <label class="form-label">${labels.phoneNumberId}</label>
+                                    <label class="form-label" for="whatsapp-account-${index}-phone_number_id">${labels.phoneNumberId}</label>
                                     <div class="input-group">
                                         <span class="input-group-text bg-white"><i class="fa fa-hashtag text-muted"></i></span>
-                                        <input type="text" name="accounts[${index}][phone_number_id]" class="form-control border-start-0" value="" placeholder="123456789012345">
+                                        <input type="text" name="accounts[${index}][phone_number_id]" id="whatsapp-account-${index}-phone_number_id" class="form-control border-start-0" value="" placeholder="123456789012345">
                                     </div>
                                 </div>
 
                                 <div class="col-md-4">
-                                    <label class="form-label">${labels.businessAccountId}</label>
+                                    <label class="form-label" for="whatsapp-account-${index}-business_account_id">${labels.businessAccountId}</label>
                                     <div class="input-group">
                                         <span class="input-group-text bg-white"><i class="fa fa-building text-muted"></i></span>
-                                        <input type="text" name="accounts[${index}][business_account_id]" class="form-control border-start-0" value="" placeholder="987654321098765">
+                                        <input type="text" name="accounts[${index}][business_account_id]" id="whatsapp-account-${index}-business_account_id" class="form-control border-start-0" value="" placeholder="987654321098765">
                                     </div>
                                 </div>
 
                                 <div class="col-md-6">
-                                    <label class="form-label">${labels.accessToken}</label>
+                                    <label class="form-label" for="whatsapp-account-${index}-access_token">${labels.accessToken}</label>
                                     <div class="input-group">
                                         <span class="input-group-text bg-white"><i class="fa fa-key text-muted"></i></span>
-                                        <input type="text" name="accounts[${index}][access_token]" class="form-control border-start-0" value="" placeholder="EAABsbCS1234abcdXYZabcdef1234567890ABCDEFabcd">
+                                        <input type="text" name="accounts[${index}][access_token]" id="whatsapp-account-${index}-access_token" class="form-control border-start-0" value="" placeholder="EAABsbCS1234abcdXYZabcdef1234567890ABCDEFabcd">
                                     </div>
                                 </div>
 
                                 <div class="col-md-6">
-                                    <label class="form-label">${labels.webhookVerifyToken}</label>
+                                    <label class="form-label" for="whatsapp-account-${index}-webhook_verify_token">${labels.webhookVerifyToken}</label>
                                     <div class="input-group">
                                         <span class="input-group-text bg-white"><i class="fa fa-key text-muted"></i></span>
-                                        <input type="text" name="accounts[${index}][webhook_verify_token]" class="form-control border-start-0" value="" placeholder="my_secure_verify_token_2024">
+                                        <input type="text" name="accounts[${index}][webhook_verify_token]" id="whatsapp-account-${index}-webhook_verify_token" class="form-control border-start-0" value="" placeholder="my_secure_verify_token_2024">
                                     </div>
                                 </div>
 
                                 <div class="col-md-6">
-                                    <label class="form-label">${labels.appSecret}</label>
+                                    <label class="form-label" for="whatsapp-account-${index}-app_secret">${labels.appSecret}</label>
                                     <div class="input-group">
                                         <span class="input-group-text bg-white"><i class="fa fa-lock text-muted"></i></span>
-                                        <input type="text" name="accounts[${index}][app_secret]" class="form-control border-start-0" value="" placeholder="a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4">
+                                        <input type="text" name="accounts[${index}][app_secret]" id="whatsapp-account-${index}-app_secret" class="form-control border-start-0" value="" placeholder="a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4">
                                     </div>
                                 </div>
                             </div>
@@ -454,4 +420,4 @@
             refreshAccountCards();
         })();
     </script>
-@endsection
+@endpush
