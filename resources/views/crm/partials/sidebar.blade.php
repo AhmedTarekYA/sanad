@@ -614,6 +614,31 @@ document.addEventListener('DOMContentLoaded', function () {
         return;
     }
 
+    function revealActiveSidebarItem() {
+        var activeLink = sidebar.querySelector('.pc-item.active > .pc-link');
+        var scrollContainer = sidebar.querySelector('.simplebar-content-wrapper')
+            || sidebar.querySelector('.navbar-content');
+        if (!activeLink || !scrollContainer || !scrollContainer.clientHeight) {
+            return;
+        }
+
+        var containerBounds = scrollContainer.getBoundingClientRect();
+        var linkBounds = activeLink.getBoundingClientRect();
+        if (linkBounds.top < containerBounds.top || linkBounds.bottom > containerBounds.top + scrollContainer.clientHeight) {
+            scrollContainer.scrollTop += linkBounds.top - containerBounds.top
+                - (scrollContainer.clientHeight - linkBounds.height) / 2;
+        }
+    }
+
+    window.requestAnimationFrame(revealActiveSidebarItem);
+    window.addEventListener('load', revealActiveSidebarItem);
+    window.addEventListener('resize', revealActiveSidebarItem);
+    sidebar.addEventListener('transitionend', function (event) {
+        if (event.target === sidebar) {
+            revealActiveSidebarItem();
+        }
+    });
+
     function getDir() {
         return document.documentElement.getAttribute('dir')
             || document.body.getAttribute('dir')
