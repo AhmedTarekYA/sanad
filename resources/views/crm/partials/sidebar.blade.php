@@ -1,6 +1,5 @@
 @php($currentRoute = Route::currentRouteName())
 @php($crmUser = auth('crm')->user())
-@php($sidebarLogo = asset('brand/chat-icon.png'))
 @php($whatsappPages = [
     'whatsapp_business_settings' => 'fal fa-gear',
     'whatsapp_setup'             => 'fal fa-plug',
@@ -15,9 +14,10 @@
 <nav class="pc-sidebar wb-crm-compact" id="crm-sidebar">
     <div class="navbar-wrapper">
         <div class="m-header"><a href="{{ route('crm.dashboard') }}" class="b-brand text-primary crm-sidebar-logo-badge">
-                <img src="{{ $sidebarLogo }}" alt="Chat Business by MadaCX"
-                     class="crm-sidebar-logo"
-                     onerror="this.onerror=null;this.src='{{ asset('brand/chat-icon.png') }}';">
+                <img src="{{ asset('brand/blue-logo.png') }}" alt="Chat Business by MadaCX"
+                     class="crm-sidebar-logo crm-sidebar-logo-expanded">
+                <img src="{{ asset('brand/chat-icon.png') }}" alt="Chat Business by MadaCX"
+                     class="crm-sidebar-logo crm-sidebar-logo-compact">
             </a></div>
         <div class="navbar-content">
             <ul class="pc-navbar">
@@ -112,6 +112,9 @@
     flex: 0 0 auto;
     object-fit: contain;
     filter: none;
+}
+.crm-sidebar-logo-compact {
+    display: none;
 }
 
 /* ===== Brand-colored CRM sidebar: vertical icon-over-label cards ===== */
@@ -330,6 +333,12 @@ body.crm-app[data-pc-theme="light"] .pc-sidebar.wb-crm-compact .pc-caption label
 
 /* Compact CRM sidebar: narrow icon-only rail that expands over the page on hover */
 @media (min-width: 1025px) {
+    .pc-sidebar.wb-crm-compact:not(.wb-crm-pinned) .crm-sidebar-logo-expanded {
+        display: none;
+    }
+    .pc-sidebar.wb-crm-compact:not(.wb-crm-pinned) .crm-sidebar-logo-compact {
+        display: block;
+    }
     .wb-crm-sidebar-handle {
         display: flex;
     }
