@@ -4,7 +4,6 @@ namespace App\Models\CRM;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -42,16 +41,6 @@ class WhatsappContact extends Model
         'registered_at' => 'datetime',
         'last_activity' => 'datetime',
     ];
-
-    public function tags(): BelongsToMany
-    {
-        return $this->belongsToMany(
-            WhatsappContactTag::class,
-            'whatsapp_contact_tag',
-            'contact_id',
-            'tag_id'
-        )->withTimestamps();
-    }
 
     public function crmUser(): BelongsTo
     {

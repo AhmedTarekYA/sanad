@@ -16,7 +16,7 @@
                                 <i class="fab fa-whatsapp" style="font-size:20px;"></i>
                                 +201099977904
                             </a>
-                            <a href="#whatsapp-connection-guide"
+                            <a href="#whatsapp-connection-guide" data-whatsapp-tab="whatsapp-guide-tab"
                                class="btn crm-whatsapp-setup-link fw-bold d-flex align-items-center gap-2"
                                style="border-radius:10px;font-size:15px;padding:10px 20px;backdrop-filter:blur(4px);">
                                 <i class="ti ti-plug" style="font-size:18px;"></i>

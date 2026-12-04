@@ -1279,6 +1279,11 @@
     "is_active": "مفعل",
     "add_account": "إضافة حساب",
     "whatsapp_labels_hint": "أنشئ تصنيفات لجهات الاتصال والمحادثات لتنظيمها بسهولة.",
+    "whatsapp_labels_conversations_chart": "المحادثات لكل تصنيف",
+    "whatsapp_labels_no_tags": "لا توجد تصنيفات بعد",
+    "whatsapp_labels_no_tags_hint": "أضف تصنيفات من صفحة المحادثات وستظهر هنا.",
+    "whatsapp_labels_open_chat": "فتح المحادثات",
+    "whatsapp_labels_conversations": "محادثة",
     "whatsapp_quick_replies_hint": "أضف ردودًا جاهزة لاستخدامها بسرعة في المحادثات.",
     "whatsapp_quick_reply": "رد سريع",
     "whatsapp_contact_details": "تفاصيل جهة الاتصال",
@@ -1342,5 +1347,10 @@
     "crm_offers": "عرض العروض",
     "crm_offers_create": "إضافة العروض",
     "crm_offers_edit": "تعديل العروض",
-    "crm_offers_delete": "حذف العروض"
+    "crm_offers_delete": "حذف العروض",
+    "whatsapp_quick_reply_sort": "ترتيب الردود",
+    "whatsapp_quick_reply_latest": "الأحدث",
+    "whatsapp_quick_reply_most_used": "الأكثر استخدامًا",
+    "whatsapp_quick_reply_least_used": "الأقل استخدامًا",
+    "whatsapp_quick_reply_usage_count": "عدد مرات الاستخدام"
 }

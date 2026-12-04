@@ -27,6 +27,15 @@
                 </button>
             </div>
 
+            <div class="col-12 col-md-4">
+                <label for="wa-qr-usage-sort" class="form-label">{{ __('whatsapp_quick_reply_sort') }}</label>
+                <select id="wa-qr-usage-sort" class="form-select">
+                    <option value="latest">{{ __('whatsapp_quick_reply_latest') }}</option>
+                    <option value="most_used">{{ __('whatsapp_quick_reply_most_used') }}</option>
+                    <option value="least_used">{{ __('whatsapp_quick_reply_least_used') }}</option>
+                </select>
+            </div>
+
             <div class="col-12">
                 <div class="card mb-3">
                     <div class="card-body table-border-style">
@@ -38,11 +47,12 @@
                                     <th>{{ __('whatsapp_quick_reply_title') }}</th>
                                     <th>{{ __('whatsapp_quick_reply_shortcut') }}</th>
                                     <th>{{ __('whatsapp_quick_reply_status') }}</th>
+                                    <th>{{ __('whatsapp_quick_reply_usage_count') }}</th>
                                     <th>{{ __('actions') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                @forelse($items as $item)
+                                @foreach($items as $item)
                                     <tr>
                                         <td>{{ $item->id }}</td>
                                         <td>
@@ -64,6 +74,7 @@
                                                 <label class="form-check-label small">{{ $item->is_active ? __('active') : __('whatsapp_disabled') }}</label>
                                             </div>
                                         </td>
+                                        <td>{{ $item->usage_count }}</td>
                                         <td>
                                             <div class="d-flex flex-wrap gap-2">
                                                 <button type="button" class="btn btn-sm btn-primary"
@@ -85,9 +96,7 @@
                                             </div>
                                         </td>
                                     </tr>
-                                @empty
-                                    <tr><td colspan="5" class="text-center text-muted">{{ __('whatsapp_no_quick_replies') }}</td></tr>
-                                @endforelse
+                                @endforeach
                             </tbody>
                         </table>
                         </div>
@@ -165,7 +174,17 @@
             const modal = window.bootstrap && modalElement ? new bootstrap.Modal(modalElement) : null;
 
             if ($.fn && $.fn.DataTable) {
-                $('#dataTableObject').DataTable({ pageLength: 25 });
+                const table = $('#dataTableObject').DataTable({
+                    pageLength: 25,
+                    order: [[0, 'desc']],
+                    columnDefs: [{ targets: 4, type: 'num' }],
+                    language: { emptyTable: @json(__('whatsapp_no_quick_replies')) }
+                });
+                document.getElementById('wa-qr-usage-sort').addEventListener('change', function () {
+                    const order = this.value === 'most_used' ? [[4, 'desc'], [0, 'desc']]
+                        : this.value === 'least_used' ? [[4, 'asc'], [0, 'desc']] : [[0, 'desc']];
+                    table.order(order).draw();
+                });
             }
 
             function urlWithId(template, id) {

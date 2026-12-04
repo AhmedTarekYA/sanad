@@ -5,7 +5,6 @@ namespace App\Http\Controllers\CRM;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Sanad\CRM\WhatsappContactImportRequest;
 use App\Http\Requests\Sanad\CRM\WhatsappContactRequest;
-use App\Http\Requests\Sanad\CRM\WhatsappContactTagRequest;
 use App\Services\Sanad\WhatsappContactService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -25,7 +24,6 @@ class WhatsappContactsController extends Controller
         if ($request->ajax() || $request->wantsJson()) {
             $contacts = $service->listForUser($user, [
                 'search' => $request->query('search'),
-                'tag_ids' => $request->query('tag_ids', []),
                 'limit' => $request->query('limit', 25),
             ]);
 
@@ -79,23 +77,6 @@ class WhatsappContactsController extends Controller
         }
 
         return jsonSuccess();
-    }
-
-    public function setTags(Request $request, int $id, WhatsappContactService $service): JsonResponse
-    {
-        $validated = $request->validate([
-            'tag_ids' => ['required', 'array'],
-            'tag_ids.*' => ['integer'],
-        ]);
-
-        $user = Auth::guard('crm')->user();
-        $contact = $service->findForUser($user, $id);
-
-        abort_if($contact === null, 404);
-
-        $contact = $service->syncTags($user, $contact, $validated['tag_ids']);
-
-        return jsonSuccess(['contact' => $contact]);
     }
 
     public function import(WhatsappContactImportRequest $request, WhatsappContactService $service): JsonResponse
@@ -168,13 +149,13 @@ class WhatsappContactsController extends Controller
             $sheet = $spreadsheet->getActiveSheet();
             $sheet->setTitle('Contacts');
 
-            $headers = ['wa_id', 'name', 'email', 'source', 'note', 'tags', 'created_at'];
+            $headers = ['wa_id', 'name', 'email', 'source', 'note', 'created_at'];
             $sheet->fromArray([$headers], null, 'A1');
 
-            $sheet->getStyle('A1:G1')->getFont()->setBold(true)->getColor()->setARGB('FFFFFFFF');
-            $sheet->getStyle('A1:G1')->getFill()->setFillType('solid')->getStartColor()->setARGB('FF128C7E');
-            $sheet->getStyle('A1:G1')->getBorders()->getAllBorders()->setBorderStyle('thin');
-            $sheet->getAutoFilter()->setRange('A1:G1');
+            $sheet->getStyle('A1:F1')->getFont()->setBold(true)->getColor()->setARGB('FFFFFFFF');
+            $sheet->getStyle('A1:F1')->getFill()->setFillType('solid')->getStartColor()->setARGB('FF128C7E');
+            $sheet->getStyle('A1:F1')->getBorders()->getAllBorders()->setBorderStyle('thin');
+            $sheet->getAutoFilter()->setRange('A1:F1');
             $sheet->freezePane('A2');
 
             $sheet->getColumnDimension('A')->setWidth(22);
@@ -182,22 +163,19 @@ class WhatsappContactsController extends Controller
             $sheet->getColumnDimension('C')->setWidth(32);
             $sheet->getColumnDimension('D')->setWidth(24);
             $sheet->getColumnDimension('E')->setWidth(36);
-            $sheet->getColumnDimension('F')->setWidth(28);
-            $sheet->getColumnDimension('G')->setWidth(22);
+            $sheet->getColumnDimension('F')->setWidth(22);
 
             $row = 2;
             $page = 1;
             do {
                 $contacts = $service->listForUser($user, ['limit' => 500, 'page' => $page]);
                 foreach ($contacts->items() as $contact) {
-                    $tags = collect($contact->tags ?? [])->pluck('name')->join(', ');
                     $sheet->setCellValueExplicit('A'.$row, (string) ($contact->wa_id ?? ''), DataType::TYPE_STRING);
                     $sheet->setCellValue('B'.$row, $contact->name ?? '');
                     $sheet->setCellValue('C'.$row, $contact->email ?? '');
                     $sheet->setCellValue('D'.$row, $contact->source ?? '');
                     $sheet->setCellValue('E'.$row, $contact->note ?? '');
-                    $sheet->setCellValue('F'.$row, $tags);
-                    $sheet->setCellValue('G'.$row, $contact->created_at?->format('Y-m-d H:i') ?? '');
+                    $sheet->setCellValue('F'.$row, $contact->created_at?->format('Y-m-d H:i') ?? '');
                     $row++;
                 }
                 $page++;
@@ -236,42 +214,6 @@ class WhatsappContactsController extends Controller
         $user = Auth::guard('crm')->user();
 
         if (! $service->deleteContactNoteForUser($user, $id, $noteId)) {
-            abort(404);
-        }
-
-        return jsonSuccess();
-    }
-
-    public function contactTagsIndex(WhatsappContactService $service): JsonResponse
-    {
-        $user = Auth::guard('crm')->user();
-
-        return jsonSuccess(['items' => $service->contactTagsForUser($user)]);
-    }
-
-    public function contactTagsStore(WhatsappContactTagRequest $request, WhatsappContactService $service): JsonResponse
-    {
-        $user = Auth::guard('crm')->user();
-
-        $tag = $service->storeTagForUser($user, $request->validated());
-
-        return jsonSuccess(['tag' => $tag], null, 201);
-    }
-
-    public function contactTagsUpdate(WhatsappContactTagRequest $request, int $id, WhatsappContactService $service): JsonResponse
-    {
-        $user = Auth::guard('crm')->user();
-
-        $tag = $service->updateTagForUser($user, $id, $request->validated());
-
-        return jsonSuccess(['tag' => $tag]);
-    }
-
-    public function contactTagsDestroy(int $id, WhatsappContactService $service): JsonResponse
-    {
-        $user = Auth::guard('crm')->user();
-
-        if (! $service->deleteTagForUser($user, $id)) {
             abort(404);
         }
 

@@ -31,6 +31,7 @@ class WhatsappChatService extends MainService
 
     public function __construct(
         protected WhatsappBusinessRepositoryInterface $repository,
+        private WhatsappQuickReplyService $quickReplyService,
     ) {}
 
     public function resolveActiveSetting(int $crmUserId, ?int $accountId = null): WhatsappBusinessSetting
@@ -65,7 +66,8 @@ class WhatsappChatService extends MainService
         string $to,
         string $body,
         ?int $accountId = null,
-        ?string $replyToWamid = null
+        ?string $replyToWamid = null,
+        ?int $quickReplyId = null
     ): array {
         $toNormalized = $this->normalizeWaId($to) ?: $to;
         $settings = $this->resolveActiveSetting($crmUserId, $accountId);
@@ -97,6 +99,10 @@ class WhatsappChatService extends MainService
         }
 
         $this->storeOutgoingMessage($crmUserId, $toNormalized, 'text', $body, $result, $settings);
+
+        if ($quickReplyId !== null) {
+            $this->quickReplyService->recordUsage($crmUserId, $quickReplyId);
+        }
 
         Log::info('whatsapp.send.text.success', [
             'to' => $this->maskValue($toNormalized),
@@ -985,9 +991,6 @@ class WhatsappChatService extends MainService
         $status = trim((string) ($filters['status'] ?? ''));
         $search = trim((string) ($filters['search'] ?? ''));
         $tagId = isset($filters['tag_id']) && $filters['tag_id'] !== '' ? (int) $filters['tag_id'] : null;
-        $customerTagId = isset($filters['customer_tag_id']) && $filters['customer_tag_id'] !== ''
-            ? (int) $filters['customer_tag_id']
-            : null;
         $accountId = isset($filters['account_id']) && $filters['account_id'] !== '' ? (int) $filters['account_id'] : null;
 
         $query = WhatsappConversation::query()
@@ -1041,18 +1044,6 @@ class WhatsappChatService extends MainService
                     $inner->where('whatsapp_chat_tags.id', $ownedTagId);
                 });
             }
-        }
-
-        if ($customerTagId !== null) {
-            $matchingWaIds = WhatsappContact::query()
-                ->where('crm_user_id', $crmUserId)
-                ->whereHas('tags', function ($inner) use ($customerTagId, $crmUserId): void {
-                    $inner->where('whatsapp_contact_tags.id', $customerTagId)
-                        ->where('whatsapp_contact_tags.crm_user_id', $crmUserId);
-                })
-                ->select('whatsapp_contacts.wa_id');
-
-            $query->whereIn('whatsapp_conversations.wa_id', $matchingWaIds);
         }
 
         $items = $query

@@ -5,19 +5,16 @@ namespace App\Services\Sanad;
 use App\Models\CRM\CrmContactNote;
 use App\Models\CRM\CrmUser;
 use App\Models\CRM\WhatsappContact;
-use App\Models\CRM\WhatsappContactTag;
 use App\Models\CRM\WhatsappConversation;
 use App\Models\CRM\WhatsappMessage;
 use App\Services\MainService;
 use Illuminate\Contracts\Pagination\Paginator;
-use Illuminate\Database\Eloquent\Collection;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class WhatsappContactService extends MainService
 {
     public function __construct(
         protected WhatsappContact $contact,
-        protected WhatsappContactTag $tag,
         protected WhatsappMessage $message,
     ) {
         $this->model = $contact;
@@ -34,8 +31,7 @@ class WhatsappContactService extends MainService
         $limit = max(1, min($limit, 200));
 
         $query = $this->contact->query()
-            ->where('crm_user_id', $user->id)
-            ->with(['tags:id,name,color']);
+            ->where('crm_user_id', $user->id);
 
         $search = trim((string) ($filters['search'] ?? ''));
 
@@ -46,24 +42,6 @@ class WhatsappContactService extends MainService
                     ->orWhere('email', 'like', '%'.$search.'%')
                     ->orWhere('wa_id', 'like', '%'.($digits !== '' ? $digits : $search).'%');
             });
-        }
-
-        $tagIds = $this->normalizeIds($filters['tag_ids'] ?? []);
-
-        if ($tagIds !== []) {
-            $ownedTagIds = $this->tag->query()
-                ->where('crm_user_id', $user->id)
-                ->whereIn('id', $tagIds)
-                ->pluck('id')
-                ->all();
-
-            if ($ownedTagIds === []) {
-                $query->whereRaw('1 = 0');
-            } else {
-                $query->whereHas('tags', function ($query) use ($ownedTagIds): void {
-                    $query->whereIn('whatsapp_contact_tags.id', $ownedTagIds);
-                });
-            }
         }
 
         return $query
@@ -77,7 +55,6 @@ class WhatsappContactService extends MainService
     {
         return $this->contact->query()
             ->where('crm_user_id', $user->id)
-            ->with(['tags:id,name,color'])
             ->find($id);
     }
 
@@ -142,11 +119,7 @@ class WhatsappContactService extends MainService
 
         $contact->save();
 
-        if (array_key_exists('tag_ids', $data)) {
-            $this->syncTags($user, $contact, $data['tag_ids'] ?? []);
-        }
-
-        return $contact->load(['tags:id,name,color']);
+        return $contact;
     }
 
     /**
@@ -161,11 +134,7 @@ class WhatsappContactService extends MainService
         $contact->fill($this->contactPayload($data));
         $contact->save();
 
-        if (array_key_exists('tag_ids', $data)) {
-            $this->syncTags($user, $contact, $data['tag_ids'] ?? []);
-        }
-
-        return $contact->load(['tags:id,name,color']);
+        return $contact;
     }
 
     public function deleteForUser(CrmUser $user, int $id): bool
@@ -176,25 +145,7 @@ class WhatsappContactService extends MainService
             return false;
         }
 
-        $contact->tags()->detach();
-
         return (bool) $contact->delete();
-    }
-
-    /**
-     * @param  array<int, mixed>  $tagIds
-     */
-    public function syncTags(CrmUser $user, WhatsappContact $contact, array $tagIds): WhatsappContact
-    {
-        $owned = $this->tag->query()
-            ->where('crm_user_id', $user->id)
-            ->whereIn('id', $this->normalizeIds($tagIds))
-            ->pluck('id')
-            ->all();
-
-        $contact->tags()->sync($owned);
-
-        return $contact->load(['tags:id,name,color']);
     }
 
     /**
@@ -261,21 +212,6 @@ class WhatsappContactService extends MainService
 
             $contact->save();
 
-            $tagsRaw = $this->csvGet($row, $map, ['tags', 'labels']);
-            if ($tagsRaw !== null && trim($tagsRaw) !== '') {
-                $tagIds = [];
-                foreach (explode(',', $tagsRaw) as $tagName) {
-                    $tagName = trim($tagName);
-                    if ($tagName === '') {
-                        continue;
-                    }
-                    $tagIds[] = $this->firstOrCreateTag($user, $tagName)->id;
-                }
-                if ($tagIds !== []) {
-                    $contact->tags()->syncWithoutDetaching($tagIds);
-                }
-            }
-
             if ($isNew) {
                 $created++;
             } else {
@@ -289,58 +225,6 @@ class WhatsappContactService extends MainService
             'failed' => $failed,
             'errors' => $errors,
         ];
-    }
-
-    public function contactTagsForUser(CrmUser $user): Collection
-    {
-        return $this->tag->query()
-            ->where('crm_user_id', $user->id)
-            ->withCount('contacts')
-            ->orderBy('name')
-            ->get();
-    }
-
-    /**
-     * @param  array<string, mixed>  $data
-     */
-    public function storeTagForUser(CrmUser $user, array $data): WhatsappContactTag
-    {
-        return $this->tag->query()->create([
-            'crm_user_id' => $user->id,
-            'name' => trim((string) ($data['name'] ?? '')),
-            'color' => $this->nullableString($data['color'] ?? null),
-        ]);
-    }
-
-    /**
-     * @param  array<string, mixed>  $data
-     */
-    public function updateTagForUser(CrmUser $user, int $id, array $data): WhatsappContactTag
-    {
-        $tag = $this->findTagForUser($user, $id);
-
-        abort_if($tag === null, 404);
-
-        $tag->fill([
-            'name' => trim((string) ($data['name'] ?? $tag->name)),
-            'color' => $this->nullableString($data['color'] ?? null),
-        ]);
-        $tag->save();
-
-        return $tag;
-    }
-
-    public function deleteTagForUser(CrmUser $user, int $id): bool
-    {
-        $tag = $this->findTagForUser($user, $id);
-
-        if ($tag === null) {
-            return false;
-        }
-
-        $tag->contacts()->detach();
-
-        return (bool) $tag->delete();
     }
 
     /**
@@ -413,21 +297,6 @@ class WhatsappContactService extends MainService
         }
 
         return (bool) $noteModel->delete();
-    }
-
-    public function findTagForUser(CrmUser $user, int $id): ?WhatsappContactTag
-    {
-        return $this->tag->query()
-            ->where('crm_user_id', $user->id)
-            ->find($id);
-    }
-
-    protected function firstOrCreateTag(CrmUser $user, string $name): WhatsappContactTag
-    {
-        return $this->tag->query()->firstOrCreate([
-            'crm_user_id' => $user->id,
-            'name' => $name,
-        ]);
     }
 
     /**

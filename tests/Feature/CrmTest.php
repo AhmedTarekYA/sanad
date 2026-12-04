@@ -95,6 +95,10 @@ class CrmTest extends TestCase
         $this->get(route('crm.whatsapp_setup'))
             ->assertOk()
             ->assertSee('id="whatsapp-account-settings"', false)
+            ->assertSee('id="whatsapp-settings-tab"', false)
+            ->assertSee('id="whatsapp-guide-tab"', false)
+            ->assertSee('data-bs-target="#whatsapp-settings-panel"', false)
+            ->assertSee('aria-labelledby="whatsapp-guide-tab"', false)
             ->assertSee('id="whatsapp-connection-guide"', false)
             ->assertSee('My WhatsApp account')
             ->assertSee('123456789')
@@ -126,6 +130,10 @@ class CrmTest extends TestCase
         $this->get(route('crm.whatsapp_setup'))
             ->assertOk()
             ->assertSee('id="whatsapp-account-settings"', false)
+            ->assertSee('id="whatsapp-settings-tab"', false)
+            ->assertSee('id="whatsapp-guide-tab"', false)
+            ->assertSee('data-bs-target="#whatsapp-settings-panel"', false)
+            ->assertSee('aria-labelledby="whatsapp-guide-tab"', false)
             ->assertSee('id="whatsapp-connection-guide"', false);
 
         $this->get(route('crm.dashboard'))

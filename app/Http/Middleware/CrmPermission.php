@@ -26,10 +26,6 @@ class CrmPermission
             $segments = explode('.', (string) $request->route()?->getName());
             $page = $segments[1] ?? '';
 
-            if ($page === 'contact_tags') {
-                $page = 'whatsapp_contacts';
-            }
-
             if (in_array($page, ['', 'dashboard', 'logout', 'subscription'], true)) {
                 return $next($request);
             }

@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $title
  * @property string|null $shortcut
  * @property string $body
+ * @property int $usage_count
  * @property bool $is_active
  */
 class WhatsappQuickReply extends Model
@@ -27,6 +28,7 @@ class WhatsappQuickReply extends Model
 
     protected $casts = [
         'is_active' => 'boolean',
+        'usage_count' => 'integer',
     ];
 
     public function crmUser(): BelongsTo

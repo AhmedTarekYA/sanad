@@ -293,6 +293,7 @@
 @endsection
 
 @section('content')
+    @php($canManageSettings = auth('crm')->user()->canAccess('whatsapp_business_settings'))
     <div class="wb-hero mb-4"
          style="border-radius: 18px; overflow: hidden;">
         <div class="row g-0 align-items-center">
@@ -304,13 +305,13 @@
                        style="border-radius:10px;font-size:15px;padding:10px 20px;box-shadow:0 4px 14px rgba(0,0,0,0.15);">
                         <i class="fa fa-external-link"></i> {{ __('whatsapp_open_meta_console') }}
                     </a>
-                    @if(auth('crm')->user()->canAccess('whatsapp_business_settings'))
-                    <a class="btn wb-settings-link fw-bold d-flex align-items-center gap-2" href="#whatsapp-account-settings"
+                    @if($canManageSettings)
+                    <a class="btn wb-settings-link fw-bold d-flex align-items-center gap-2" href="#whatsapp-account-settings" data-whatsapp-tab="whatsapp-settings-tab"
                        style="border-radius:10px;font-size:15px;padding:10px 20px;backdrop-filter:blur(4px);">
                         <i class="fa fa-cog"></i> {{ __('whatsapp_open_settings') }}
                     </a>
                     @endif
-                    <a class="btn wb-settings-link fw-bold" href="#whatsapp-connection-guide">{{ __('whatsapp_how_to_connect') }}</a>
+                    <a class="btn wb-settings-link fw-bold" href="#whatsapp-connection-guide" data-whatsapp-tab="whatsapp-guide-tab">{{ __('whatsapp_how_to_connect') }}</a>
                 </div>
             </div>
             <div class="col-md-4 text-center p-4 p-md-5">
@@ -320,11 +321,35 @@
         </div>
     </div>
 
-    @if(auth('crm')->user()->canAccess('whatsapp_business_settings'))
-        @include('crm.whatsapp.business_settings')
-    @endif
+    <ul class="nav nav-tabs mb-4" id="whatsapp-setup-tabs" role="tablist" aria-label="{{ __('whatsapp_setup') }}">
+        @if($canManageSettings)
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="whatsapp-settings-tab" data-bs-toggle="tab"
+                        data-bs-target="#whatsapp-settings-panel" type="button" role="tab"
+                        aria-controls="whatsapp-settings-panel" aria-selected="true">
+                    {{ __('whatsapp_business_settings') }}
+                </button>
+            </li>
+        @endif
+        <li class="nav-item" role="presentation">
+            <button class="nav-link {{ $canManageSettings ? '' : 'active' }}" id="whatsapp-guide-tab" data-bs-toggle="tab"
+                    data-bs-target="#whatsapp-connection-guide" type="button" role="tab"
+                    aria-controls="whatsapp-connection-guide" aria-selected="{{ $canManageSettings ? 'false' : 'true' }}"
+                    @if($canManageSettings) tabindex="-1" @endif>
+                {{ __('whatsapp_how_to_connect') }}
+            </button>
+        </li>
+    </ul>
+    <div class="tab-content">
+        @if($canManageSettings)
+            <section class="tab-pane show active" id="whatsapp-settings-panel" role="tabpanel"
+                     aria-labelledby="whatsapp-settings-tab" tabindex="0">
+                @include('crm.whatsapp.business_settings')
+            </section>
+        @endif
 
-    <section id="whatsapp-connection-guide" class="mt-4" aria-label="{{ __('whatsapp_how_to_connect') }}">
+    <section id="whatsapp-connection-guide" class="tab-pane {{ $canManageSettings ? '' : 'show active' }}"
+             role="tabpanel" aria-labelledby="whatsapp-guide-tab" tabindex="0">
     <div class="wb-wrap" id="whatsapp-setup-root"
          data-t-copied="{{ __('whatsapp_copied') }}">
         <div class="wb-body">
@@ -426,6 +451,7 @@
         </div>
     </div>
     </section>
+    </div>
     @include('crm.partials.help-modal', [
         'title' => __('crm_help_setup_title'),
         'description' => __('crm_help_setup_desc'),
@@ -436,6 +462,30 @@
     @stack('whatsapp-settings-scripts')
     <script>
         (function () {
+            function showLinkedTab(hash) {
+                const tabId = hash === '#whatsapp-connection-guide' ? 'whatsapp-guide-tab'
+                    : hash === '#whatsapp-account-settings' ? 'whatsapp-settings-tab' : null;
+                const tab = tabId ? document.getElementById(tabId) : null;
+                if (tab) {
+                    bootstrap.Tab.getOrCreateInstance(tab).show();
+                }
+            }
+
+            document.querySelectorAll('[data-whatsapp-tab]').forEach(function (link) {
+                link.addEventListener('click', function (event) {
+                    event.preventDefault();
+                    showLinkedTab(link.hash);
+                    const tab = document.getElementById(link.dataset.whatsappTab);
+                    if (tab) {
+                        tab.focus();
+                    }
+                });
+            });
+            showLinkedTab(window.location.hash);
+            window.addEventListener('hashchange', function () {
+                showLinkedTab(window.location.hash);
+            });
+
             const root = document.getElementById('whatsapp-setup-root');
             if (!root) return;
             const tCopied = root.dataset.tCopied || 'Copied';

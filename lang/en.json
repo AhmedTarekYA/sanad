@@ -1278,6 +1278,11 @@
     "is_active": "Active",
     "add_account": "Add Account",
     "whatsapp_labels_hint": "Create tags for contacts and conversations to organise them easily.",
+    "whatsapp_labels_conversations_chart": "Conversations per label",
+    "whatsapp_labels_no_tags": "No labels yet",
+    "whatsapp_labels_no_tags_hint": "Add labels from the chat page and they will appear here.",
+    "whatsapp_labels_open_chat": "Open conversations",
+    "whatsapp_labels_conversations": "conversation",
     "whatsapp_quick_replies_hint": "Add ready-made replies to use quickly in conversations.",
     "whatsapp_quick_reply": "Quick reply",
     "whatsapp_contact_details": "Contact details",
@@ -1341,5 +1346,10 @@
     "crm_offers": "View offers",
     "crm_offers_create": "Create offers",
     "crm_offers_edit": "Edit offers",
-    "crm_offers_delete": "Delete offers"
+    "crm_offers_delete": "Delete offers",
+    "whatsapp_quick_reply_sort": "Sort replies",
+    "whatsapp_quick_reply_latest": "Newest",
+    "whatsapp_quick_reply_most_used": "Most used",
+    "whatsapp_quick_reply_least_used": "Least used",
+    "whatsapp_quick_reply_usage_count": "Usage count"
 }

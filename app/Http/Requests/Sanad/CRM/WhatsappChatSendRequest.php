@@ -22,6 +22,12 @@ class WhatsappChatSendRequest extends MainRequest
             ],
             'to' => ['required', 'string', 'max:25'],
             'message' => ['required', 'string', 'max:4096'],
+            'quick_reply_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('whatsapp_quick_replies', 'id')
+                    ->where(fn ($query) => $query->where('crm_user_id', $userId)->where('is_active', true)),
+            ],
             'reply_to_wamid' => ['nullable', 'string', 'max:255'],
         ];
     }

@@ -106,25 +106,19 @@ Route::domain(config('app.crm_domain'))->name('crm.')->middleware(SetCrmLocale::
         Route::get('/whatsapp-contacts/export', [WhatsappContactsController::class, 'export'])->name('whatsapp_contacts.export');
         Route::get('/whatsapp-contacts/{id}', [WhatsappContactsController::class, 'show'])->name('whatsapp_contacts.show');
         Route::put('/whatsapp-contacts/{id}', [WhatsappContactsController::class, 'update'])->name('whatsapp_contacts.update');
-        Route::put('/whatsapp-contacts/{id}/tags', [WhatsappContactsController::class, 'setTags'])->name('whatsapp_contacts.tags.set');
+
         Route::get('/whatsapp-contacts/{id}/notes', [WhatsappContactsController::class, 'notesIndex'])->name('whatsapp_contacts.notes.index');
         Route::put('/whatsapp-contacts/{id}/notes/{noteId}', [WhatsappContactsController::class, 'notesUpdate'])->name('whatsapp_contacts.notes.update');
         Route::delete('/whatsapp-contacts/{id}/notes/{noteId}', [WhatsappContactsController::class, 'notesDestroy'])->name('whatsapp_contacts.notes.destroy');
         Route::delete('/whatsapp-contacts/{id}', [WhatsappContactsController::class, 'destroy'])->name('whatsapp_contacts.destroy');
-        Route::get('/whatsapp-contact-tags', [WhatsappContactsController::class, 'contactTagsIndex'])->name('contact_tags.index');
-        Route::post('/whatsapp-contact-tags', [WhatsappContactsController::class, 'contactTagsStore'])->name('contact_tags.store');
-        Route::put('/whatsapp-contact-tags/{id}', [WhatsappContactsController::class, 'contactTagsUpdate'])->name('contact_tags.update');
-        Route::delete('/whatsapp-contact-tags/{id}', [WhatsappContactsController::class, 'contactTagsDestroy'])->name('contact_tags.destroy');
-        Route::get('/whatsapp-labels', [WhatsappLabelsController::class, 'index'])->name('whatsapp_labels');
-        Route::post('/whatsapp-labels', [WhatsappLabelsController::class, 'store'])->name('whatsapp_labels.store');
-        Route::put('/whatsapp-labels/{id}', [WhatsappLabelsController::class, 'update'])->name('whatsapp_labels.update');
-        Route::delete('/whatsapp-labels/{id}', [WhatsappLabelsController::class, 'destroy'])->name('whatsapp_labels.destroy');
+
         Route::get('/whatsapp-quick-replies', [WhatsappQuickRepliesController::class, 'index'])->name('whatsapp_quick_replies');
         Route::post('/whatsapp-quick-replies', [WhatsappQuickRepliesController::class, 'store'])->name('whatsapp_quick_replies.store');
         Route::put('/whatsapp-quick-replies/{id}', [WhatsappQuickRepliesController::class, 'update'])->name('whatsapp_quick_replies.update');
         Route::delete('/whatsapp-quick-replies/{id}', [WhatsappQuickRepliesController::class, 'destroy'])->name('whatsapp_quick_replies.destroy');
         Route::get('/whatsapp-business-hours', [WhatsappBusinessHoursController::class, 'index'])->name('whatsapp_business_hours');
         Route::put('/whatsapp-business-hours', [WhatsappBusinessHoursController::class, 'update'])->name('whatsapp_business_hours.update');
+        Route::get('/whatsapp-labels', [WhatsappLabelsController::class, 'index'])->name('whatsapp_labels');
         Route::get('/whatsapp-analytics', [WhatsappAnalyticsController::class, 'index'])->name('whatsapp_analytics');
 
         Route::post('/logout', [CrmAuthController::class, 'logout'])->name('logout');
