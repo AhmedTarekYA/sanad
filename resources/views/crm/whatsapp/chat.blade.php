@@ -4538,16 +4538,11 @@
                 <div class="wb-quick-actions">
                     <button class="wb-qa-btn" type="button" id="wb-tag-btn"><i class="fal fa-tag"></i>
                         {{ __('whatsapp_tag') }}</button>
-                    <button class="wb-qa-btn" type="button" id="wb-note-btn"><i class="fal fa-circle-info"></i>
+                    <button class="wb-qa-btn" type="button" id="wb-note-btn"><i class="fal fa-circle-info" aria-hidden="true"></i>
+                        <span>{{ app()->getLocale() === 'ar' ? 'الملاحظات' : 'Notes' }}</span>
                         <span class="wb-note-count" id="wb-note-count" style="display:none;">0</span></button>
                     <button class="wb-qa-btn" type="button" id="wb-resolve-btn"><i class="fal fa-check-circle"></i>
                         {{ __('whatsapp_resolve') }}</button>
-                    <button class="wb-qa-btn" type="button" id="wb-contact-meta-btn"
-                        aria-label="{{ app()->getLocale() === 'ar' ? 'ملاحظات' : 'Notes' }}"
-                        {{ isset($activeConversation) && $activeConversation ? '' : 'disabled' }}>
-                        <i class="fal fa-info-circle" aria-hidden="true"></i>
-                        <span>{{ app()->getLocale() === 'ar' ? 'ملاحظات' : 'Notes' }}</span>
-                    </button>
                     @if($snoozeUiEnabled)
                         <button class="wb-qa-btn" type="button" disabled><i class="fal fa-clock"></i>
                             {{ __('whatsapp_snooze') }}</button>

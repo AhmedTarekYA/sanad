@@ -6,6 +6,9 @@ use App\Repositories\CRM\CrmAiAssistantRepository;
 use App\Repositories\CRM\CrmTeamMemberRepository;
 use App\Repositories\CRM\WhatsappReplyContextRepository;
 use Gemini\Data\Content;
+use Gemini\Exceptions\ErrorException;
+use Gemini\Exceptions\TransporterException;
+use Gemini\Laravel\Exceptions\MissingApiKey;
 use Gemini\Laravel\Facades\Gemini;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
@@ -57,8 +60,10 @@ PROMPT;
                 ])->values()->all(),
         ];
 
+        $model = config('gemini.reply_model') ?: 'gemini-3.6-flash';
+
         try {
-            $result = Gemini::generativeModel(model: config('gemini.reply_model'))
+            $result = Gemini::generativeModel(model: $model)
                 ->withSystemInstruction(Content::parse($instructions))
                 ->generateContent(json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
             $reply = trim($result->text());
@@ -67,8 +72,24 @@ PROMPT;
                 'tenant_id' => $tenantId,
                 'conversation_id' => $conversationId,
                 'exception' => $exception::class,
+                'model' => $model,
+                'provider_status' => $exception instanceof ErrorException ? $exception->getErrorStatus() : null,
+                'provider_code' => $exception instanceof ErrorException ? $exception->getErrorCode() : null,
             ]);
-            throw new RuntimeException(__('whatsapp_ai_suggest_failed'));
+            $messageKey = match (true) {
+                $exception instanceof MissingApiKey => 'crm_ai.reply_configuration_error',
+                $exception instanceof TransporterException => 'crm_ai.reply_connection_error',
+                $exception instanceof ErrorException => match ($exception->getErrorCode()) {
+                    400, 401, 403 => 'crm_ai.reply_configuration_error',
+                    404 => 'crm_ai.reply_model_unavailable',
+                    429 => 'crm_ai.reply_quota_exceeded',
+                    500, 502, 503, 504 => 'crm_ai.reply_provider_unavailable',
+                    default => 'whatsapp_ai_suggest_failed',
+                },
+                default => 'whatsapp_ai_suggest_failed',
+            };
+
+            throw new RuntimeException(__($messageKey));
         }
 
         if ($reply === '') {

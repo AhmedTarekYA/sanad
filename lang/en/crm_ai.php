@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'reply_configuration_error' => 'AI connection settings are invalid. Check GEMINI_API_KEY and its permissions on the server.',
+    'reply_connection_error' => 'Could not connect to the AI service or the request timed out. Please try again.',
+    'reply_model_unavailable' => 'The AI model is unavailable for this account. Check GEMINI_REPLY_MODEL on the server.',
+    'reply_quota_exceeded' => 'The AI service quota or request limit has been exceeded. Check your Gemini quota and billing, then try again.',
+    'reply_provider_unavailable' => 'The AI service is temporarily unavailable. Please try again later.',
     'title' => 'AI Assistant',
     'eyebrow' => 'Your business knowledge',
     'intro' => 'Every detail brings your assistant closer to your business. Introduce yourself, one step at a time.',

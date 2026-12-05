@@ -10,6 +10,7 @@ use App\Models\CRM\WhatsappContact;
 use App\Models\CRM\WhatsappConversation;
 use App\Models\CRM\WhatsappConversationNote;
 use App\Models\CRM\WhatsappMessage;
+use Gemini\Exceptions\ErrorException;
 use Gemini\Laravel\Facades\Gemini;
 use Gemini\Resources\GenerativeModel;
 use Gemini\Responses\GenerativeModel\GenerateContentResponse;
@@ -124,6 +125,40 @@ class WhatsappReplySuggestionTest extends TestCase
 
         $fake->assertSent(GenerativeModel::class, config('gemini.reply_model'));
         $this->assertDatabaseCount('whatsapp_messages', 1);
+    }
+
+    #[TestWith([400, 'crm_ai.reply_configuration_error'])]
+    #[TestWith([403, 'crm_ai.reply_configuration_error'])]
+    #[TestWith([404, 'crm_ai.reply_model_unavailable'])]
+    #[TestWith([429, 'crm_ai.reply_quota_exceeded'])]
+    #[TestWith([503, 'crm_ai.reply_provider_unavailable'])]
+    public function test_provider_failures_return_actionable_messages_without_private_details(int $code, string $messageKey): void
+    {
+        $user = CrmUser::factory()->create();
+        $conversation = $this->conversation($user);
+        $this->message($user, $conversation, 'Hello');
+        $fake = Gemini::fake([new ErrorException([
+            'code' => $code, 'status' => 'PROVIDER_ERROR', 'message' => 'Private provider credentials',
+        ])]);
+
+        $this->actingAs($user, 'crm')->postJson(route('crm.whatsapp_chat.suggestReply', $conversation->id))
+            ->assertUnprocessable()->assertJsonPath('message', __($messageKey))->assertDontSee('Private provider credentials');
+
+        $fake->assertSent(GenerativeModel::class, config('gemini.reply_model'));
+    }
+
+    public function test_old_cached_configuration_without_reply_model_still_generates_a_draft(): void
+    {
+        config(['gemini.reply_model' => null]);
+        $user = CrmUser::factory()->create();
+        $conversation = $this->conversation($user);
+        $this->message($user, $conversation, 'Hello');
+        $fake = Gemini::fake([GenerateContentResponse::fake()]);
+
+        $this->actingAs($user, 'crm')->postJson(route('crm.whatsapp_chat.suggestReply', $conversation->id))
+            ->assertOk()->assertJsonStructure(['data' => ['reply']]);
+
+        $fake->assertSent(GenerativeModel::class, 'gemini-3.6-flash');
     }
 
     private function conversation(CrmUser $owner): WhatsappConversation

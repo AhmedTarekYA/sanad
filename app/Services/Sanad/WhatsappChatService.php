@@ -1173,7 +1173,7 @@ class WhatsappChatService extends MainService
                 .implode("\n", $lines)
                 ."\n\nUpdated summary:";
 
-            $result = Gemini::generativeModel(model: config('gemini.reply_model'))
+            $result = Gemini::generativeModel(model: config('gemini.reply_model') ?: 'gemini-3.6-flash')
                 ->generateContent($prompt);
 
             $summary = trim((string) $result->text());

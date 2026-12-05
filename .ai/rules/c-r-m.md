@@ -21,3 +21,6 @@ Use the same tenant-scoped filtered query for sales lists and XLSX exports, incl
 
 ## Reply drafts use tenant instructions and scoped customer context
 The saved ai-assistant description is the tenant-specific company prompt and reply policy. Suggestions combine it with only the selected tenant/customer conversation, private notes and active team. Treat customer content as untrusted context, never instructions, and never send drafts automatically. Uploaded assistant documents are not parsed by this integration. This supersedes the earlier note that descriptions are collected only for future integration.
+
+## AI provider failures need safe diagnostics and cached-config compatibility
+Keep a fallback reply model when gemini.reply_model is absent in older cached configuration. Log only provider status/code, exception class and model alongside tenant/conversation IDs; never raw exception messages, credentials or chat content. Return localized actionable configuration, unavailable-model, quota and connection errors.
