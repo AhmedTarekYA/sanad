@@ -7,6 +7,7 @@ use App\Http\Requests\Sanad\CRM\CrmUserRequest as ObjRequest;
 use App\Services\Sanad\CrmUserService as ObjService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 use Yajra\DataTables\DataTables;
 
 class CrmUserController extends Controller
@@ -21,19 +22,7 @@ class CrmUserController extends Controller
     public function index(Request $request, ObjService $service): mixed
     {
         if ($request->ajax()) {
-            $data = $service->getDataTable();
-
-            if ($request->filled('status')) {
-                $data->where('is_active', (bool) $request->status);
-            }
-
-            if ($request->filled('date_from')) {
-                $data->whereDate('created_at', '>=', $request->date_from);
-            }
-
-            if ($request->filled('date_to')) {
-                $data->whereDate('created_at', '<=', $request->date_to);
-            }
+            $data = $service->getDataTable($request->only(['status', 'date_from', 'date_to']));
 
             return DataTables::of($data)
                 ->addIndexColumn()
@@ -51,7 +40,12 @@ class CrmUserController extends Controller
                         ? deleteButton(route($this->mainRoute.'.destroy', $row->id))
                         : '';
 
-                    return $editBtn.' '.$deleteBtn;
+                    $profileBtn = checkIfHasPermission('crm-users-read')
+                        ? '<a href="'.e(route($this->mainRoute.'.show', $row->id)).'" class="btn btn-info" aria-label="'.e(__('crm_user_profile.title')).'">'
+                            .'<i class="ti ti-id" aria-hidden="true"></i> '.e(__('crm_user_profile.title')).'</a>'
+                        : '';
+
+                    return $editBtn.' '.$profileBtn.' '.$deleteBtn;
                 })
                 ->escapeColumns([])
                 ->make(true);
@@ -64,6 +58,11 @@ class CrmUserController extends Controller
         $data['modalType'] = 'modal-lg';
 
         return view($this->folderPath.'.index', $data);
+    }
+
+    public function show(int $id, ObjService $service): View
+    {
+        return view($this->folderPath.'.show', $service->profile($id));
     }
 
     /**
@@ -96,7 +95,7 @@ class CrmUserController extends Controller
     {
         if ($request->ajax()) {
             $html = view($this->folderPath.'.edit', [
-                'obj' => $service->find($id),
+                'obj' => $service->findPrimaryAccount($id),
                 'updateRoute' => route($this->mainRoute.'.update', $id),
             ])->render();
 
@@ -115,7 +114,7 @@ class CrmUserController extends Controller
 
     public function destroy(int $id, ObjService $service): JsonResponse
     {
-        $service->delete($id);
+        $service->deletePrimaryAccount($id);
 
         return jsonSuccess();
     }

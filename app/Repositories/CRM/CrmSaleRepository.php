@@ -31,6 +31,14 @@ class CrmSaleRepository
             ->latest()->get();
     }
 
+    /** @return array{count: int, total: string} */
+    public function summaryForTenant(int $tenantId): array
+    {
+        $summary = $this->forTenant($tenantId)->selectRaw('COUNT(*) as sale_count, COALESCE(SUM(price), 0) as sale_total')->first();
+
+        return ['count' => (int) $summary->sale_count, 'total' => (string) $summary->sale_total];
+    }
+
     public function findForTenant(int $tenantId, int $id): CrmSale
     {
         return $this->forTenant($tenantId)->findOrFail($id);
