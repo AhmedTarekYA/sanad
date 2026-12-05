@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="{{ asset('admin/assets/css/fontawesome.min.css') }}">
     @yield('style')
     @include('crm.partials.theme')
+    <link rel="stylesheet" href="{{ asset('brand/madacx.css') }}">
 </head>
 <body class="crm-app" data-pc-preset="preset-1" data-pc-sidebar-theme="light" data-pc-sidebar-caption="true" data-pc-direction="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}" data-pc-theme="light"><script>(function(){var t=localStorage.getItem('sanad-theme');if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';if(t==='color')t='light';if(t==='dark'||t==='light'){document.body.setAttribute('data-pc-theme',t);document.body.setAttribute('data-pc-sidebar-theme',t==='dark'?'dark':'light')}})();</script>
     <div class="loader-bg"><div class="loader-track"><div class="loader-fill"></div></div></div>
@@ -22,6 +23,7 @@
             @yield('content')
         </div>
     </main>
+    @include('crm.partials.footer')
     @include('sanad.layout.inc._js')
     @include('sanad.layout.inc._js_custom')
     @yield('js')

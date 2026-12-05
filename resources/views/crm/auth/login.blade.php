@@ -3,7 +3,7 @@
     $supportedLocales = config('laravellocalization.supportedLocales', []);
     $currentLocale = app()->getLocale();
     $brandName = 'Chat Business';
-    $companyName = 'MadaCX';
+    $companyName = 'madaCX';
     $panelLogo = asset('brand/chat-icon.png');
     $favicon = asset('brand/chat-icon.png');
     $arrowIcon = $isAr ? 'fa-arrow-left' : 'fa-arrow-right';
@@ -25,6 +25,7 @@
     <link rel="stylesheet" href="{{ asset('admin/assets/cssbundle/sweetalert2.min.css') }}">
     <link rel="stylesheet" href="{{ asset('admin/assets/vendor/toster/css/jquery.toast.css') }}">
     <link rel="stylesheet" href="{{ asset('admin/assets/vendor/jquery_validator/form_validator/theme-default.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('brand/madacx.css') }}">
     <style>
         :root{--crm-blue:#2f6fed;--crm-blue-dark:#1f56d3;--crm-ink:#0f1f3d;--crm-muted:#7c879c;--crm-field:#eef3fb;--crm-border:#dce6f6;--crm-canvas:#fbfcff}
         *{box-sizing:border-box}
@@ -143,7 +144,7 @@
             <header class="crm-login__topbar">
                 <div class="crm-login__form-brand" aria-label="{{ $brandName }} by {{ $companyName }}">
                     <span class="crm-login__visual-logo"><img src="{{ $panelLogo }}" alt=""></span>
-                    <span class="crm-login__visual-name">{{ $brandName }}<small>by {{ $companyName }}</small></span>
+                    <span class="crm-login__visual-name">{{ $brandName }}<small>by @include('crm.partials.madacx-brand', ['showLogo' => false])</small></span>
                 </div>
                 @if(!empty($supportedLocales))
                     <div class="crm-login__lang">
@@ -220,7 +221,8 @@
             </div>
 
             <footer class="crm-login__footer">
-                <span><span lang="en" dir="ltr">© {{ date('Y') }} <strong>{{ $companyName }}</strong></span> — {{ __('auth.All Rights Reserved.') }}</span>
+                @include('crm.partials.madacx-brand', ['showLogo' => true])
+                <span>© {{ date('Y') }} {{ __('auth.All Rights Reserved.') }}</span>
             </footer>
         </section>
 
