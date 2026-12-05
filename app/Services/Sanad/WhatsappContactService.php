@@ -232,12 +232,14 @@ class WhatsappContactService extends MainService
      */
     public function contactNotesForUser(CrmUser $user, int $contactId, int $limit = 50): array
     {
+        $contact = $this->findForUser($user, $contactId);
+        abort_if($contact === null, 404);
+
         $limit = max(1, min($limit, 200));
 
         $notes = CrmContactNote::query()
             ->with(['crmUser:id,name'])
-            ->where('crm_user_id', $user->tenantId())
-            ->where('whatsapp_contact_id', $contactId)
+            ->where('whatsapp_contact_id', $contact->id)
             ->orderByDesc('id')
             ->limit($limit)
             ->get()
@@ -265,16 +267,18 @@ class WhatsappContactService extends MainService
 
         return CrmContactNote::query()->create([
             'whatsapp_contact_id' => $contact->id,
-            'crm_user_id' => $user->tenantId(),
+            'crm_user_id' => $user->id,
             'note' => trim($note),
         ]);
     }
 
     public function updateContactNoteForUser(CrmUser $user, int $contactId, int $noteId, string $note): CrmContactNote
     {
+        $contact = $this->findForUser($user, $contactId);
+        abort_if($contact === null, 404);
+
         $noteModel = CrmContactNote::query()
-            ->where('crm_user_id', $user->tenantId())
-            ->where('whatsapp_contact_id', $contactId)
+            ->where('whatsapp_contact_id', $contact->id)
             ->find($noteId);
 
         abort_if($noteModel === null, 404);
@@ -287,9 +291,11 @@ class WhatsappContactService extends MainService
 
     public function deleteContactNoteForUser(CrmUser $user, int $contactId, int $noteId): bool
     {
+        $contact = $this->findForUser($user, $contactId);
+        abort_if($contact === null, 404);
+
         $noteModel = CrmContactNote::query()
-            ->where('crm_user_id', $user->tenantId())
-            ->where('whatsapp_contact_id', $contactId)
+            ->where('whatsapp_contact_id', $contact->id)
             ->find($noteId);
 
         if ($noteModel === null) {

@@ -260,7 +260,7 @@ class WhatsappChatController extends Controller
 
         $user = Auth::guard('crm')->user();
 
-        $note = $service->addConversationNote($user->tenantId(), $conversationId, $validated['body']);
+        $note = $service->addConversationNote($user, $conversationId, $validated['body']);
 
         return jsonSuccess(['note' => $note], null, 201);
     }

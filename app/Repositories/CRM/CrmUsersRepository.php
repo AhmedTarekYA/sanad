@@ -2,7 +2,10 @@
 
 namespace App\Repositories\CRM;
 
+use App\Models\CRM\CrmContactNote;
+use App\Models\CRM\CrmSale;
 use App\Models\CRM\CrmUser;
+use App\Models\CRM\WhatsappConversationNote;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -41,6 +44,14 @@ class CrmUsersRepository
         $user->update($data);
 
         return $user->refresh();
+    }
+
+    public function preserveTenantRecords(CrmUser $user): void
+    {
+        $owner = ['crm_user_id' => $user->tenantId()];
+        CrmSale::query()->where('crm_user_id', $user->id)->update($owner);
+        CrmContactNote::query()->where('crm_user_id', $user->id)->update($owner);
+        WhatsappConversationNote::query()->where('crm_user_id', $user->id)->update($owner);
     }
 
     public function delete(CrmUser $user): void

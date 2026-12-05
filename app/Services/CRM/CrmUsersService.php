@@ -6,6 +6,7 @@ use App\Models\CRM\CrmUser;
 use App\Repositories\CRM\CrmUsersRepository;
 use App\Services\MainService;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 class CrmUsersService extends MainService
 {
@@ -59,7 +60,10 @@ class CrmUsersService extends MainService
         $user = $this->findForUser($actor, $id);
         abort_if($user->id === $actor->id || $user->id === $actor->tenantId(), 422);
         $image = $user->image;
-        $this->repository->delete($user);
+        DB::transaction(function () use ($user): void {
+            $this->repository->preserveTenantRecords($user);
+            $this->repository->delete($user);
+        });
         deleteFile($image);
     }
 

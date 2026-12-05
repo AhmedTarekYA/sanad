@@ -4,6 +4,7 @@ namespace App\Services\Sanad;
 
 use App\Models\CRM\CrmAiAssistant;
 use App\Models\CRM\CrmContactNote;
+use App\Models\CRM\CrmUser;
 use App\Models\CRM\WhatsappBusinessHoursSetting;
 use App\Models\CRM\WhatsappBusinessSetting;
 use App\Models\CRM\WhatsappChatTag;
@@ -1362,7 +1363,6 @@ class WhatsappChatService extends MainService
         $notes = WhatsappConversationNote::query()
             ->with(['crmUser:id,name'])
             ->where('conversation_id', $conversation->id)
-            ->where('crm_user_id', $crmUserId)
             ->orderByDesc('id')
             ->get()
             ->map(fn (WhatsappConversationNote $note): array => [
@@ -1422,13 +1422,13 @@ class WhatsappChatService extends MainService
         return $conversation->tags()->get(['whatsapp_chat_tags.id', 'whatsapp_chat_tags.name', 'whatsapp_chat_tags.color']);
     }
 
-    public function addConversationNote(int $crmUserId, int $conversationId, string $body): WhatsappConversationNote
+    public function addConversationNote(CrmUser $user, int $conversationId, string $body): WhatsappConversationNote
     {
-        $conversation = $this->findOwnedConversation($crmUserId, $conversationId);
+        $conversation = $this->findOwnedConversation($user->tenantId(), $conversationId);
 
         return WhatsappConversationNote::query()->create([
             'conversation_id' => $conversation->id,
-            'crm_user_id' => $crmUserId,
+            'crm_user_id' => $user->id,
             'body' => trim($body),
         ]);
     }

@@ -46,6 +46,14 @@ class CrmPermission
             };
         }
 
+        if ($page === 'crm_sales') {
+            $page = match ($request->route()?->getActionMethod()) {
+                'edit', 'update' => 'crm_sales_edit',
+                'destroy' => 'crm_sales_delete',
+                default => 'crm_sales',
+            };
+        }
+
         if (! $user->canAccess($page)) {
             if ($request->expectsJson()) {
                 abort(403);

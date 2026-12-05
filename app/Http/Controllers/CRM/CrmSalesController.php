@@ -47,7 +47,7 @@ class CrmSalesController extends Controller
 
     public function store(CrmSaleRequest $request, CrmSaleService $service): JsonResponse
     {
-        $sale = $service->storeForUser(Auth::guard('crm')->user()->tenantId(), $request->validated());
+        $sale = $service->storeForUser(Auth::guard('crm')->id(), $request->validated());
 
         return jsonSuccess([
             'sale' => $sale,

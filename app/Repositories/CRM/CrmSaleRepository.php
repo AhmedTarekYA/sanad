@@ -3,17 +3,27 @@
 namespace App\Repositories\CRM;
 
 use App\Models\CRM\CrmSale;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 class CrmSaleRepository
 {
     public function __construct(private CrmSale $model) {}
 
+    /** @return Builder<CrmSale> */
+    private function forTenant(int $tenantId): Builder
+    {
+        return $this->model->newQuery()->whereHas('crmUser', function (Builder $query) use ($tenantId): void {
+            $query->where(function (Builder $query) use ($tenantId): void {
+                $query->where('id', $tenantId)->orWhere('tenant_owner_id', $tenantId);
+            });
+        });
+    }
+
     /** @return Collection<int, CrmSale> */
     public function allForTenant(int $tenantId, ?int $userId, ?string $dateFrom, ?string $dateTo): Collection
     {
-        return $this->model->newQuery()
-            ->where('crm_user_id', $tenantId)
+        return $this->forTenant($tenantId)
             ->with('crmUser:id,name')
             ->when($userId !== null, fn ($query) => $query->where('crm_user_id', $userId))
             ->when($dateFrom, fn ($query) => $query->whereDate('created_at', '>=', $dateFrom))
@@ -23,7 +33,7 @@ class CrmSaleRepository
 
     public function findForTenant(int $tenantId, int $id): CrmSale
     {
-        return $this->model->newQuery()->where('crm_user_id', $tenantId)->findOrFail($id);
+        return $this->forTenant($tenantId)->findOrFail($id);
     }
 
     /** @param array<string, mixed> $data */
