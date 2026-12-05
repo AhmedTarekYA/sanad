@@ -6644,6 +6644,42 @@
                 });
             }
 
+            async function prepareOfferImage(imageUrl) {
+                const response = await fetch(imageUrl);
+                if (!response.ok) {
+                    throw new Error(currentLocale.indexOf('ar') === 0 ? 'تعذر تحميل صورة المنتج' : 'Could not load the product image');
+                }
+                const blob = await response.blob();
+                const objectUrl = URL.createObjectURL(blob);
+                try {
+                    const image = new Image();
+                    await new Promise(function (resolve, reject) {
+                        image.onload = resolve;
+                        image.onerror = function () {
+                            reject(new Error(currentLocale.indexOf('ar') === 0 ? 'تعذر قراءة صورة المنتج' : 'Could not read the product image'));
+                        };
+                        image.src = objectUrl;
+                    });
+                    const canvas = document.createElement('canvas');
+                    const scale = Math.min(1, 2048 / Math.max(image.naturalWidth, image.naturalHeight));
+                    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+                    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+                    const context = canvas.getContext('2d');
+                    context.fillStyle = '#ffffff';
+                    context.fillRect(0, 0, canvas.width, canvas.height);
+                    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+                    const jpeg = await new Promise(function (resolve) {
+                        canvas.toBlob(resolve, 'image/jpeg', 0.9);
+                    });
+                    if (!jpeg) {
+                        throw new Error(currentLocale.indexOf('ar') === 0 ? 'تعذر تجهيز صورة المنتج' : 'Could not prepare the product image');
+                    }
+                    return new File([jpeg], 'product.jpg', { type: 'image/jpeg' });
+                } finally {
+                    URL.revokeObjectURL(objectUrl);
+                }
+            }
+
             function sendMediaAjax(file, caption, forceType) {
                 if (!ensureReplyWindow()) return $.Deferred().reject({ responseJSON: { message: serviceWindow ? windowText.closed_error : windowText.checking } }).promise();
                 if (!mediaUrl || activeConversationId === null) return $.Deferred().reject().promise();
@@ -7702,13 +7738,9 @@
                         composerSending = true;
                         const offer = pendingOffer;
                         const caption = [offer.name, offerPriceText(offer), offer.is_offer ? offer.ends_at : '', offer.description].filter(Boolean).join('\n');
-                        fetch(offer.image_url)
-                            .then(function (r) { return r.blob(); })
-                            .then(function (blob) {
-                                const parts = (offer.image_url || '').split('.');
-                                const ext = parts.length > 1 ? parts[parts.length - 1].split('?')[0] : 'jpg';
-                                const file = new File([blob], 'offer.' + ext, { type: blob.type || 'image/jpeg' });
-                                return sendMediaAjax(file, caption).promise();
+                        prepareOfferImage(offer.image_url)
+                            .then(function (file) {
+                                return sendMediaAjax(file, caption, 'image').promise();
                             })
                             .then(function () {
                                 clearPendingOffer();
@@ -7716,8 +7748,8 @@
                                 markActiveConversationOnline();
                                 tick();
                             })
-                            .catch(function () {
-                                const msg = currentLocale.indexOf('ar') === 0 ? 'فشل إرسال العرض' : 'Failed to send offer';
+                            .catch(function (error) {
+                                const msg = error instanceof Error ? error.message : getAjaxErrorMessage(error);
                                 showComposerError(msg);
                                 showErrorDialog(msg);
                             })
