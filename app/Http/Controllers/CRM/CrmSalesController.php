@@ -3,24 +3,22 @@
 namespace App\Http\Controllers\CRM;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CRM\CrmSaleIndexRequest;
 use App\Http\Requests\CRM\CrmSaleRequest;
 use App\Services\CRM\CrmSaleService;
+use App\Services\CRM\CrmTeamMembersService;
 use App\Services\CRM\CrmUsersService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CrmSalesController extends Controller
 {
-    public function index(Request $request, CrmSaleService $service, CrmUsersService $usersService): View|JsonResponse
+    public function index(CrmSaleIndexRequest $request, CrmSaleService $service, CrmUsersService $usersService): View|JsonResponse
     {
         if ($request->ajax() || $request->wantsJson()) {
-            $filters = $request->validate([
-                'crm_user_id' => ['nullable', 'integer'],
-                'date_from' => ['nullable', 'date_format:Y-m-d'],
-                'date_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_from'],
-            ]);
+            $filters = $request->validated();
 
             return jsonSuccess([
                 'items' => $service->listSales(
@@ -38,10 +36,16 @@ class CrmSalesController extends Controller
         ]);
     }
 
-    public function create(): View
+    public function export(CrmSaleIndexRequest $request, CrmSaleService $service): StreamedResponse
+    {
+        return $service->exportForUser(Auth::guard('crm')->user(), $request->validated());
+    }
+
+    public function create(CrmTeamMembersService $team): View
     {
         return view('crm.sales.create', [
             'pageTitle' => __('crm_sales'),
+            'teamMembers' => $team->listForUser(Auth::guard('crm')->user()->tenantId()),
         ]);
     }
 
@@ -55,11 +59,12 @@ class CrmSalesController extends Controller
         ], null, 201);
     }
 
-    public function edit(int $id, CrmSaleService $service): View
+    public function edit(int $id, CrmSaleService $service, CrmTeamMembersService $team): View
     {
         return view('crm.sales.edit', [
             'pageTitle' => __('crm_sales'),
             'sale' => $service->findForTenant(Auth::guard('crm')->user()->tenantId(), $id),
+            'teamMembers' => $team->listForUser(Auth::guard('crm')->user()->tenantId()),
         ]);
     }
 

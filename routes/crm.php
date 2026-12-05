@@ -66,6 +66,7 @@ Route::domain(config('app.crm_domain'))->name('crm.')->middleware(SetCrmLocale::
 
         Route::middleware('crmPermission:crm_sales')->group(function (): void {
             Route::get('/sales', [CrmSalesController::class, 'index'])->name('crm_sales.index');
+            Route::get('/sales/export', [CrmSalesController::class, 'export'])->name('crm_sales.export');
             Route::get('/sales/create', [CrmSalesController::class, 'create'])->name('crm_sales.create');
             Route::post('/sales', [CrmSalesController::class, 'store'])->name('crm_sales.store');
             Route::get('/sales/{id}/edit', [CrmSalesController::class, 'edit'])->name('crm_sales.edit');

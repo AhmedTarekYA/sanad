@@ -9,6 +9,8 @@ use Illuminate\Support\Carbon;
 /**
  * @property int $id
  * @property int $crm_user_id
+ * @property int|null $team_member_id
+ * @property Carbon|null $appointment_at
  * @property string|null $customer_name
  * @property string|null $phone
  * @property string|null $request_text
@@ -22,6 +24,8 @@ class CrmSale extends Model
 
     protected $fillable = [
         'crm_user_id',
+        'team_member_id',
+        'appointment_at',
         'customer_name',
         'phone',
         'request_text',
@@ -30,7 +34,14 @@ class CrmSale extends Model
 
     protected $casts = [
         'price' => 'decimal:2',
+        'team_member_id' => 'integer',
+        'appointment_at' => 'datetime',
     ];
+
+    public function teamMember(): BelongsTo
+    {
+        return $this->belongsTo(CrmTeamMember::class, 'team_member_id');
+    }
 
     public function crmUser(): BelongsTo
     {

@@ -18,6 +18,19 @@
         {!! addButton(route('crm-users.create'), __('auth.crm_user')) !!}
     @endif
 
+    <div class="card mb-3" id="crm-login-link-panel" data-copied="{{ __('copied') }}" data-copy-failed="{{ __('crm_user_profile.copy_failed') }}">
+        <div class="card-body">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <button type="button" id="copy-crm-login-link" class="btn btn-outline-primary" aria-label="{{ __('crm_user_profile.copy_crm_link') }}">
+                    <i class="ti ti-copy me-1" aria-hidden="true"></i>{{ __('crm_user_profile.crm_link') }}
+                </button>
+                <label for="crm-login-link" class="visually-hidden">{{ __('crm_user_profile.crm_link') }}</label>
+                <input type="url" id="crm-login-link" class="form-control" style="max-width:420px;" dir="ltr" readonly value="https://crm.sanadcx.com/login">
+            </div>
+            <p id="crm-login-copy-status" class="small mt-2 mb-0" role="status" aria-live="polite"></p>
+        </div>
+    </div>
+
     {{-- Filter Bar --}}
     <div class="card mb-3">
         <div class="card-body py-2">
@@ -68,6 +81,42 @@
 @section('js')
     <script src="{{ asset('admin') }}/assets/js/bundle/dataTables.bundle.js"></script>
     @include('sanad.components.date-range-picker-script')
+    <script>
+        (function () {
+            const panel = document.getElementById('crm-login-link-panel');
+            const button = document.getElementById('copy-crm-login-link');
+            const input = document.getElementById('crm-login-link');
+            const status = document.getElementById('crm-login-copy-status');
+            if (!panel || !button || !input || !status) return;
+
+            button.addEventListener('click', async function () {
+                status.textContent = '';
+                let copied = false;
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    try {
+                        await navigator.clipboard.writeText(input.value);
+                        copied = true;
+                    } catch (error) {
+                        copied = false;
+                    }
+                }
+                if (!copied) {
+                    input.focus();
+                    input.select();
+                    input.setSelectionRange(0, input.value.length);
+                    try {
+                        copied = document.execCommand('copy');
+                    } catch (error) {
+                        copied = false;
+                    }
+                }
+                status.textContent = copied ? panel.dataset.copied : panel.dataset.copyFailed;
+                status.classList.toggle('text-success', copied);
+                status.classList.toggle('text-danger', !copied);
+                if (copied) button.focus();
+            });
+        })();
+    </script>
     <script>
         $(document).ready(function () {
             window.initSanadDateRangePicker('#filter-date-range');

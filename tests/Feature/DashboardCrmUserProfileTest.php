@@ -39,6 +39,16 @@ class DashboardCrmUserProfileTest extends TestCase
         Http::preventStrayRequests();
     }
 
+    public function test_the_dashboard_displays_the_fixed_crm_login_link_with_a_copy_button(): void
+    {
+        $this->actingAs($this->admin(), 'admin')->get(route('crm-users.index'))
+            ->assertOk()
+            ->assertSee('id="copy-crm-login-link"', false)
+            ->assertSee(__('crm_user_profile.crm_link'))
+            ->assertSee('readonly value="https://crm.sanadcx.com/login"', false)
+            ->assertSee('id="crm-login-copy-status"', false);
+    }
+
     public function test_the_dashboard_list_only_contains_primary_accounts_and_profile_links(): void
     {
         $owner = CrmUser::factory()->create(['role' => 'agent']);

@@ -21,11 +21,16 @@
         <div class="row g-3">
             <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <h5 class="mb-0">{{ __('crm_sales') }}</h5>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{{ route('crm.crm_sales.export') }}" id="crm-sales-export" data-export-url="{{ route('crm.crm_sales.export') }}" class="btn btn-outline-primary">
+                        <i class="fa fa-download" aria-hidden="true"></i> {{ __('crm_sales_fields.export') }}
+                    </a>
                 @if($canEditSales)
                 <a href="{{ route('crm.crm_sales.create') }}" class="btn btn-primary">
                     <i class="fa fa-plus"></i> {{ __('create') }}
                 </a>
                 @endif
+                </div>
             </div>
 
             <div class="col-12">
@@ -68,6 +73,8 @@
                                     <th>{{ __('phone') }}</th>
                                     <th>{{ __('price') }}</th>
                                     <th>{{ __('request_text') }}</th>
+                                    <th>{{ __('crm_sales_fields.assignee') }}</th>
+                                    <th>{{ __('crm_sales_fields.appointment_at') }}</th>
                                     <th>{{ __('added_by') }}</th>
                                     <th>{{ __('created_at') }}</th>
                                     @if($canEditSales || $canDeleteSales)
@@ -76,7 +83,7 @@
                                 </tr>
                             </thead>
                             <tbody id="crm-sales-body">
-                                <tr><td colspan="{{ ($canEditSales || $canDeleteSales) ? 8 : 7 }}" class="text-center text-muted">{{ __('whatsapp_loading') }}</td></tr>
+                                <tr><td colspan="{{ ($canEditSales || $canDeleteSales) ? 10 : 9 }}" class="text-center text-muted">{{ __('whatsapp_loading') }}</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -115,7 +122,7 @@
             }
 
             const hasActions = canEdit || canDelete;
-            const colSpan = hasActions ? 8 : 7;
+            const colSpan = hasActions ? 10 : 9;
 
             function render(items) {
                 if (!items.length) {
@@ -127,6 +134,8 @@
                     const requestText = sale.request_text || '';
                     const shortText = requestText.length > 80 ? requestText.slice(0, 80) + '…' : requestText;
                     const addedBy = sale.crm_user ? sale.crm_user.name : '—';
+                    const assignee = sale.team_member ? sale.team_member.name : '—';
+                    const appointmentAt = sale.appointment_at ? new Date(sale.appointment_at).toLocaleString() : '—';
                     const createdAt = sale.created_at ? new Date(sale.created_at).toLocaleString() : '—';
 
                     return `
@@ -136,6 +145,8 @@
                             <td dir="ltr">${escapeHtml(sale.phone || '')}</td>
                             <td>${escapeHtml(sale.price || '')}</td>
                             <td title="${escapeHtml(requestText)}">${escapeHtml(shortText)}</td>
+                            <td>${escapeHtml(assignee)}</td>
+                            <td><small class="text-muted">${escapeHtml(appointmentAt)}</small></td>
                             <td>${escapeHtml(addedBy)}</td>
                             <td><small class="text-muted">${escapeHtml(createdAt)}</small></td>
                             ${hasActions ? `<td><div class="d-flex gap-1">
@@ -161,10 +172,24 @@
                         render((response.data || {}).items || []);
                     },
                     error: function () {
-                        body.innerHTML = `<tr><td colspan="8" class="text-center text-danger">${escapeHtml(labels.failed)}</td></tr>`;
+                        body.innerHTML = `<tr><td colspan="${colSpan}" class="text-center text-danger">${escapeHtml(labels.failed)}</td></tr>`;
                     }
                 });
             }
+
+            document.getElementById('crm-sales-export').addEventListener('click', function () {
+                const url = new URL(this.dataset.exportUrl);
+                const filters = {
+                    crm_user_id: filterUser.value,
+                    date_from: document.getElementById('crm-sales-date-from').value,
+                    date_to: document.getElementById('crm-sales-date-to').value,
+                    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                };
+                Object.entries(filters).forEach(function ([key, value]) {
+                    if (value) url.searchParams.set(key, value);
+                });
+                this.href = url.toString();
+            });
 
             document.getElementById('crm-sales-filter-apply').addEventListener('click', load);
             document.getElementById('crm-sales-filter-reset').addEventListener('click', function () {

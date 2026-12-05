@@ -5,5 +5,5 @@ Before planning or editing, find the row whose globs match the file's path and r
 | Applies to | Rule file |
 | --- | --- |
 | app/** | .ai/rules/app.md |
-| app/Services/CRM/CrmAiAssistantService.php | .ai/rules/c-r-m.md |
+| app/Services/CRM/CrmAiAssistantService.php, app/Services/CRM/CrmSaleService.php | .ai/rules/c-r-m.md |
 | app/Http/Controllers/Sanad/CRM/** | .ai/rules/sanad-c-r-m.md |

@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'crm_link' => 'CRM link',
+    'copy_crm_link' => 'Copy CRM link',
+    'copy_failed' => 'Automatic copying failed. The link is selected so you can copy it manually.',
     'title' => 'Profile',
     'back' => 'Back to CRM accounts',
     'account_details' => 'Primary account details',

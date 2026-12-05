@@ -1,6 +1,7 @@
 ---
 paths:
   - app/Services/CRM/CrmAiAssistantService.php
+  - app/Services/CRM/CrmSaleService.php
 ---
 
 # C R M
@@ -10,3 +11,9 @@ Scope assistant descriptions and document operations to the authenticated CRM us
 
 ## Assistant privacy is scoped to the tenant, not an individual login
 Clarification superseding the per-login interpretation above: authorized members share the tenant owner assistant and private documents using CrmUser::tenantId(). Keep the real member identity and permissions, and reject access from every other tenant, including admins. Existing document paths remain valid; newly uploaded documents use the tenant owner directory.
+
+## Sales execution assignment and appointment are independently optional
+crm_sales.crm_user_id remains the author; team_member_id refers to a CrmTeamMember in the same tenant, not a CRM login. Both team_member_id and appointment_at are nullable and independent. Preserve omitted assignment fields on edits and clear explicitly empty ones. Store appointments in UTC; the datetime-local form converts between browser local time and UTC so reopening a sale does not shift its chosen time.
+
+## Sales XLSX exports share list filters and preserve literal text
+Use the same tenant-scoped filtered query for sales lists and XLSX exports, including member-authored sales. Export phones and all user-controlled text with explicit spreadsheet string types to preserve leading zeros and prevent formulas. Appointment and creation timestamps are stored in UTC and exported in the validated browser timezone, named in column headers. Export permissions follow sales read access.

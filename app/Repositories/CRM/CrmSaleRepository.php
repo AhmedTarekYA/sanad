@@ -5,6 +5,7 @@ namespace App\Repositories\CRM;
 use App\Models\CRM\CrmSale;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\LazyCollection;
 
 class CrmSaleRepository
 {
@@ -20,15 +21,27 @@ class CrmSaleRepository
         });
     }
 
+    /** @return Builder<CrmSale> */
+    private function filteredForTenant(int $tenantId, ?int $userId, ?string $dateFrom, ?string $dateTo): Builder
+    {
+        return $this->forTenant($tenantId)
+            ->with(['crmUser:id,name', 'teamMember:id,name'])
+            ->when($userId !== null, fn (Builder $query) => $query->where('crm_user_id', $userId))
+            ->when($dateFrom, fn (Builder $query) => $query->whereDate('created_at', '>=', $dateFrom))
+            ->when($dateTo, fn (Builder $query) => $query->whereDate('created_at', '<=', $dateTo))
+            ->latest()->orderByDesc('id');
+    }
+
     /** @return Collection<int, CrmSale> */
     public function allForTenant(int $tenantId, ?int $userId, ?string $dateFrom, ?string $dateTo): Collection
     {
-        return $this->forTenant($tenantId)
-            ->with('crmUser:id,name')
-            ->when($userId !== null, fn ($query) => $query->where('crm_user_id', $userId))
-            ->when($dateFrom, fn ($query) => $query->whereDate('created_at', '>=', $dateFrom))
-            ->when($dateTo, fn ($query) => $query->whereDate('created_at', '<=', $dateTo))
-            ->latest()->get();
+        return $this->filteredForTenant($tenantId, $userId, $dateFrom, $dateTo)->get();
+    }
+
+    /** @return LazyCollection<int, CrmSale> */
+    public function exportForTenant(int $tenantId, ?int $userId, ?string $dateFrom, ?string $dateTo): LazyCollection
+    {
+        return $this->filteredForTenant($tenantId, $userId, $dateFrom, $dateTo)->lazy(500);
     }
 
     /** @return array{count: int, total: string} */
@@ -47,7 +60,7 @@ class CrmSaleRepository
     /** @param array<string, mixed> $data */
     public function create(array $data): CrmSale
     {
-        return $this->model->newQuery()->create($data);
+        return $this->model->newQuery()->create($data)->load(['crmUser:id,name', 'teamMember:id,name']);
     }
 
     /** @param array<string, mixed> $data */
@@ -55,7 +68,7 @@ class CrmSaleRepository
     {
         $sale->update($data);
 
-        return $sale->refresh()->load('crmUser:id,name');
+        return $sale->refresh()->load(['crmUser:id,name', 'teamMember:id,name']);
     }
 
     public function delete(CrmSale $sale): void

@@ -5,7 +5,7 @@
         @method($method)
     @endif
 
-    <div id="crm-sale-error" class="alert alert-danger d-none"></div>
+    <div id="crm-sale-error" class="alert alert-danger d-none" role="alert"></div>
 
     <div class="row g-3">
         <div class="col-md-6">
@@ -19,6 +19,26 @@
         <div class="col-md-6">
             <label class="form-label fw-semibold">{{ __('price') }}</label>
             <input type="number" step="0.01" min="0" name="price" class="form-control" dir="ltr" value="{{ old('price', $sale->price ?? '') }}">
+        </div>
+        <div class="col-md-6">
+            <label for="crm-sale-team-member" class="form-label fw-semibold">{{ __('crm_sales_fields.assignee') }} <span class="text-muted small">({{ __('crm_sales_fields.optional') }})</span></label>
+            <select id="crm-sale-team-member" name="team_member_id" class="form-select" aria-describedby="crm-sale-team-member-hint crm-sale-team-member-id-error">
+                <option value="">{{ __('crm_sales_fields.unassigned') }}</option>
+                @foreach($teamMembers as $member)
+                    <option value="{{ $member->id }}" @selected((string) old('team_member_id', $sale?->team_member_id) === (string) $member->id)>{{ $member->name }}{{ $member->is_active ? '' : ' ('.__('inactive').')' }}</option>
+                @endforeach
+            </select>
+            <div class="form-text" id="crm-sale-team-member-hint">{{ __('crm_sales_fields.assignee_hint') }}</div>
+            <div class="invalid-feedback" id="crm-sale-team-member-id-error"></div>
+        </div>
+        <div class="col-md-6">
+            <label for="crm-sale-appointment" class="form-label fw-semibold">{{ __('crm_sales_fields.appointment_at') }} <span class="text-muted small">({{ __('crm_sales_fields.optional') }})</span></label>
+            <input type="datetime-local" id="crm-sale-appointment" name="appointment_at" class="form-control" dir="ltr"
+                value="{{ old('appointment_at', $sale?->appointment_at?->format('Y-m-d\TH:i')) }}"
+                data-initial-appointment="{{ session()->hasOldInput('appointment_at') ? '' : $sale?->appointment_at?->toIso8601String() }}"
+                aria-describedby="crm-sale-appointment-hint crm-sale-appointment-at-error">
+            <div class="form-text" id="crm-sale-appointment-hint">{{ __('crm_sales_fields.appointment_hint') }}</div>
+            <div class="invalid-feedback" id="crm-sale-appointment-at-error"></div>
         </div>
         <div class="col-12">
             <label class="form-label fw-semibold">{{ __('request_text') }}</label>
