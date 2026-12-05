@@ -18,7 +18,15 @@
     <div id="crm-offer-error" class="alert alert-danger d-none" role="alert"></div>
     <div class="row g-4">
         <div class="col-md-6">
-            <label for="offer-name" class="form-label fw-semibold">{{ __('crm_offers.name') }} <span class="text-danger" aria-hidden="true">*</span></label>
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                <label for="offer-name" class="form-label fw-semibold mb-0">{{ __('crm_offers.name') }} <span class="text-danger" aria-hidden="true">*</span></label>
+                <div class="form-check mb-0">
+                    <input class="form-check-input" type="checkbox" id="offer-is-offer" name="is_offer" value="1"
+                        @checked($isOffer) aria-controls="offer-ends-at-field" aria-describedby="offer-is-offer-error">
+                    <label class="form-check-label" for="offer-is-offer">{{ __('crm_offers.mark_as_offer') }}</label>
+                    <div class="invalid-feedback" id="offer-is-offer-error"></div>
+                </div>
+            </div>
             <input type="text" id="offer-name" name="name" class="form-control" required maxlength="255"
                 value="{{ old('name', $offer?->name) }}" placeholder="{{ __('crm_offers.name_placeholder') }}" aria-describedby="offer-name-error">
             <div class="invalid-feedback" id="offer-name-error"></div>
@@ -30,14 +38,6 @@
                 aria-describedby="offer-ends-at-hint offer-ends-at-error">
             <div class="form-text" id="offer-ends-at-hint">{{ __('crm_offers.date_hint') }}</div>
             <div class="invalid-feedback" id="offer-ends-at-error"></div>
-        </div>
-        <div class="col-12">
-            <div class="form-check">
-                <input class="form-check-input" type="checkbox" id="offer-is-offer" name="is_offer" value="1"
-                    @checked($isOffer) aria-controls="offer-ends-at-field" aria-describedby="offer-is-offer-error">
-                <label class="form-check-label" for="offer-is-offer">{{ __('crm_offers.mark_as_offer') }}</label>
-                <div class="invalid-feedback" id="offer-is-offer-error"></div>
-            </div>
         </div>
         <div class="col-12">
             <label for="offer-description" class="form-label fw-semibold">{{ __('crm_offers.description') }} <span class="text-muted small">({{ __('crm_offers.optional') }})</span></label>
