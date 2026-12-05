@@ -14,6 +14,29 @@ class CrmOfferPricingTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_chat_catalog_excludes_expired_and_undated_offers_and_preserves_prices_and_tenant_scope(): void
+    {
+        $this->travelTo(now()->setTime(23, 59, 0));
+        $owner = CrmUser::factory()->create();
+        $member = CrmUser::factory()->inTenant($owner)->create();
+        $product = CrmOffer::factory()->for($owner, 'crmUser')->create(['price' => '150.00', 'is_offer' => false]);
+        $active = CrmOffer::factory()->for($owner, 'crmUser')->create([
+            'price' => '100', 'is_offer' => true, 'discount_type' => 'percentage',
+            'discount_value' => '20', 'ends_at' => today(),
+        ]);
+        CrmOffer::factory()->for($owner, 'crmUser')->create(['is_offer' => true, 'ends_at' => today()->subDay()]);
+        CrmOffer::factory()->for($owner, 'crmUser')->create(['is_offer' => true, 'ends_at' => null]);
+        CrmOffer::factory()->create(['is_offer' => false]);
+        $this->actingAs($member, 'crm')->getJson(route('crm.crm_offers.index', ['available_only' => 1]))
+            ->assertOk()->assertJsonCount(2, 'data.items')->assertJsonPath('data.items.0.id', $active->id)
+            ->assertJsonPath('data.items.0.final_price', '80.00')->assertJsonPath('data.items.0.has_active_discount', true)
+            ->assertJsonPath('data.items.1.id', $product->id)->assertJsonPath('data.items.1.price', '150.00');
+        $this->getJson(route('crm.crm_offers.index'))->assertOk()->assertJsonCount(4, 'data.items');
+        $this->travel(2)->minutes();
+        $this->getJson(route('crm.crm_offers.index', ['available_only' => 1]))
+            ->assertOk()->assertJsonCount(1, 'data.items')->assertJsonPath('data.items.0.id', $product->id);
+    }
+
     #[TestWith(['percentage', '12.50', '87.50'])]
     #[TestWith(['fixed', '12.51', '87.49'])]
     #[TestWith(['percentage', '100', '0.00'])]

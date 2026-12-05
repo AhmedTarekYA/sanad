@@ -16,11 +16,11 @@ class CrmOfferService
     public function __construct(private CrmOfferRepository $repository) {}
 
     /** @return LengthAwarePaginator<int, CrmOffer> */
-    public function paginateForUser(CrmUser $user, ?string $type = null): LengthAwarePaginator
+    public function paginateForUser(CrmUser $user, ?string $type = null, bool $availableOnly = false): LengthAwarePaginator
     {
         abort_unless($user->canAccess('crm_offers'), 403);
 
-        return $this->repository->paginateForUser($user->tenantId(), $type);
+        return $this->repository->paginateForUser($user->tenantId(), $type, $availableOnly);
     }
 
     public function findForUser(CrmUser $user, int $id): CrmOffer

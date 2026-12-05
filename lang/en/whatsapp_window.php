@@ -1,6 +1,15 @@
 <?php
 
 return [
+    'receipt_uploading' => 'Uploading',
+    'receipt_sending' => 'Sending',
+    'receipt_failed' => 'Failed to send',
+    'receipt_deleted' => 'Deleted',
+    'receipt_read' => 'Seen',
+    'receipt_delivered' => 'Delivered',
+    'receipt_sent' => 'Sent',
+    'receipt_unknown' => 'Message status unavailable',
+
     'broadcast_empty_title' => 'An approved WhatsApp template is required',
     'broadcast_empty_hint' => 'No templates yet. Open WhatsApp template management, create a template, and wait for Meta approval before starting a campaign.',
     'broadcast_pending' => 'Templates exist, but none are approved and supported for sending yet. Check their review status in template management.',

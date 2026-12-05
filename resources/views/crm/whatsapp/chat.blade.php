@@ -1380,17 +1380,45 @@
         }
 
         .wb-status {
-            font-size: 12px;
-            letter-spacing: -0.5px;
-            color: rgba(0, 0, 0, 0.5);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 16px;
+            height: 16px;
+            flex: 0 0 16px;
+            color: inherit;
+            vertical-align: middle;
         }
 
-        .wb-status.is-pending {
-            color: #b26a00;
+        .wb-status svg {
+            display: block;
+            width: 16px;
+            height: 16px;
+        }
+
+        .wb-status.is-delivered circle {
+            fill: currentColor;
+        }
+
+        .wb-status.is-delivered path {
+            stroke: var(--wb-green);
         }
 
         .wb-status.is-read {
-            color: #53bdeb;
+            overflow: hidden;
+            border-radius: 50%;
+            background: var(--wb-panel);
+            color: var(--wb-text);
+            font-size: 9px;
+            font-weight: 600;
+            line-height: 1;
+        }
+
+        .wb-status.is-read img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
         }
 
         .wb-status.is-error {
@@ -1747,6 +1775,12 @@
         }
 
         .wb-offer-item {
+            width: 100%;
+            border: 0;
+            background: transparent;
+            text-align: start;
+            font: inherit;
+            color: var(--wb-text);
             display: flex;
             align-items: center;
             gap: 10px;
@@ -1765,6 +1799,26 @@
             border-radius: 8px;
             object-fit: cover;
             flex-shrink: 0;
+        }
+
+        .wb-offer-item-price {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 6px;
+            margin-top: 4px;
+            color: var(--wb-text);
+            font-size: 12px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .wb-offer-item-price del {
+            color: var(--wb-muted);
+        }
+
+        .wb-offer-item:focus-visible {
+            outline: 2px solid var(--wb-green);
+            outline-offset: -2px;
         }
 
         .wb-offer-item-info {
@@ -1842,6 +1896,20 @@
 
         [data-pc-theme="dark"] .wb-offer-item:hover {
             background: rgba(16,185,129,0.1);
+        }
+
+        [data-pc-theme="dark"] .wb-offer-item {
+            border-bottom-color: var(--wb-border);
+        }
+
+        [data-pc-theme="dark"] .wb-offer-item-date,
+        [data-pc-theme="dark"] .wb-offer-item-desc,
+        [data-pc-theme="dark"] .wb-offer-bar-date {
+            color: #aeb8c9;
+        }
+
+        [data-pc-theme="dark"] .wb-offer-bar-name {
+            color: var(--wb-text);
         }
 
         [data-pc-theme="dark"] .wb-offer-item-name {
@@ -3757,9 +3825,6 @@
             display: none;
         }
 
-        #whats-chat-root .wb-msg--out .wb-status.is-read {
-            color: #cfe0ff;
-        }
 
         #whats-chat-root .wb-msg .wb-bubble:has(.wb-audio-row) {
             background: #fff;
@@ -4648,12 +4713,11 @@
                                         <div class="wb-meta">
                                             <span>{{ $time }}</span>
                                             @if($isOut)
-                                                @php
-                                                    $statusValue = strtolower(trim((string) ($msg->message_status ?? '')));
-                                                    $statusIcon = $statusValue === 'read' || $statusValue === 'delivered' ? '✓✓' : '✓';
-                                                    $statusClass = $statusValue === 'read' ? 'wb-status is-read' : 'wb-status';
-                                                @endphp
-                                                <span class="{{ $statusClass }}">{{ $statusIcon }}</span>
+                                                @include('crm.whatsapp._message-status', [
+                                                    'status' => $msg->message_status,
+                                                    'contactAvatar' => $activeContact?->profile_pic,
+                                                    'contactInitial' => $activeInitial,
+                                                ])
                                             @endif
                                         </div>
                                     </div>
@@ -4789,7 +4853,7 @@
                         </button>
                         <button class="wb-composer-tool" type="button" id="wb-offers-btn" {{ isset($activeConversation) && $activeConversation ? '' : 'disabled' }}>
                             <span class="wb-composer-tool-icon is-offer"><i class="fal fa-gift"></i></span>
-                            <span>{{ app()->getLocale() === 'ar' ? 'العروض' : 'Offers' }}</span>
+                            <span>{{ app()->getLocale() === 'ar' ? 'المنتجات والعروض' : 'Products and offers' }}</span>
                         </button>
                     </div>
                     <div class="wb-emoji-picker" id="wb-emoji-picker" aria-hidden="true">
@@ -4812,7 +4876,7 @@
                     <div class="wb-offers-panel" id="wb-offers-panel" style="display:none;">
                         <div class="wb-qr-head">
                             <input type="text" class="wb-qr-search" id="wb-offers-search"
-                                placeholder="{{ app()->getLocale() === 'ar' ? 'ابحث في العروض...' : 'Search offers...' }}">
+                                placeholder="{{ app()->getLocale() === 'ar' ? 'ابحث في المنتجات والعروض...' : 'Search products and offers...' }}">
                             <button class="wb-icon-btn" type="button" id="wb-offers-close" title="{{ __('close') }}">
                                 <i class="fal fa-times"></i>
                             </button>
@@ -5559,27 +5623,28 @@
                 }
             }
 
-            function getOutgoingStatusMeta(status) {
+            function outgoingStatusHtml(status) {
                 const value = status ? String(status).trim().toLowerCase() : '';
-                if (value === 'uploading') {
-                    return { text: currentLocale.indexOf('ar') === 0 ? 'جاري الرفع...' : 'Uploading...', className: 'wb-status is-pending' };
+                const state = ['uploading', 'sending', 'failed', 'deleted', 'read', 'delivered', 'sent'].includes(value) ? value : 'unknown';
+                const label = windowText['receipt_' + state];
+                const className = 'wb-status is-' + state;
+                let icon = '';
+                if (state === 'read') {
+                    const avatar = document.querySelector('.wb-chat-head-left .wb-avatar img');
+                    const name = document.querySelector('.wb-chat-head-left .wb-contact-name');
+                    icon = avatar
+                        ? '<img src="' + escapeHtml(avatar.getAttribute('src')) + '" alt="">'
+                        : escapeHtml(initials(name ? name.textContent.trim() : ''));
+                } else if (state === 'failed') {
+                    icon = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="currentColor"/><path d="M8 4.5v4M8 11h.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+                } else {
+                    icon = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="currentColor"/>';
+                    if (state === 'sent' || state === 'delivered') {
+                        icon += '<path d="m4.5 8 2.2 2.2 4.8-4.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>';
+                    }
+                    icon += '</svg>';
                 }
-                if (value === 'sending') {
-                    return { text: currentLocale.indexOf('ar') === 0 ? 'جاري الإرسال...' : 'Sending...', className: 'wb-status is-pending' };
-                }
-                if (value === 'failed') {
-                    return { text: currentLocale.indexOf('ar') === 0 ? 'فشل الإرسال' : 'Failed', className: 'wb-status is-error' };
-                }
-                if (value === 'deleted') {
-                    return { text: currentLocale.indexOf('ar') === 0 ? 'تم الحذف' : 'Deleted', className: 'wb-status' };
-                }
-                if (value === 'read') {
-                    return { text: '✓✓', className: 'wb-status is-read' };
-                }
-                if (value === 'delivered') {
-                    return { text: '✓✓', className: 'wb-status' };
-                }
-                return { text: '✓', className: 'wb-status' };
+                return '<span class="' + className + '" role="img" aria-label="' + escapeHtml(label) + '" title="' + escapeHtml(label) + '">' + icon + '</span>';
             }
 
             function mediaPreviewLabel(type) {
@@ -5850,8 +5915,7 @@
                         html += '<div class="wb-meta">';
                         html += '<span>' + escapeHtml(time) + '</span>';
                         if (isOut) {
-                            const statusMeta = getOutgoingStatusMeta(msg && msg.message_status ? msg.message_status : '');
-                            html += '<span class="' + statusMeta.className + '">' + statusMeta.text + '</span>';
+                            html += outgoingStatusHtml(msg && msg.message_status ? msg.message_status : '');
                         }
                         html += '</div>';
                         html += '</div>';
@@ -6258,7 +6322,7 @@
                 const search = document.getElementById('wb-offers-search');
                 if (search) { search.value = ''; search.focus(); }
                 renderOffersList(offersCache, '');
-                loadOffers(false);
+                loadOffers(true);
             }
 
             function closeOffersPanel() {
@@ -6274,37 +6338,64 @@
                     if (!q) return true;
                     const s = (it.name || '') + ' ' + (it.description || '');
                     return s.toLowerCase().indexOf(q) !== -1;
-                }).slice(0, 30);
+                });
                 if (!filtered.length) {
-                    list.innerHTML = '<div class="wb-empty">' + (currentLocale.indexOf('ar') === 0 ? 'لا توجد عروض' : 'No offers') + '</div>';
+                    list.innerHTML = '<div class="wb-empty">' + (currentLocale.indexOf('ar') === 0 ? 'لا توجد منتجات أو عروض متاحة' : 'No available products or offers') + '</div>';
                     return;
                 }
                 list.innerHTML = filtered.map(function (offer) {
                     const desc = offer.description ? (offer.description.length > 60 ? offer.description.slice(0, 60) + '…' : offer.description) : '';
-                    return '<div class="wb-offer-item" data-offer-id="' + Number(offer.id) + '">' +
+                    return '<button type="button" class="wb-offer-item" data-offer-id="' + Number(offer.id) + '">' +
                         '<img class="wb-offer-item-img" src="' + escapeHtml(offer.image_url || '') + '" alt="' + escapeHtml(offer.name || '') + '" loading="lazy">' +
                         '<div class="wb-offer-item-info">' +
                         '<div class="wb-offer-item-name">' + escapeHtml(offer.name || '') + '</div>' +
+                        '<div class="wb-offer-item-price">' + offerPriceHtml(offer) + '</div>' +
                         (offer.ends_at ? '<div class="wb-offer-item-date">' + escapeHtml(offer.ends_at) + '</div>' : '') +
                         (desc ? '<div class="wb-offer-item-desc">' + escapeHtml(desc) + '</div>' : '') +
-                        '</div></div>';
+                        '</div></button>';
                 }).join('');
             }
 
+            function offerPriceText(offer) {
+                const label = currentLocale.indexOf('ar') === 0 ? 'السعر: ' : 'Price: ';
+                if (offer.price === null || offer.price === undefined) return currentLocale.indexOf('ar') === 0 ? 'السعر غير محدد' : 'Price unavailable';
+                const price = offer.has_active_discount ? offer.final_price : offer.price;
+                return label + Number(price).toLocaleString(currentLocale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+
+            function offerPriceHtml(offer) {
+                const original = offer.has_active_discount
+                    ? '<del>' + escapeHtml(Number(offer.price).toLocaleString(currentLocale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })) + '</del> ' : '';
+                return original + '<span>' + escapeHtml(offerPriceText(offer)) + '</span>';
+            }
+
+            let offersLoading = false;
             function loadOffers(force) {
-                if (!offersUrl) return;
-                if (offersLoaded && !force) return;
-                $.get(offersUrl, {}, null, 'json')
-                    .done(function (res) {
-                        offersCache = res && res.data && res.data.items ? res.data.items : [];
-                        offersLoaded = true;
-                        const search = document.getElementById('wb-offers-search');
-                        renderOffersList(offersCache, search ? search.value : '');
-                    })
-                    .fail(function () {
-                        const list = document.getElementById('wb-offers-list');
-                        if (list) list.innerHTML = '<div class="wb-empty">' + (currentLocale.indexOf('ar') === 0 ? 'فشل تحميل العروض' : 'Failed to load offers') + '</div>';
-                    });
+                if (!offersUrl || offersLoading || (offersLoaded && !force)) return;
+                offersLoading = true;
+                offersCache = [];
+                function loadPage(page) {
+                    $.get(offersUrl, { available_only: 1, page: page }, null, 'json')
+                        .done(function (res) {
+                            const data = res && res.data ? res.data : {};
+                            offersCache = offersCache.concat(data.items || []);
+                            if (data.pagination && page < data.pagination.last_page) {
+                                loadPage(page + 1);
+                                return;
+                            }
+                            offersLoaded = true;
+                            offersLoading = false;
+                            const search = document.getElementById('wb-offers-search');
+                            renderOffersList(offersCache, search ? search.value : '');
+                        })
+                        .fail(function () {
+                            offersLoading = false;
+                            offersLoaded = false;
+                            const list = document.getElementById('wb-offers-list');
+                            if (list) list.innerHTML = '<div class="wb-empty" role="alert">' + (currentLocale.indexOf('ar') === 0 ? 'فشل تحميل المنتجات والعروض' : 'Failed to load products and offers') + '</div>';
+                        });
+                }
+                loadPage(1);
             }
 
             function setPendingOffer(offer) {
@@ -6316,7 +6407,7 @@
                 if (!bar) return;
                 if (img) { img.src = offer.image_url || ''; img.alt = offer.name || ''; }
                 if (name) name.textContent = offer.name || '';
-                if (date) date.textContent = offer.ends_at || '';
+                if (date) date.textContent = [offerPriceText(offer), offer.is_offer ? offer.ends_at : ''].filter(Boolean).join(' · ');
                 bar.style.display = '';
             }
 
@@ -7577,7 +7668,7 @@
                     if (pendingOffer && !composerSending) {
                         composerSending = true;
                         const offer = pendingOffer;
-                        const caption = [offer.name, offer.ends_at, offer.description].filter(Boolean).join('\n');
+                        const caption = [offer.name, offerPriceText(offer), offer.is_offer ? offer.ends_at : '', offer.description].filter(Boolean).join('\n');
                         fetch(offer.image_url)
                             .then(function (r) { return r.blob(); })
                             .then(function (blob) {

@@ -19,7 +19,7 @@ class CrmOffersController extends Controller
     public function index(CrmOfferIndexRequest $request): View|JsonResponse
     {
         $type = $request->validated('type');
-        $offers = $this->service->paginateForUser(Auth::guard('crm')->user(), $type);
+        $offers = $this->service->paginateForUser(Auth::guard('crm')->user(), $type, $request->boolean('available_only'));
 
         if ($request->expectsJson()) {
             return jsonSuccess([

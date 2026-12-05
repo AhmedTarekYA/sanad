@@ -15,7 +15,7 @@ class CrmOfferIndexRequest extends FormRequest
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
-        return ['type' => ['nullable', Rule::in(['product', 'offer'])]];
+        return ['type' => ['nullable', Rule::in(['product', 'offer'])], 'available_only' => ['sometimes', 'boolean']];
     }
 
     /** @return array<string, string> */
