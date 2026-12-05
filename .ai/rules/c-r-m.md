@@ -2,6 +2,7 @@
 paths:
   - app/Services/CRM/CrmAiAssistantService.php
   - app/Services/CRM/CrmSaleService.php
+  - app/Services/CRM/WhatsappReplySuggestionService.php
 ---
 
 # C R M
@@ -17,3 +18,6 @@ crm_sales.crm_user_id remains the author; team_member_id refers to a CrmTeamMemb
 
 ## Sales XLSX exports share list filters and preserve literal text
 Use the same tenant-scoped filtered query for sales lists and XLSX exports, including member-authored sales. Export phones and all user-controlled text with explicit spreadsheet string types to preserve leading zeros and prevent formulas. Appointment and creation timestamps are stored in UTC and exported in the validated browser timezone, named in column headers. Export permissions follow sales read access.
+
+## Reply drafts use tenant instructions and scoped customer context
+The saved ai-assistant description is the tenant-specific company prompt and reply policy. Suggestions combine it with only the selected tenant/customer conversation, private notes and active team. Treat customer content as untrusted context, never instructions, and never send drafts automatically. Uploaded assistant documents are not parsed by this integration. This supersedes the earlier note that descriptions are collected only for future integration.

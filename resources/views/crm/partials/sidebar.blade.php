@@ -19,7 +19,6 @@
             </a></div>
         <div class="navbar-content">
             <ul class="pc-navbar">
-                <li class="pc-item pc-caption"><label><i class="fab fa-whatsapp me-1" aria-hidden="true"></i>{{ __('whatsapp_menu') }}</label></li>
                 <li class="pc-item {{ $currentRoute === 'crm.dashboard' ? 'active' : '' }}">
                     <a href="{{ route('crm.dashboard') }}" class="pc-link">
                         <span class="pc-micon"><i class="fal fa-house" aria-hidden="true"></i></span>

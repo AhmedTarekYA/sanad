@@ -826,6 +826,16 @@
             color: #8a5900;
         }
 
+        .wb-quick-actions > #wb-contact-meta-btn {
+            background: rgba(217, 155, 0, 0.1);
+            color: #a66d00;
+        }
+
+        .wb-quick-actions > #wb-contact-meta-btn:hover:not(:disabled) {
+            background: rgba(217, 155, 0, 0.18);
+            color: #8a5900;
+        }
+
         .wb-note-count {
             min-width: 18px;
             height: 18px;
@@ -4522,10 +4532,6 @@
                             <i class="fal fa-expand"></i>
                             <i class="fal fa-compress"></i>
                         </button>
-                        <button class="btn btn-warning btn-sm text-white d-flex align-items-center gap-1" type="button" id="wb-contact-meta-btn" {{ isset($activeConversation) && $activeConversation ? '' : 'disabled' }} style="font-size:13px;padding:4px 10px;">
-                            <i class="fal fa-info-circle"></i>
-                            <span>{{ app()->getLocale() === 'ar' ? 'ملاحظات' : 'Notes' }}</span>
-                        </button>
                     </div>
                 </div>
 
@@ -4536,6 +4542,12 @@
                         <span class="wb-note-count" id="wb-note-count" style="display:none;">0</span></button>
                     <button class="wb-qa-btn" type="button" id="wb-resolve-btn"><i class="fal fa-check-circle"></i>
                         {{ __('whatsapp_resolve') }}</button>
+                    <button class="wb-qa-btn" type="button" id="wb-contact-meta-btn"
+                        aria-label="{{ app()->getLocale() === 'ar' ? 'ملاحظات' : 'Notes' }}"
+                        {{ isset($activeConversation) && $activeConversation ? '' : 'disabled' }}>
+                        <i class="fal fa-info-circle" aria-hidden="true"></i>
+                        <span>{{ app()->getLocale() === 'ar' ? 'ملاحظات' : 'Notes' }}</span>
+                    </button>
                     @if($snoozeUiEnabled)
                         <button class="wb-qa-btn" type="button" disabled><i class="fal fa-clock"></i>
                             {{ __('whatsapp_snooze') }}</button>
@@ -6878,7 +6890,9 @@
                         return;
                     }
 
-                    const url = String(suggestReplyUrlTemplate).replace('__ID__', String(activeConversationId));
+                    const requestedConversationId = activeConversationId;
+                    const originalDraft = input.value;
+                    const url = String(suggestReplyUrlTemplate).replace('__ID__', String(requestedConversationId));
                     const icon = btn.querySelector('.wb-ai-icon');
                     btn.classList.add('is-loading');
                     btn.setAttribute('disabled', 'disabled');
@@ -6886,6 +6900,7 @@
 
                     $.ajax({ url: url, type: 'POST' })
                         .done(function (res) {
+                            if (activeConversationId !== requestedConversationId || input.value !== originalDraft) return;
                             const suggestion = res && res.data && res.data.reply
                                 ? String(res.data.reply).trim()
                                 : '';

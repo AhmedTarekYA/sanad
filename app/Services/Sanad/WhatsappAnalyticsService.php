@@ -28,7 +28,7 @@ class WhatsappAnalyticsService extends MainService
     {
         $userId = $user->tenantId();
         $to = now();
-        $from = now()->subDays($days)->startOfDay();
+        $from = now()->startOfDay()->subDays($days - 1);
 
         $messagesQuery = fn () => $this->message->query()
             ->where('crm_user_id', $userId)
@@ -50,8 +50,9 @@ class WhatsappAnalyticsService extends MainService
             ->count();
 
         [$responseRate, $avgResponseMinutes, $avgResponseHuman] = $this->responseStats($userId, $from, $to);
+        $topResponder = $this->topResponder($userId, $from, $to);
 
-        $trend = $this->monthlyTrend($userId);
+        $trend = $this->conversationTrend($userId, $from, $to, $days);
 
         $sourceCounts = $this->sourceBreakdown($userId, $from, $to);
         $sourceTotal = array_sum($sourceCounts);
@@ -74,10 +75,33 @@ class WhatsappAnalyticsService extends MainService
             'responseRate' => $responseRate,
             'avgResponseMinutes' => $avgResponseMinutes,
             'avgResponseHuman' => $avgResponseHuman,
+            'topResponder' => $topResponder,
             'trend' => $trend,
             'sources' => $sourceCounts,
             'sourcesPct' => $sourcesPct,
         ];
+    }
+
+    /** @return array{id: int, name: string, replies: int}|null */
+    private function topResponder(int $userId, Carbon $from, Carbon $to): ?array
+    {
+        $responder = $this->message->query()
+            ->join('crm_users as responders', 'whatsapp_messages.sent_by_crm_user_id', '=', 'responders.id')
+            ->where('whatsapp_messages.crm_user_id', $userId)
+            ->where('whatsapp_messages.direction', 'out')
+            ->whereBetween('whatsapp_messages.wa_timestamp', [$from, $to])
+            ->whereRaw('(responders.id = ? OR responders.tenant_owner_id = ?)', [$userId, $userId])
+            ->selectRaw('responders.id, responders.name, COUNT(whatsapp_messages.id) as replies')
+            ->groupBy('responders.id', 'responders.name')
+            ->orderByDesc('replies')
+            ->orderBy('responders.id')
+            ->first();
+
+        return $responder ? [
+            'id' => (int) $responder->id,
+            'name' => (string) $responder->name,
+            'replies' => (int) $responder->replies,
+        ] : null;
     }
 
     /**
@@ -110,7 +134,7 @@ class WhatsappAnalyticsService extends MainService
 
             if ($firstOut && $firstOut->greaterThanOrEqualTo($firstIn)) {
                 $respondedConversations++;
-                $responseMinutesSum += $firstOut->diffInMinutes($firstIn);
+                $responseMinutesSum += $firstIn->diffInMinutes($firstOut);
             }
         }
 
@@ -134,22 +158,28 @@ class WhatsappAnalyticsService extends MainService
     /**
      * @return array{labels: array<int, string>, counts: array<int, int>}
      */
-    private function monthlyTrend(int $userId): array
+    private function conversationTrend(int $userId, Carbon $from, Carbon $to, int $days): array
     {
         $labels = [];
         $counts = [];
+        $bucketDays = $days === 7 ? 1 : 7;
+        $bucketStart = $from->copy()->startOfDay();
 
-        $start = now()->startOfMonth()->subMonths(5);
+        while ($bucketStart->lte($to)) {
+            $bucketEnd = $bucketStart->copy()->addDays($bucketDays - 1)->endOfDay();
+            if ($bucketEnd->gt($to)) {
+                $bucketEnd = $to->copy();
+            }
 
-        for ($i = 0; $i < 6; $i++) {
-            $monthStart = $start->copy()->addMonths($i)->startOfMonth();
-            $monthEnd = $monthStart->copy()->endOfMonth();
-
-            $labels[] = $monthStart->locale(app()->getLocale())->isoFormat('MMM YYYY');
+            $labels[] = $days === 7
+                ? $bucketStart->copy()->locale(app()->getLocale())->isoFormat('ddd D')
+                : $bucketStart->format('d/m');
             $counts[] = $this->conversation->query()
                 ->where('crm_user_id', $userId)
-                ->whereBetween('created_at', [$monthStart, $monthEnd])
+                ->whereBetween('created_at', [$bucketStart, $bucketEnd])
                 ->count();
+
+            $bucketStart->addDays($bucketDays)->startOfDay();
         }
 
         return ['labels' => $labels, 'counts' => $counts];

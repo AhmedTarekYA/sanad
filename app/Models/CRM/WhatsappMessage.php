@@ -10,6 +10,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $conversation_id
  * @property int $crm_user_id
+ * @property int|null $sent_by_crm_user_id
  * @property int|null $whatsapp_business_setting_id
  * @property string|null $wamid
  * @property string $direction
@@ -28,6 +29,7 @@ class WhatsappMessage extends Model
     protected $fillable = [
         'conversation_id',
         'crm_user_id',
+        'sent_by_crm_user_id',
         'whatsapp_business_setting_id',
         'wamid',
         'direction',
@@ -53,5 +55,10 @@ class WhatsappMessage extends Model
     public function crmUser(): BelongsTo
     {
         return $this->belongsTo(CrmUser::class, 'crm_user_id');
+    }
+
+    public function sender(): BelongsTo
+    {
+        return $this->belongsTo(CrmUser::class, 'sent_by_crm_user_id');
     }
 }

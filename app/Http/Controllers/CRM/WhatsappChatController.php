@@ -8,6 +8,7 @@ use App\Http\Requests\Sanad\CRM\WhatsappChatSendRequest;
 use App\Http\Requests\Sanad\CRM\WhatsappChatTagRequest;
 use App\Models\CRM\WhatsappBusinessSetting;
 use App\Services\Sanad\WhatsappChatService;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -87,7 +88,8 @@ class WhatsappChatController extends Controller
                 $validated['message'],
                 isset($validated['account_id']) ? (int) $validated['account_id'] : null,
                 $replyToWamid,
-                isset($validated['quick_reply_id']) ? (int) $validated['quick_reply_id'] : null
+                isset($validated['quick_reply_id']) ? (int) $validated['quick_reply_id'] : null,
+                $user->id,
             );
         } catch (\Throwable $e) {
             return jsonValid(['message' => [$e->getMessage()]], $e->getMessage());
@@ -124,7 +126,8 @@ class WhatsappChatController extends Controller
                 $validated['caption'] ?? null,
                 $validated['force_type'] ?? null,
                 $replyToWamid,
-                isset($validated['account_id']) ? (int) $validated['account_id'] : null
+                isset($validated['account_id']) ? (int) $validated['account_id'] : null,
+                $user->id,
             );
         } catch (\Throwable $e) {
             return jsonValid(['file' => [$e->getMessage()]], $e->getMessage());
@@ -210,9 +213,13 @@ class WhatsappChatController extends Controller
     {
         $user = Auth::guard('crm')->user();
 
+        abort_unless($user->canAccess('whatsapp_chat'), 403);
+
         try {
             $reply = $service->suggestReply($user->tenantId(), $conversationId);
-        } catch (\Throwable $e) {
+        } catch (ModelNotFoundException $e) {
+            abort(404);
+        } catch (\RuntimeException $e) {
             return jsonValid(['reply' => [$e->getMessage()]], $e->getMessage());
         }
 

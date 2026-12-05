@@ -58,6 +58,7 @@ class WhatsappQuickReplyUsageTest extends TestCase
 
         $this->assertSame(2, $reply->fresh()->usage_count);
         $this->assertDatabaseCount('whatsapp_messages', 2);
+        $this->assertDatabaseHas('whatsapp_messages', ['crm_user_id' => $user->id, 'sent_by_crm_user_id' => $user->id]);
     }
 
     public function test_normal_messages_do_not_count_as_quick_reply_usage(): void

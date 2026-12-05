@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\CRM;
 
 use App\Http\Controllers\Controller;
+use App\Services\Sanad\WhatsappAnalyticsService;
 use App\Services\Sanad\WhatsappBusinessSettingService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
@@ -11,11 +13,18 @@ class CrmDashboardController extends Controller
 {
     public function __construct(private WhatsappBusinessSettingService $whatsappBusinessSettingService) {}
 
-    public function index(): View
+    public function index(Request $request, WhatsappAnalyticsService $analyticsService): View
     {
-        return view('crm.dashboard', [
+        $days = (int) $request->query('days', 30);
+        if (! in_array($days, [7, 30, 90], true)) {
+            $days = 30;
+        }
+
+        $user = Auth::guard('crm')->user();
+
+        return view('crm.dashboard', array_merge($analyticsService->summaryForUser($user, $days), [
             'pageTitle' => __('auth.dashboard'),
-        ]);
+        ]));
     }
 
     public function businessSettings(): View
