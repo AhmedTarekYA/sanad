@@ -54,7 +54,7 @@ return [
     'create_empty_statuses' => 'This account has no templates yet.',
     'title' => 'WhatsApp reply window',
     'loading' => 'Checking reply window…',
-    'open' => 'Reply until',
+    'open' => 'Reply available',
     'remaining' => 'Remaining',
     'closed' => 'Reply window closed — an approved template is required',
     'closed_error' => 'The reply window has expired or the customer has not messaged you. Use “Reach out with a template” to send an approved template.',

@@ -750,6 +750,22 @@
             min-width: 0;
         }
 
+        .wb-window-summary {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 2px;
+            font-size: 11px;
+            line-height: 1.4;
+            font-weight: 400;
+            color: var(--wb-muted);
+        }
+
+        #wb-window-timer {
+            font-variant-numeric: tabular-nums;
+        }
+
         .wb-contact-name {
             font-weight: 800;
             color: var(--wb-text);
@@ -1924,62 +1940,6 @@
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-        }
-
-        .wb-msg-actions {
-            display: none;
-            align-items: center;
-            gap: 6px;
-            margin-inline-start: 10px;
-            padding: 4px 10px;
-            border-radius: 999px;
-            background: #f8f9fa;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-            flex: 0 0 auto;
-            opacity: 0;
-            transition: opacity 0.15s ease;
-            pointer-events: none;
-        }
-
-        .wb-msg-actions.is-visible {
-            display: inline-flex;
-            opacity: 1;
-            pointer-events: auto;
-        }
-
-        .wb-msg-action {
-            border: 0;
-            background: transparent;
-            color: #6b7084;
-            width: 22px;
-            height: 22px;
-            padding: 0;
-            border-radius: 4px;
-            cursor: pointer;
-            line-height: 1;
-            font-size: 13px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            transition: all 0.15s ease;
-            position: relative;
-        }
-
-        .wb-msg-action:hover {
-            background: rgba(0, 0, 0, 0.05);
-            color: #4b5563;
-        }
-
-        .wb-msg-action.is-danger:hover {
-            background: rgba(220, 53, 69, 0.08);
-            color: #d93025;
-        }
-
-        .wb-msg-action[disabled],
-        .wb-msg-action:disabled {
-            opacity: 0.4;
-            cursor: not-allowed;
-            pointer-events: none;
         }
 
         .wb-send-btn {
@@ -3615,7 +3575,8 @@
         }
 
         #whats-chat-root .wb-chat-header {
-            height: 72px;
+            min-height: 72px;
+            height: auto;
             padding: 12px 20px;
             background: #fff;
             border-bottom: 1px solid #e9edf4;
@@ -3798,15 +3759,6 @@
 
         #whats-chat-root .wb-msg--out .wb-status.is-read {
             color: #cfe0ff;
-        }
-
-        #whats-chat-root .wb-msg--out .wb-msg-action:hover {
-            background: rgba(255, 255, 255, 0.2);
-            color: #fff;
-        }
-
-        #whats-chat-root .wb-msg--out .wb-msg-action.is-danger:hover {
-            color: #ffd7d7;
         }
 
         #whats-chat-root .wb-msg .wb-bubble:has(.wb-audio-row) {
@@ -3992,19 +3944,6 @@
 
         [data-pc-theme="dark"] #whats-chat-root .wb-msg--out .wb-text {
             color: #fff;
-        }
-
-        [data-pc-theme="dark"] #whats-chat-root .wb-msg--in .wb-msg-actions {
-            background: rgba(255, 255, 255, 0.08);
-        }
-
-        [data-pc-theme="dark"] #whats-chat-root .wb-msg--in .wb-msg-action {
-            color: rgba(255, 255, 255, 0.55);
-        }
-
-        [data-pc-theme="dark"] #whats-chat-root .wb-msg--in .wb-msg-action:hover {
-            background: rgba(255, 255, 255, 0.14);
-            color: rgba(255, 255, 255, 0.9);
         }
 
         [data-pc-theme="dark"] #whats-chat-root .wb-composer-input,
@@ -4512,6 +4451,10 @@
                                     {{ __('whatsapp_select_conversation') }}
                                 @endif
                             </div>
+                            <div class="wb-window-summary" id="wb-window-bar" aria-label="{{ __('whatsapp_window.title') }}">
+                                <span id="wb-window-status" role="status">{{ __('whatsapp_window.loading') }}</span>
+                                <span id="wb-window-timer" role="timer" aria-live="off" dir="ltr"></span>
+                            </div>
                             @if(isset($activeConversation) && $activeConversation)
                                 <div class="wb-contact-status"><span class="wb-online-dot"></span>{{ __('whatsapp_online') }}</div>
                             @endif
@@ -4736,9 +4679,7 @@
                 </div>
 
                 <div class="wb-composer">
-                    <div class="px-3 py-2 border-bottom" id="wb-window-bar" aria-label="{{ __('whatsapp_window.title') }}">
-                        <span id="wb-window-status" role="status">{{ __('whatsapp_window.loading') }}</span>
-                        <span id="wb-window-timer" role="timer" aria-live="off"></span>
+                    <div class="px-3 pb-2 text-end">
                         <button type="button" class="btn btn-sm btn-outline-warning" id="wb-template-open"
                             aria-expanded="false" aria-controls="wb-template-panel">{{ __('whatsapp_window.templates') }}</button>
                     </div>
@@ -5908,25 +5849,10 @@
                         }
                         html += '<div class="wb-meta">';
                         html += '<span>' + escapeHtml(time) + '</span>';
-                        html += '<span class="wb-msg-actions">';
-                        const canReply = !!msg.wamid;
-                        const replyTitle = canReply
-                            ? (currentLocale.indexOf('ar') === 0 ? 'رد على هذه الرسالة' : 'Reply to this message')
-                            : (currentLocale.indexOf('ar') === 0 ? 'الرد غير متاح لهذه الرسالة' : 'Reply not available for this message');
-                        html += '<button class="wb-msg-action" type="button" data-action="reply" data-message-id="' + escapeHtml(msg.id) + '" title="' + replyTitle + '"' + (canReply ? '' : ' disabled') + '><i class="fal fa-reply"></i></button>';
-                        html += '<button class="wb-msg-action" type="button" data-action="share" data-message-id="' + escapeHtml(msg.id) + '" title="' + (currentLocale.indexOf('ar') === 0 ? 'مشاركة' : 'Share') + '"><i class="fal fa-share-alt"></i></button>';
-                        html += '<button class="wb-msg-action" type="button" data-action="forward" data-message-id="' + escapeHtml(msg.id) + '" title="' + (currentLocale.indexOf('ar') === 0 ? 'إعادة توجيه' : 'Forward') + '"><i class="fal fa-share"></i></button>';
-                        html += '<button class="wb-msg-action" type="button" data-action="copy" data-message-id="' + escapeHtml(msg.id) + '" title="' + (currentLocale.indexOf('ar') === 0 ? 'نسخ' : 'Copy') + '"><i class="fal fa-copy"></i></button>';
-                        html += '<button class="wb-msg-action" type="button" data-action="edit" data-message-id="' + escapeHtml(msg.id) + '" title="' + (currentLocale.indexOf('ar') === 0 ? 'تعديل' : 'Edit') + '"><i class="fal fa-pencil"></i></button>';
-                        if (isOut && !isDeleted) {
-                            html += '<button class="wb-msg-action is-danger" type="button" data-action="delete" data-message-id="' + escapeHtml(msg.id) + '"><i class="fal fa-trash"></i></button>';
-                        }
-                        html += '<button class="wb-msg-action" type="button" data-action="more" data-message-id="' + escapeHtml(msg.id) + '" title="' + (currentLocale.indexOf('ar') === 0 ? 'المزيد' : 'More') + '"><i class="fal fa-ellipsis-v"></i></button>';
                         if (isOut) {
                             const statusMeta = getOutgoingStatusMeta(msg && msg.message_status ? msg.message_status : '');
                             html += '<span class="' + statusMeta.className + '">' + statusMeta.text + '</span>';
                         }
-                        html += '</span>';
                         html += '</div>';
                         html += '</div>';
                         html += '</div>';
@@ -6430,9 +6356,9 @@
                 if (serviceWindow) {
                     if (isReplyWindowOpen()) {
                         const expiry = new Date(serviceWindow.expires_at);
-                        label = windowText.open + ' ' + expiry.toLocaleString(currentLocale);
+                        label = windowText.open;
                         const remaining = Math.max(0, Math.floor((expiry.getTime() - Date.now() - serviceWindowOffset) / 1000));
-                        timer.textContent = ' · ' + windowText.remaining + ' ' + [Math.floor(remaining / 3600), Math.floor(remaining / 60) % 60, remaining % 60].map(function (part) { return String(part).padStart(2, '0'); }).join(':');
+                        timer.textContent = [Math.floor(remaining / 3600), Math.floor(remaining / 60) % 60, remaining % 60].map(function (part) { return String(part).padStart(2, '0'); }).join(':');
                     } else {
                         label = windowText.closed;
                     }
@@ -8641,28 +8567,5 @@
             }, 500);
         })();
 
-        $(document).ready(function() {
-            $(document).on('click', '.wb-msg', function(e) {
-                if (e.target.closest('.wb-msg-action, .wb-msg-actions')) {
-                    return;
-                }
-
-                var $msg = $(this);
-                var $msgActions = $msg.find('.wb-msg-actions');
-
-                if ($msgActions.hasClass('is-visible')) {
-                    $msgActions.removeClass('is-visible');
-                } else {
-                    $('.wb-msg-actions').removeClass('is-visible');
-                    $msgActions.addClass('is-visible');
-                }
-            });
-
-            $(document).on('click', function(e) {
-                if (!$(e.target).closest('.wb-msg').length) {
-                    $('.wb-msg-actions').removeClass('is-visible');
-                }
-            });
-        });
     </script>
 @endsection
