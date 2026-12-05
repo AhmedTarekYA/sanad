@@ -3,12 +3,14 @@
 namespace App\Services\CRM;
 
 use App\Models\CRM\CrmTeamMember;
+use App\Repositories\CRM\CrmTeamScheduleRepository;
 use App\Services\MainService;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 class CrmTeamMembersService extends MainService
 {
-    public function __construct(CrmTeamMember $model)
+    public function __construct(CrmTeamMember $model, private CrmTeamScheduleRepository $scheduleRepository)
     {
         $this->model = $model;
         $this->fileFolder = 'crm/team/';
@@ -63,25 +65,13 @@ class CrmTeamMembersService extends MainService
     }
 
     /**
-     * @param  array<int, array{day_of_week: int, start_time: string, end_time: string, is_active: bool|int}>  $schedules
+     * @param  array<int, array{day_of_week: int, start_time?: string, end_time?: string, is_active: bool|int}>  $schedules
      */
     public function updateSchedule(int $crmUserId, int $memberId, array $schedules): CrmTeamMember
     {
         $member = $this->findForUser($crmUserId, $memberId);
         abort_if($member === null, 404);
 
-        foreach ($schedules as $schedule) {
-            $day = (int) $schedule['day_of_week'];
-            $member->schedules()->updateOrCreate(
-                ['team_member_id' => $memberId, 'day_of_week' => $day],
-                [
-                    'start_time' => $schedule['start_time'],
-                    'end_time' => $schedule['end_time'],
-                    'is_active' => (bool) ($schedule['is_active'] ?? false),
-                ]
-            );
-        }
-
-        return $member->refresh()->load('schedules');
+        return DB::transaction(fn (): CrmTeamMember => $this->scheduleRepository->replaceForMember($member, $schedules));
     }
 }

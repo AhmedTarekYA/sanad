@@ -1371,5 +1371,14 @@
     "crm_team_start_time": "وقت البدء",
     "crm_team_end_time": "وقت الانتهاء",
     "crm_team_delete_confirm": "هل تريد حذف هذا العضو؟",
-    "crm_team_minutes": "دقيقة"
+    "crm_team_minutes": "دقيقة",
+    "crm_team_schedule_hint": "فعّل أيام العمل فقط وحدد مواعيدها. الأيام غير المفعّلة إجازة ولا تحتاج إلى مواعيد.",
+    "crm_team_schedule_day": "يوم العمل",
+    "crm_team_schedule_start_for_day": "وقت البدء ليوم :day",
+    "crm_team_schedule_end_for_day": "وقت الانتهاء ليوم :day",
+    "crm_team_schedule_payload_error": "تعذر قراءة جدول المواعيد. حدّث الصفحة وحاول الحفظ مرة أخرى.",
+    "crm_team_schedule_invalid_day": "يوجد يوم عمل غير صحيح أو مكرر. حدّث الصفحة واختر أيام العمل مرة أخرى.",
+    "crm_team_schedule_time_required": "يرجى إدخال :attribute.",
+    "crm_team_schedule_time_format": "يرجى إدخال :attribute بصيغة ساعة ودقيقة.",
+    "crm_team_schedule_end_after": "يجب أن يكون :attribute بعد وقت البدء."
 }

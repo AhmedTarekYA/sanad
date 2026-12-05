@@ -1370,5 +1370,14 @@
     "crm_team_start_time": "Start time",
     "crm_team_end_time": "End time",
     "crm_team_delete_confirm": "Delete this team member?",
-    "crm_team_minutes": "min"
+    "crm_team_minutes": "min",
+    "crm_team_schedule_hint": "Enable only working days and set their hours. Disabled days are days off and do not need hours.",
+    "crm_team_schedule_day": "Working day",
+    "crm_team_schedule_start_for_day": "Start time for :day",
+    "crm_team_schedule_end_for_day": "End time for :day",
+    "crm_team_schedule_payload_error": "The work schedule could not be read. Refresh the page and try saving again.",
+    "crm_team_schedule_invalid_day": "A working day is invalid or repeated. Refresh the page and select the working days again.",
+    "crm_team_schedule_time_required": "Please enter :attribute.",
+    "crm_team_schedule_time_format": "Please enter :attribute in hours and minutes.",
+    "crm_team_schedule_end_after": ":attribute must be after the start time."
 }

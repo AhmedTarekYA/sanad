@@ -78,6 +78,7 @@
                         <strong>{{ __('crm_team_schedule') }}</strong>
                     </div>
                     <div class="card-body">
+                        <p class="text-muted small">{{ __('crm_team_schedule_hint') }}</p>
                         @foreach ($days as $dayIndex => $dayName)
                             @php
                                 $schedule = $schedulesMap->get($dayIndex);
@@ -156,14 +157,15 @@
                 root.querySelectorAll('[data-day]').forEach(function (row) {
                     const day = parseInt(row.getAttribute('data-day'), 10);
                     const enabled = row.querySelector('[data-day-enabled]');
+                    if (!enabled || !enabled.checked) { return; }
                     const startInput = row.querySelector('[data-day-start]');
                     const endInput = row.querySelector('[data-day-end]');
 
                     schedules.push({
                         day_of_week: day,
-                        start_time: startInput ? startInput.value || '09:00' : '09:00',
-                        end_time: endInput ? endInput.value || '17:00' : '17:00',
-                        is_active: enabled && enabled.checked ? 1 : 0,
+                        start_time: startInput ? startInput.value : '',
+                        end_time: endInput ? endInput.value : '',
+                        is_active: true,
                     });
                 });
                 return schedules;
@@ -186,7 +188,7 @@
                     },
                     error: function (xhr) {
                         const resp = xhr.responseJSON || {};
-                        const errData = resp.data;
+                        const errData = resp.errors || resp.data;
                         const msgs = [];
                         if (errData && typeof errData === 'object') {
                             Object.values(errData).forEach(function (v) {

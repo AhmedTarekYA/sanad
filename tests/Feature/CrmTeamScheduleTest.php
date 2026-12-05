@@ -26,7 +26,7 @@ class CrmTeamScheduleTest extends TestCase
             ->putJson(route('crm.team.schedule.update', $member), ['schedules' => $schedules])
             ->assertOk();
 
-        $this->assertDatabaseCount('crm_team_member_schedules', 7);
+        $this->assertDatabaseCount('crm_team_member_schedules', 5);
         $this->assertDatabaseHas('crm_team_member_schedules', [
             'team_member_id' => $member->id,
             'day_of_week' => 0,
@@ -40,11 +40,11 @@ class CrmTeamScheduleTest extends TestCase
         $this->putJson(route('crm.team.schedule.update', $member), ['schedules' => $schedules])
             ->assertOk();
 
-        $this->assertDatabaseCount('crm_team_member_schedules', 7);
+        $this->assertDatabaseCount('crm_team_member_schedules', 5);
         $this->assertDatabaseHas('crm_team_member_schedules', [
             'team_member_id' => $member->id,
             'day_of_week' => 0,
-            'start_time' => '10:00',
+            'start_time' => '09:00',
             'is_active' => false,
         ]);
     }
@@ -57,7 +57,7 @@ class CrmTeamScheduleTest extends TestCase
         $this->actingAs($user, 'crm')->withSession(['crm_locale' => 'ar'])
             ->putJson(route('crm.team.schedule.update', $member), [])
             ->assertUnprocessable()
-            ->assertJsonPath('data.schedules.0', 'جدول المواعيد مطلوب.');
+            ->assertJsonPath('data.schedules.0', 'تعذر قراءة جدول المواعيد. حدّث الصفحة وحاول الحفظ مرة أخرى.');
 
         $this->assertDatabaseCount('crm_team_member_schedules', 0);
     }
@@ -77,7 +77,7 @@ class CrmTeamScheduleTest extends TestCase
 
         $response->assertUnprocessable()
             ->assertJsonFragment([
-                'schedules.0.end_time' => ['يجب على وقت الانتهاء أن يكون تاريخًا لاحقًا للتاريخ وقت البدء.'],
+                'schedules.0.end_time' => ['يجب أن يكون وقت الانتهاء ليوم الأحد بعد وقت البدء.'],
             ]);
         $this->assertDatabaseCount('crm_team_member_schedules', 0);
     }
@@ -96,6 +96,101 @@ class CrmTeamScheduleTest extends TestCase
                 'is_active' => true,
             ]]])
             ->assertNotFound();
+
+        $this->assertDatabaseCount('crm_team_member_schedules', 0);
+    }
+
+    public function test_only_two_selected_days_can_be_saved_without_other_days(): void
+    {
+        $user = CrmUser::factory()->create();
+        $member = $this->createMember($user);
+
+        $this->actingAs($user, 'crm')
+            ->putJson(route('crm.team.schedule.update', $member), ['schedules' => [
+                ['day_of_week' => 0, 'start_time' => '09:00', 'end_time' => '17:00', 'is_active' => true],
+                ['day_of_week' => 1, 'start_time' => '10:00', 'end_time' => '16:00', 'is_active' => true],
+            ]])->assertOk();
+
+        $this->assertDatabaseCount('crm_team_member_schedules', 2);
+        $this->get(route('crm.team.schedule', $member))->assertOk()
+            ->assertSee('id="crm-schedule-day-0"', false)
+            ->assertSee('id="crm-schedule-day-1"', false);
+        $this->assertDatabaseHas('crm_team_member_schedules', [
+            'team_member_id' => $member->id, 'day_of_week' => 0, 'is_active' => true,
+        ]);
+        $this->assertDatabaseHas('crm_team_member_schedules', [
+            'team_member_id' => $member->id, 'day_of_week' => 1, 'is_active' => true,
+        ]);
+    }
+
+    public function test_unselected_previously_working_days_are_disabled(): void
+    {
+        $user = CrmUser::factory()->create();
+        $member = $this->createMember($user);
+        $member->schedules()->create([
+            'day_of_week' => 2, 'start_time' => '09:00', 'end_time' => '17:00', 'is_active' => true,
+        ]);
+
+        $this->actingAs($user, 'crm')
+            ->putJson(route('crm.team.schedule.update', $member), ['schedules' => [
+                ['day_of_week' => 0, 'start_time' => '09:00', 'end_time' => '17:00', 'is_active' => true],
+            ]])->assertOk();
+
+        $this->assertDatabaseHas('crm_team_member_schedules', [
+            'team_member_id' => $member->id, 'day_of_week' => 2, 'is_active' => false,
+        ]);
+        $this->assertDatabaseHas('crm_team_member_schedules', [
+            'team_member_id' => $member->id, 'day_of_week' => 0, 'is_active' => true,
+        ]);
+    }
+
+    public function test_all_days_can_be_disabled_with_an_empty_schedule(): void
+    {
+        $user = CrmUser::factory()->create();
+        $member = $this->createMember($user);
+        $member->schedules()->create([
+            'day_of_week' => 0, 'start_time' => '09:00', 'end_time' => '17:00', 'is_active' => true,
+        ]);
+
+        $this->actingAs($user, 'crm')
+            ->putJson(route('crm.team.schedule.update', $member), ['schedules' => []])
+            ->assertOk();
+
+        $this->assertDatabaseHas('crm_team_member_schedules', [
+            'team_member_id' => $member->id, 'day_of_week' => 0, 'is_active' => false,
+        ]);
+    }
+
+    public function test_disabled_days_do_not_require_valid_hours(): void
+    {
+        $user = CrmUser::factory()->create();
+        $member = $this->createMember($user);
+
+        $this->actingAs($user, 'crm')
+            ->putJson(route('crm.team.schedule.update', $member), ['schedules' => [
+                ['day_of_week' => 0, 'start_time' => '09:00', 'end_time' => '17:00', 'is_active' => true],
+                ['day_of_week' => 1, 'is_active' => false],
+                ['day_of_week' => 2, 'start_time' => 'invalid', 'end_time' => null, 'is_active' => false],
+            ]])->assertOk();
+
+        $this->assertDatabaseCount('crm_team_member_schedules', 1);
+        $this->assertDatabaseHas('crm_team_member_schedules', [
+            'team_member_id' => $member->id, 'day_of_week' => 0, 'is_active' => true,
+        ]);
+    }
+
+    public function test_missing_active_day_hours_identifies_the_day_in_arabic(): void
+    {
+        $user = CrmUser::factory()->create();
+        $member = $this->createMember($user);
+
+        $this->actingAs($user, 'crm')->withSession(['crm_locale' => 'ar'])
+            ->putJson(route('crm.team.schedule.update', $member), ['schedules' => [
+                ['day_of_week' => 1, 'start_time' => '', 'end_time' => '', 'is_active' => true],
+            ]])->assertUnprocessable()->assertJsonFragment([
+                'schedules.0.start_time' => ['يرجى إدخال وقت البدء ليوم الاثنين.'],
+                'schedules.0.end_time' => ['يرجى إدخال وقت الانتهاء ليوم الاثنين.'],
+            ]);
 
         $this->assertDatabaseCount('crm_team_member_schedules', 0);
     }
