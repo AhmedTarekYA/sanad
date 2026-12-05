@@ -26,7 +26,7 @@ class WhatsappAnalyticsService extends MainService
      */
     public function summaryForUser(CrmUser $user, int $days): array
     {
-        $userId = $user->id;
+        $userId = $user->tenantId();
         $to = now();
         $from = now()->subDays($days)->startOfDay();
 

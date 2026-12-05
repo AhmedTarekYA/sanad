@@ -3,46 +3,49 @@
 namespace App\Services\CRM;
 
 use App\Models\CRM\CrmSale;
+use App\Repositories\CRM\CrmSaleRepository;
 use App\Services\MainService;
 use Illuminate\Database\Eloquent\Collection;
 
 class CrmSaleService extends MainService
 {
-    public function __construct(CrmSale $model)
+    public function __construct(CrmSale $model, private CrmSaleRepository $repository)
     {
         $this->model = $model;
     }
 
-    public function listSales(?int $crmUserId = null, ?string $dateFrom = null, ?string $dateTo = null): Collection
+    public function listSales(int $tenantId, ?int $crmUserId = null, ?string $dateFrom = null, ?string $dateTo = null): Collection
     {
-        return $this->model->query()
-            ->with('crmUser:id,name')
-            ->when($crmUserId, fn ($query) => $query->where('crm_user_id', $crmUserId))
-            ->when($dateFrom, fn ($query) => $query->whereDate('created_at', '>=', $dateFrom))
-            ->when($dateTo, fn ($query) => $query->whereDate('created_at', '<=', $dateTo))
-            ->latest()
-            ->get();
+        return $this->repository->allForTenant($tenantId, $crmUserId, $dateFrom, $dateTo);
     }
 
+    public function findForTenant(int $tenantId, int $id): CrmSale
+    {
+        return $this->repository->findForTenant($tenantId, $id);
+    }
+
+    /** @param array<string, mixed> $data */
     public function storeForUser(int $crmUserId, array $data): CrmSale
     {
         $data = $this->normalize($data);
         $data['crm_user_id'] = $crmUserId;
 
-        return $this->model->create($data);
+        return $this->repository->create($data);
     }
 
-    public function updateForUser(int $id, array $data): CrmSale
+    /** @param array<string, mixed> $data */
+    public function updateForTenant(int $tenantId, int $id, array $data): CrmSale
     {
-        $sale = $this->find($id);
-        abort_if($sale === null, 404);
-
+        $sale = $this->findForTenant($tenantId, $id);
         $data = $this->normalize($data);
         unset($data['crm_user_id']);
 
-        $sale->update($data);
+        return $this->repository->update($sale, $data);
+    }
 
-        return $sale->refresh()->load('crmUser:id,name');
+    public function deleteForTenant(int $tenantId, int $id): void
+    {
+        $this->repository->delete($this->findForTenant($tenantId, $id));
     }
 
     /** @param array<string, mixed> $data */

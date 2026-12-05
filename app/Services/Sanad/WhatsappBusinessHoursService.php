@@ -21,7 +21,7 @@ class WhatsappBusinessHoursService extends MainService
     public function getForUser(CrmUser $user): WhatsappBusinessHoursSetting
     {
         $settings = $this->setting->query()->firstOrCreate(
-            ['crm_user_id' => $user->id],
+            ['crm_user_id' => $user->tenantId()],
             [
                 'timezone' => config('app.timezone'),
                 'business_hours_enabled' => false,
@@ -44,7 +44,7 @@ class WhatsappBusinessHoursService extends MainService
     public function updateForUser(CrmUser $user, array $data): WhatsappBusinessHoursSetting
     {
         $settings = $this->setting->query()->firstOrCreate(
-            ['crm_user_id' => $user->id],
+            ['crm_user_id' => $user->tenantId()],
             ['hours' => $this->defaultHours()]
         );
 

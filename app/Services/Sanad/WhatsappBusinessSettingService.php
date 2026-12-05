@@ -20,7 +20,7 @@ class WhatsappBusinessSettingService extends MainService
     public function allForUser(CrmUser $user): Collection
     {
         return $this->model->query()
-            ->where('crm_user_id', $user->id)
+            ->where('crm_user_id', $user->tenantId())
             ->orderByDesc('is_active')
             ->orderBy('id')
             ->get();
@@ -29,7 +29,7 @@ class WhatsappBusinessSettingService extends MainService
     public function getPrimaryForUser(CrmUser $user): ?WhatsappBusinessSetting
     {
         return $this->model->query()
-            ->where('crm_user_id', $user->id)
+            ->where('crm_user_id', $user->tenantId())
             ->orderByDesc('is_active')
             ->orderBy('id')
             ->first();
@@ -50,7 +50,7 @@ class WhatsappBusinessSettingService extends MainService
 
         return DB::transaction(function () use ($user, $normalizedAccounts) {
             $existingIds = $this->model->query()
-                ->where('crm_user_id', $user->id)
+                ->where('crm_user_id', $user->tenantId())
                 ->pluck('id')
                 ->all();
 
@@ -59,11 +59,11 @@ class WhatsappBusinessSettingService extends MainService
             foreach ($normalizedAccounts as $account) {
                 $accountId = $account['id'] ?? null;
                 unset($account['id']);
-                $account['crm_user_id'] = $user->id;
+                $account['crm_user_id'] = $user->tenantId();
 
                 if ($accountId && in_array((int) $accountId, array_map('intval', $existingIds), true)) {
                     $setting = $this->model->query()
-                        ->where('crm_user_id', $user->id)
+                        ->where('crm_user_id', $user->tenantId())
                         ->find($accountId);
 
                     if ($setting) {
@@ -82,7 +82,7 @@ class WhatsappBusinessSettingService extends MainService
             $deleteIds = array_values(array_diff($existingIds, $retainedIds));
             if (! empty($deleteIds)) {
                 $this->model->query()
-                    ->where('crm_user_id', $user->id)
+                    ->where('crm_user_id', $user->tenantId())
                     ->whereIn('id', $deleteIds)
                     ->delete();
             }
@@ -95,7 +95,7 @@ class WhatsappBusinessSettingService extends MainService
     {
         $normalized = $this->normalizeAccountPayload(array_merge(['id' => $setting->getKey()], $account));
         unset($normalized['id']);
-        $normalized['crm_user_id'] = $user->id;
+        $normalized['crm_user_id'] = $user->tenantId();
 
         $setting->fill($normalized);
         $setting->save();
@@ -106,7 +106,7 @@ class WhatsappBusinessSettingService extends MainService
     public function deleteForUser(CrmUser $user, int $id): bool
     {
         $setting = $this->model->query()
-            ->where('crm_user_id', $user->id)
+            ->where('crm_user_id', $user->tenantId())
             ->find($id);
 
         if (! $setting) {

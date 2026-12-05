@@ -25,7 +25,7 @@ class CrmSubscriptionController extends Controller
 
         return view('crm.subscription-expired', [
             'subscription' => $subscription,
-            'accountEmail' => $user->email,
+            'accountEmail' => $this->accounts->tenantAccount($user)->email,
             'support' => $this->accounts->renewalSupport($user),
             'renewalPending' => $request->boolean('check'),
         ]);

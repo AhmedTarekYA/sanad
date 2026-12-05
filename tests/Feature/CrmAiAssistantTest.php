@@ -273,7 +273,7 @@ class CrmAiAssistantTest extends TestCase
     public function test_english_page_and_assistant_permission_can_be_saved_from_user_management(): void
     {
         $user = CrmUser::factory()->create(['role' => 'admin']);
-        $agent = CrmUser::factory()->create();
+        $agent = CrmUser::factory()->inTenant($user)->create();
 
         $this->actingAs($user, 'crm')->withSession(['crm_locale' => 'en'])->get(route('crm.ai_assistant.index'))
             ->assertSee('AI Assistant')->assertSee('Tell me about your business');

@@ -20,14 +20,14 @@ class CrmOfferService
     {
         abort_unless($user->canAccess('crm_offers'), 403);
 
-        return $this->repository->paginateForUser($user->id, $type);
+        return $this->repository->paginateForUser($user->tenantId(), $type);
     }
 
     public function findForUser(CrmUser $user, int $id): CrmOffer
     {
         abort_unless($user->canAccess('crm_offers'), 403);
 
-        return $this->repository->findForUser($user->id, $id);
+        return $this->repository->findForUser($user->tenantId(), $id);
     }
 
     /** @param array{name: string, ends_at?: ?string, is_offer?: bool|int|string, description?: ?string, image: UploadedFile} $data */
@@ -39,7 +39,7 @@ class CrmOfferService
         try {
             return DB::transaction(fn (): CrmOffer => $this->repository->create([
                 ...$this->payload($data),
-                'crm_user_id' => $user->id,
+                'crm_user_id' => $user->tenantId(),
                 'image' => $image,
             ]));
         } catch (Throwable $exception) {
@@ -53,7 +53,7 @@ class CrmOfferService
     public function updateForUser(CrmUser $user, int $id, array $data): CrmOffer
     {
         abort_unless($user->canAccess('crm_offers_edit'), 403);
-        $offer = $this->repository->findForUser($user->id, $id);
+        $offer = $this->repository->findForUser($user->tenantId(), $id);
         if (! array_key_exists('is_offer', $data)) {
             $data['is_offer'] = $offer->is_offer;
         }
@@ -90,7 +90,7 @@ class CrmOfferService
     public function deleteForUser(CrmUser $user, int $id): void
     {
         abort_unless($user->canAccess('crm_offers_delete'), 403);
-        $offer = $this->repository->findForUser($user->id, $id);
+        $offer = $this->repository->findForUser($user->tenantId(), $id);
         DB::transaction(fn () => $this->repository->delete($offer));
         deleteFile($offer->image);
     }

@@ -4,11 +4,13 @@ namespace App\Models\CRM;
 
 use Database\Factories\CrmUserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Carbon;
 
 /**
+ * @property int|null $tenant_owner_id
  * @property int $id
  * @property string $name
  * @property string $email
@@ -29,6 +31,7 @@ class CrmUser extends Authenticatable
     protected $guard = 'crm';
 
     protected $fillable = [
+        'tenant_owner_id',
         'name',
         'email',
         'phone',
@@ -52,8 +55,24 @@ class CrmUser extends Authenticatable
         'subscription_ends_at' => 'datetime',
         'is_active' => 'boolean',
         'role' => 'string',
+        'tenant_owner_id' => 'integer',
         'permissions' => 'array',
     ];
+
+    public function tenantId(): int
+    {
+        return $this->tenant_owner_id ?? $this->id;
+    }
+
+    public function getTenantIdAttribute(): int
+    {
+        return $this->tenantId();
+    }
+
+    public function tenantOwner(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'tenant_owner_id');
+    }
 
     public function canAccess(string $page): bool
     {
@@ -90,7 +109,7 @@ class CrmUser extends Authenticatable
 
     public function whatsappBusinessSettings(): HasMany
     {
-        return $this->hasMany(WhatsappBusinessSetting::class, 'crm_user_id');
+        return $this->hasMany(WhatsappBusinessSetting::class, 'crm_user_id', 'tenant_id');
     }
 
     protected static function newFactory(): CrmUserFactory

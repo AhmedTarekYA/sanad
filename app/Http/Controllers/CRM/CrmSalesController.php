@@ -24,6 +24,7 @@ class CrmSalesController extends Controller
 
             return jsonSuccess([
                 'items' => $service->listSales(
+                    Auth::guard('crm')->user()->tenantId(),
                     ! empty($filters['crm_user_id']) ? (int) $filters['crm_user_id'] : null,
                     $filters['date_from'] ?? null,
                     $filters['date_to'] ?? null,
@@ -33,7 +34,7 @@ class CrmSalesController extends Controller
 
         return view('crm.sales.index', [
             'pageTitle' => __('crm_sales'),
-            'users' => $usersService->listUsers(),
+            'users' => $usersService->listUsers(Auth::guard('crm')->user()),
         ]);
     }
 
@@ -46,7 +47,7 @@ class CrmSalesController extends Controller
 
     public function store(CrmSaleRequest $request, CrmSaleService $service): JsonResponse
     {
-        $sale = $service->storeForUser(Auth::guard('crm')->id(), $request->validated());
+        $sale = $service->storeForUser(Auth::guard('crm')->user()->tenantId(), $request->validated());
 
         return jsonSuccess([
             'sale' => $sale,
@@ -58,13 +59,13 @@ class CrmSalesController extends Controller
     {
         return view('crm.sales.edit', [
             'pageTitle' => __('crm_sales'),
-            'sale' => $service->find($id),
+            'sale' => $service->findForTenant(Auth::guard('crm')->user()->tenantId(), $id),
         ]);
     }
 
     public function update(CrmSaleRequest $request, int $id, CrmSaleService $service): JsonResponse
     {
-        $sale = $service->updateForUser($id, $request->validated());
+        $sale = $service->updateForTenant(Auth::guard('crm')->user()->tenantId(), $id, $request->validated());
 
         return jsonSuccess([
             'sale' => $sale,
@@ -74,9 +75,7 @@ class CrmSalesController extends Controller
 
     public function destroy(int $id, CrmSaleService $service): JsonResponse
     {
-        abort_if($service->find($id) === null, 404);
-
-        $service->delete($id);
+        $service->deleteForTenant(Auth::guard('crm')->user()->tenantId(), $id);
 
         return jsonSuccess();
     }

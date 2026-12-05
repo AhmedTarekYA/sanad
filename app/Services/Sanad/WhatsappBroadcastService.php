@@ -27,7 +27,7 @@ class WhatsappBroadcastService extends MainService
     public function listForUser(CrmUser $user): Collection
     {
         return $this->broadcast->query()
-            ->where('crm_user_id', $user->id)
+            ->where('crm_user_id', $user->tenantId())
             ->with(['whatsappBusinessSetting:id,name,phone_number_id'])
             ->orderByDesc('id')
             ->limit(200)
@@ -37,7 +37,7 @@ class WhatsappBroadcastService extends MainService
     public function accountsForUser(CrmUser $user): Collection
     {
         return WhatsappBusinessSetting::query()
-            ->where('crm_user_id', $user->id)
+            ->where('crm_user_id', $user->tenantId())
             ->orderBy('id')
             ->get(['id', 'name', 'phone_number_id', 'is_active']);
     }
@@ -45,7 +45,7 @@ class WhatsappBroadcastService extends MainService
     public function quickRepliesForUser(CrmUser $user): Collection
     {
         return WhatsappQuickReply::query()
-            ->where('crm_user_id', $user->id)
+            ->where('crm_user_id', $user->tenantId())
             ->where('is_active', true)
             ->orderByDesc('id')
             ->limit(100)
@@ -63,7 +63,7 @@ class WhatsappBroadcastService extends MainService
             : null;
 
         return $this->broadcast->query()->create([
-            'crm_user_id' => $user->id,
+            'crm_user_id' => $user->tenantId(),
             'whatsapp_business_setting_id' => $data['account_id'] ?? null,
             'title' => trim((string) $data['title']),
             'type' => $type,
@@ -113,7 +113,7 @@ class WhatsappBroadcastService extends MainService
     public function findForUser(CrmUser $user, int $id): ?WhatsappBroadcast
     {
         return $this->broadcast->query()
-            ->where('crm_user_id', $user->id)
+            ->where('crm_user_id', $user->tenantId())
             ->find($id);
     }
 
@@ -160,7 +160,7 @@ class WhatsappBroadcastService extends MainService
             ->where('broadcast_id', $broadcast->id)
             ->leftJoin('whatsapp_contacts', function ($join) use ($user): void {
                 $join->on('whatsapp_contacts.wa_id', '=', 'whatsapp_broadcast_recipients.wa_id')
-                    ->where('whatsapp_contacts.crm_user_id', '=', $user->id);
+                    ->where('whatsapp_contacts.crm_user_id', '=', $user->tenantId());
             })
             ->orderByDesc('whatsapp_broadcast_recipients.id')
             ->limit(500)
@@ -212,7 +212,7 @@ class WhatsappBroadcastService extends MainService
         }
 
         $owned = WhatsappQuickReply::query()
-            ->where('crm_user_id', $user->id)
+            ->where('crm_user_id', $user->tenantId())
             ->where('is_active', true)
             ->whereIn('id', array_slice($buttonIds, 0, 3))
             ->pluck('id')

@@ -14,7 +14,7 @@ class WhatsappLabelsController extends Controller
         $user = Auth::guard('crm')->user();
 
         $tags = WhatsappChatTag::query()
-            ->where('crm_user_id', $user->id)
+            ->where('crm_user_id', $user->tenantId())
             ->withCount('conversations')
             ->orderByDesc('conversations_count')
             ->get();

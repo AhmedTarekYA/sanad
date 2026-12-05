@@ -36,7 +36,7 @@ class CrmAiAssistantService
     {
         abort_unless($user->canAccess('ai_assistant'), 403);
 
-        return $this->repository->findForUser($user->id);
+        return $this->repository->findForUser($user->tenantId());
     }
 
     /**
@@ -50,7 +50,7 @@ class CrmAiAssistantService
 
         try {
             DB::transaction(function () use ($user, $data, &$uploadedPaths, &$removedPaths): void {
-                $assistant = $this->repository->lockForUser($user->id);
+                $assistant = $this->repository->lockForUser($user->tenantId());
                 $documents = collect($assistant->documents ?? []);
                 $removeIds = $data['remove_documents'] ?? [];
 
@@ -63,7 +63,7 @@ class CrmAiAssistantService
                 }
 
                 foreach ($data['documents'] ?? [] as $file) {
-                    $path = $file->store('crm/ai-assistant/'.$user->id, 'local');
+                    $path = $file->store('crm/ai-assistant/'.$user->tenantId(), 'local');
 
                     if ($path === false) {
                         throw new RuntimeException('Unable to store assistant document.');

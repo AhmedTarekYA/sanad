@@ -11,7 +11,7 @@ class WhatsappChatMediaRequest extends MainRequest
     /** @return array<string, array<int, mixed>|string> */
     public function rules(): array
     {
-        $userId = Auth::guard('crm')->id();
+        $userId = Auth::guard('crm')->user()->tenantId();
 
         return [
             'account_id' => [

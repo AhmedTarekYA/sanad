@@ -25,7 +25,7 @@ class CrmAccountService
             throw ValidationException::withMessages(['email' => __('auth.failed')]);
         }
 
-        if (! $user->is_active) {
+        if (! $this->isActive($user)) {
             throw ValidationException::withMessages(['email' => __('auth.crm_account_inactive')]);
         }
 
@@ -36,13 +36,25 @@ class CrmAccountService
         return Auth::guard('crm')->user();
     }
 
+    public function tenantAccount(CrmUser $user): CrmUser
+    {
+        return $user->tenant_owner_id === null
+            ? $user
+            : $this->repository->find($user->tenantId()) ?? abort(403);
+    }
+
+    public function isActive(CrmUser $user): bool
+    {
+        return $user->is_active && $this->tenantAccount($user)->is_active;
+    }
+
     /**
      * @return array{expired: bool, ends_at: ?string, expires_label: string, remaining_days: ?int, remaining_label: string, server_now: string}
      */
     public function subscription(CrmUser $user): array
     {
         $now = now();
-        $endsAt = $user->subscription_ends_at;
+        $endsAt = $this->tenantAccount($user)->subscription_ends_at;
         $expired = $endsAt !== null && $endsAt->lessThanOrEqualTo($now);
         $remainingDays = $endsAt === null
             ? null
@@ -63,6 +75,7 @@ class CrmAccountService
     /** @return array{url: string, email: string, via_whatsapp: bool} */
     public function renewalSupport(CrmUser $user): array
     {
+        $user = $this->tenantAccount($user);
         $settings = $this->repository->supportSettings();
         $whatsapp = preg_replace('/\D+/', '', (string) $settings?->whatsapp) ?? '';
         $configuredEmail = trim((string) $settings?->email);

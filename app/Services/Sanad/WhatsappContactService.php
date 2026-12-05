@@ -31,7 +31,7 @@ class WhatsappContactService extends MainService
         $limit = max(1, min($limit, 200));
 
         $query = $this->contact->query()
-            ->where('crm_user_id', $user->id);
+            ->where('crm_user_id', $user->tenantId());
 
         $search = trim((string) ($filters['search'] ?? ''));
 
@@ -54,7 +54,7 @@ class WhatsappContactService extends MainService
     public function findForUser(CrmUser $user, int $id): ?WhatsappContact
     {
         return $this->contact->query()
-            ->where('crm_user_id', $user->id)
+            ->where('crm_user_id', $user->tenantId())
             ->find($id);
     }
 
@@ -68,7 +68,7 @@ class WhatsappContactService extends MainService
         abort_if($contact === null, 404);
 
         $messages = $this->message->query()
-            ->where('crm_user_id', $user->id)
+            ->where('crm_user_id', $user->tenantId())
             ->where(function ($query) use ($contact): void {
                 $query->where('from_wa_id', $contact->wa_id)
                     ->orWhere('to_wa_id', $contact->wa_id);
@@ -82,7 +82,7 @@ class WhatsappContactService extends MainService
             ->get(['id', 'wamid', 'direction', 'from_wa_id', 'to_wa_id', 'type', 'body', 'wa_timestamp', 'created_at']);
 
         $totalConversations = WhatsappConversation::query()
-            ->where('crm_user_id', $user->id)
+            ->where('crm_user_id', $user->tenantId())
             ->where('wa_id', $contact->wa_id)
             ->count();
 
@@ -105,9 +105,9 @@ class WhatsappContactService extends MainService
     {
         $waId = $this->normalizeWaId((string) ($data['wa_id'] ?? ''));
         $contact = $waId === ''
-            ? $this->contact->query()->make(['crm_user_id' => $user->id, 'wa_id' => null, 'registered_at' => now()])
+            ? $this->contact->query()->make(['crm_user_id' => $user->tenantId(), 'wa_id' => null, 'registered_at' => now()])
             : $this->contact->query()->firstOrCreate(
-                ['crm_user_id' => $user->id, 'wa_id' => $waId],
+                ['crm_user_id' => $user->tenantId(), 'wa_id' => $waId],
                 ['registered_at' => now()]
             );
 
@@ -176,8 +176,8 @@ class WhatsappContactService extends MainService
             $waId = $this->normalizeWaId((string) $this->csvGet($row, $map, ['wa_id', 'waid', 'phone', 'number']));
 
             $contact = $waId === ''
-                ? $this->contact->query()->make(['crm_user_id' => $user->id, 'wa_id' => null])
-                : $this->contact->query()->firstOrNew(['crm_user_id' => $user->id, 'wa_id' => $waId]);
+                ? $this->contact->query()->make(['crm_user_id' => $user->tenantId(), 'wa_id' => null])
+                : $this->contact->query()->firstOrNew(['crm_user_id' => $user->tenantId(), 'wa_id' => $waId]);
             $isNew = ! $contact->exists;
 
             if ($isNew) {
@@ -236,7 +236,7 @@ class WhatsappContactService extends MainService
 
         $notes = CrmContactNote::query()
             ->with(['crmUser:id,name'])
-            ->where('crm_user_id', $user->id)
+            ->where('crm_user_id', $user->tenantId())
             ->where('whatsapp_contact_id', $contactId)
             ->orderByDesc('id')
             ->limit($limit)
@@ -265,7 +265,7 @@ class WhatsappContactService extends MainService
 
         return CrmContactNote::query()->create([
             'whatsapp_contact_id' => $contact->id,
-            'crm_user_id' => $user->id,
+            'crm_user_id' => $user->tenantId(),
             'note' => trim($note),
         ]);
     }
@@ -273,7 +273,7 @@ class WhatsappContactService extends MainService
     public function updateContactNoteForUser(CrmUser $user, int $contactId, int $noteId, string $note): CrmContactNote
     {
         $noteModel = CrmContactNote::query()
-            ->where('crm_user_id', $user->id)
+            ->where('crm_user_id', $user->tenantId())
             ->where('whatsapp_contact_id', $contactId)
             ->find($noteId);
 
@@ -288,7 +288,7 @@ class WhatsappContactService extends MainService
     public function deleteContactNoteForUser(CrmUser $user, int $contactId, int $noteId): bool
     {
         $noteModel = CrmContactNote::query()
-            ->where('crm_user_id', $user->id)
+            ->where('crm_user_id', $user->tenantId())
             ->where('whatsapp_contact_id', $contactId)
             ->find($noteId);
 

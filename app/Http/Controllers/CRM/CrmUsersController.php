@@ -43,7 +43,7 @@ class CrmUsersController extends Controller
         abort_unless(Auth::guard('crm')->user()?->role === 'admin', 403);
 
         if ($request->ajax() || $request->wantsJson()) {
-            return jsonSuccess(['items' => $service->listUsers()]);
+            return jsonSuccess(['items' => $service->listUsers(Auth::guard('crm')->user())]);
         }
 
         return view('crm.users.index', [
@@ -63,7 +63,7 @@ class CrmUsersController extends Controller
 
     public function store(CrmUserRequest $request, CrmUsersService $service): JsonResponse
     {
-        $user = $service->storeUser($request->validated());
+        $user = $service->storeUser(Auth::guard('crm')->user(), $request->validated());
 
         return jsonSuccess([
             'user' => $user,
@@ -75,7 +75,7 @@ class CrmUsersController extends Controller
     {
         return view('crm.users.edit', [
             'pageTitle' => __('users'),
-            'user' => $service->find($id),
+            'user' => $service->findForUser(Auth::guard('crm')->user(), $id),
             'permissionPages' => self::PERMISSION_PAGES,
             'salesPermissions' => self::SALES_PERMISSIONS,
             'offerPermissions' => self::OFFER_PERMISSIONS,
@@ -84,7 +84,7 @@ class CrmUsersController extends Controller
 
     public function update(CrmUserRequest $request, int $id, CrmUsersService $service): JsonResponse
     {
-        $user = $service->updateUser($id, $request->validated());
+        $user = $service->updateUser(Auth::guard('crm')->user(), $id, $request->validated());
 
         return jsonSuccess([
             'user' => $user,
@@ -94,11 +94,7 @@ class CrmUsersController extends Controller
 
     public function destroy(int $id, CrmUsersService $service): JsonResponse
     {
-        $user = $service->find($id);
-        abort_if($user === null, 404);
-        abort_if($user->id === Auth::guard('crm')->id(), 422);
-
-        $service->deleteWithFile($id, 'image');
+        $service->deleteUser(Auth::guard('crm')->user(), $id);
 
         return jsonSuccess();
     }

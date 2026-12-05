@@ -19,7 +19,7 @@ class WhatsappQuickReplyService extends MainService
 
     public function allForUser(CrmUser $user): Collection
     {
-        return $this->repository->allForUser($user->id);
+        return $this->repository->allForUser($user->tenantId());
     }
 
     /**
@@ -28,7 +28,7 @@ class WhatsappQuickReplyService extends MainService
     public function storeForUser(CrmUser $user, array $data): WhatsappQuickReply
     {
         return $this->repository->create([
-            'crm_user_id' => $user->id,
+            'crm_user_id' => $user->tenantId(),
             'title' => $this->normalizeString($data['title'] ?? null),
             'shortcut' => $this->normalizeString($data['shortcut'] ?? null),
             'body' => $this->normalizeString($data['body'] ?? null),
@@ -71,7 +71,7 @@ class WhatsappQuickReplyService extends MainService
 
     public function findForUser(CrmUser $user, int $id): ?WhatsappQuickReply
     {
-        return $this->repository->findForUser($user->id, $id);
+        return $this->repository->findForUser($user->tenantId(), $id);
     }
 
     public function recordUsage(int $crmUserId, int $id): void

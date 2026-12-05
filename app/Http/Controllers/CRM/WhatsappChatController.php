@@ -23,7 +23,7 @@ class WhatsappChatController extends Controller
         $user = Auth::guard('crm')->user();
 
         $accounts = WhatsappBusinessSetting::query()
-            ->where('crm_user_id', $user->id)
+            ->where('crm_user_id', $user->tenantId())
             ->orderBy('id')
             ->get(['id', 'name', 'phone_number_id', 'is_active']);
 
@@ -32,10 +32,10 @@ class WhatsappChatController extends Controller
         $waId = trim((string) $request->query('wa_id', ''));
 
         if ($waId !== '') {
-            $conversationId = $service->findOrCreateConversationByWaId($user->id, $waId, $accountId)->id;
+            $conversationId = $service->findOrCreateConversationByWaId($user->tenantId(), $waId, $accountId)->id;
         }
 
-        $conversations = $service->listConversations($user->id, [
+        $conversations = $service->listConversations($user->tenantId(), [
             'limit' => 50,
             'offset' => 0,
             'status' => $request->query('status'),
@@ -50,7 +50,7 @@ class WhatsappChatController extends Controller
         $messagesNextBeforeId = null;
 
         if ($conversationId !== null) {
-            $thread = $service->conversationMessages($user->id, $conversationId, null, 50);
+            $thread = $service->conversationMessages($user->tenantId(), $conversationId, null, 50);
             $activeConversation = $thread['conversation'];
             $messages = $thread['items']->sortBy('id')->values();
             $messagesHasMore = $thread['has_more'];
@@ -65,8 +65,8 @@ class WhatsappChatController extends Controller
             'messages' => $messages,
             'messagesHasMore' => $messagesHasMore,
             'messagesNextBeforeId' => $messagesNextBeforeId,
-            'chatTags' => $service->listChatTags($user->id),
-            'quickReplies' => $service->listQuickReplies($user->id),
+            'chatTags' => $service->listChatTags($user->tenantId()),
+            'quickReplies' => $service->listQuickReplies($user->tenantId()),
             'statusFilter' => $request->query('status'),
             'tagFilterId' => $request->query('tag_id'),
             'selectedAccountId' => $accountId,
@@ -82,7 +82,7 @@ class WhatsappChatController extends Controller
 
         try {
             $result = $service->sendTextMessage(
-                $user->id,
+                $user->tenantId(),
                 $validated['to'],
                 $validated['message'],
                 isset($validated['account_id']) ? (int) $validated['account_id'] : null,
@@ -116,7 +116,7 @@ class WhatsappChatController extends Controller
 
         try {
             $result = $service->sendUploadedMediaMessage(
-                $user->id,
+                $user->tenantId(),
                 $validated['to'],
                 (string) $file->getRealPath(),
                 $mime,
@@ -136,7 +136,7 @@ class WhatsappChatController extends Controller
     public function messageMedia(int $messageId, WhatsappChatService $service): Response
     {
         $user = Auth::guard('crm')->user();
-        $payload = $service->messageMediaPayload($user->id, $messageId);
+        $payload = $service->messageMediaPayload($user->tenantId(), $messageId);
 
         return response($payload['body'], 200, [
             'Content-Type' => $payload['content_type'],
@@ -149,7 +149,7 @@ class WhatsappChatController extends Controller
     public function destroyMessage(int $messageId, WhatsappChatService $service): JsonResponse
     {
         $user = Auth::guard('crm')->user();
-        $message = $service->findOwnedMessage($user->id, $messageId);
+        $message = $service->findOwnedMessage($user->tenantId(), $messageId);
 
         abort_if($message === null, 404);
 
@@ -160,7 +160,7 @@ class WhatsappChatController extends Controller
 
         try {
             $result = $service->deleteMessage(
-                $user->id,
+                $user->tenantId(),
                 $wamid,
                 $message->whatsapp_business_setting_id ? (int) $message->whatsapp_business_setting_id : null
             );
@@ -175,7 +175,7 @@ class WhatsappChatController extends Controller
     {
         $user = Auth::guard('crm')->user();
 
-        $result = $service->listConversations($user->id, [
+        $result = $service->listConversations($user->tenantId(), [
             'limit' => $request->query('limit', 50),
             'offset' => $request->query('offset', 0),
             'status' => $request->query('status'),
@@ -193,7 +193,7 @@ class WhatsappChatController extends Controller
         $beforeId = $request->filled('before_id') ? (int) $request->query('before_id') : null;
 
         $thread = $service->conversationMessages(
-            $user->id,
+            $user->tenantId(),
             $conversationId,
             $beforeId,
             (int) $request->query('limit', 50)
@@ -211,7 +211,7 @@ class WhatsappChatController extends Controller
         $user = Auth::guard('crm')->user();
 
         try {
-            $reply = $service->suggestReply($user->id, $conversationId);
+            $reply = $service->suggestReply($user->tenantId(), $conversationId);
         } catch (\Throwable $e) {
             return jsonValid(['reply' => [$e->getMessage()]], $e->getMessage());
         }
@@ -224,7 +224,7 @@ class WhatsappChatController extends Controller
         $user = Auth::guard('crm')->user();
 
         return jsonSuccess($service->searchConversationMessages(
-            $user->id,
+            $user->tenantId(),
             $conversationId,
             (string) $request->query('q', ''),
             (int) $request->query('limit', 20)
@@ -235,7 +235,7 @@ class WhatsappChatController extends Controller
     {
         $user = Auth::guard('crm')->user();
 
-        return jsonSuccess($service->conversationMeta($user->id, $conversationId));
+        return jsonSuccess($service->conversationMeta($user->tenantId(), $conversationId));
     }
 
     public function setTags(Request $request, int $conversationId, WhatsappChatService $service): JsonResponse
@@ -247,7 +247,7 @@ class WhatsappChatController extends Controller
 
         $user = Auth::guard('crm')->user();
 
-        $tags = $service->setConversationTags($user->id, $conversationId, $validated['tag_ids']);
+        $tags = $service->setConversationTags($user->tenantId(), $conversationId, $validated['tag_ids']);
 
         return jsonSuccess(['tags' => $tags]);
     }
@@ -260,7 +260,7 @@ class WhatsappChatController extends Controller
 
         $user = Auth::guard('crm')->user();
 
-        $note = $service->addConversationNote($user->id, $conversationId, $validated['body']);
+        $note = $service->addConversationNote($user->tenantId(), $conversationId, $validated['body']);
 
         return jsonSuccess(['note' => $note], null, 201);
     }
@@ -269,7 +269,7 @@ class WhatsappChatController extends Controller
     {
         $user = Auth::guard('crm')->user();
 
-        $conversation = $service->toggleResolve($user->id, $conversationId);
+        $conversation = $service->toggleResolve($user->tenantId(), $conversationId);
 
         return jsonSuccess([
             'conversation' => [
@@ -285,7 +285,7 @@ class WhatsappChatController extends Controller
         $user = Auth::guard('crm')->user();
 
         return jsonSuccess([
-            'items' => $service->listChatTags($user->id, (string) $request->query('search', '')),
+            'items' => $service->listChatTags($user->tenantId(), (string) $request->query('search', '')),
         ]);
     }
 
@@ -295,7 +295,7 @@ class WhatsappChatController extends Controller
         $validated = $request->validated();
 
         $tag = $service->createChatTag(
-            $user->id,
+            $user->tenantId(),
             $validated['name'],
             $validated['color'] ?? null
         );
@@ -309,7 +309,7 @@ class WhatsappChatController extends Controller
 
         return jsonSuccess([
             'items' => $service->listQuickReplies(
-                $user->id,
+                $user->tenantId(),
                 (string) $request->query('search', ''),
                 (int) $request->query('limit', 100)
             ),

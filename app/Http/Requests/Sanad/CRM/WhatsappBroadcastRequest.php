@@ -10,7 +10,7 @@ class WhatsappBroadcastRequest extends MainRequest
     /** @return array<string, array<int, mixed>|string> */
     public function rules(): array
     {
-        $userId = auth('crm')->id();
+        $userId = auth('crm')->user()->tenantId();
 
         return [
             'account_id' => [

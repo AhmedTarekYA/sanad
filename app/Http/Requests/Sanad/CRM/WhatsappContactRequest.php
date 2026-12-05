@@ -11,7 +11,7 @@ class WhatsappContactRequest extends MainRequest
     /** @return array<string, array<int, mixed>|string> */
     public function rules(): array
     {
-        $userId = Auth::guard('crm')->id();
+        $userId = Auth::guard('crm')->user()->tenantId();
         $id = $this->route('id');
 
         return [

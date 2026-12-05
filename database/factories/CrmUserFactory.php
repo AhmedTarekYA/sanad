@@ -24,6 +24,13 @@ class CrmUserFactory extends Factory
         ];
     }
 
+    public function inTenant(CrmUser $owner): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'tenant_owner_id' => $owner->tenantId(),
+        ]);
+    }
+
     public function inactive(): static
     {
         return $this->state(fn (array $attributes): array => [

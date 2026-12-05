@@ -17,7 +17,7 @@ class CrmTeamMemberRequest extends MainRequest
     {
         $isUpdate = $this->isMethod('PUT') || $this->isMethod('PATCH');
         $uniqueName = Rule::unique('crm_team_members', 'name')
-            ->where('crm_user_id', $this->user('crm')?->id);
+            ->where('crm_user_id', $this->user('crm')?->tenantId());
 
         if ($isUpdate) {
             $uniqueName->ignore((int) $this->route('id'));

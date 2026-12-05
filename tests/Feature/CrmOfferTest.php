@@ -263,7 +263,7 @@ class CrmOfferTest extends TestCase
     public function test_offer_permissions_are_saved_from_user_management(): void
     {
         $admin = CrmUser::factory()->create(['role' => 'admin']);
-        $agent = CrmUser::factory()->create();
+        $agent = CrmUser::factory()->inTenant($admin)->create();
 
         $this->actingAs($admin, 'crm')->putJson(route('crm.users.update', $agent->id), [
             'name' => $agent->name,

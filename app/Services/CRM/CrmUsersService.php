@@ -3,43 +3,64 @@
 namespace App\Services\CRM;
 
 use App\Models\CRM\CrmUser;
+use App\Repositories\CRM\CrmUsersRepository;
 use App\Services\MainService;
+use Illuminate\Database\Eloquent\Collection;
 
 class CrmUsersService extends MainService
 {
-    public function __construct(CrmUser $model)
+    public function __construct(CrmUser $model, private CrmUsersRepository $repository)
     {
         $this->model = $model;
         $this->fileFolder = 'crm/users/';
         $this->files = ['image'];
     }
 
-    public function listUsers()
+    /** @return Collection<int, CrmUser> */
+    public function listUsers(CrmUser $actor): Collection
     {
-        return $this->model->query()->latest()->get();
+        return $this->repository->allForTenant($actor->tenantId());
     }
 
-    public function storeUser(array $data): CrmUser
+    public function findForUser(CrmUser $actor, int $id): CrmUser
     {
-        $data = $this->normalize($data);
+        abort_unless($actor->role === 'admin', 403);
 
-        return $this->model->create($data);
+        return $this->repository->findForTenant($actor->tenantId(), $id);
     }
 
-    public function updateUser(int $id, array $data): CrmUser
+    /** @param array<string, mixed> $data */
+    public function storeUser(CrmUser $actor, array $data): CrmUser
     {
-        $user = $this->find($id);
-        abort_if($user === null, 404);
-
+        abort_unless($actor->role === 'admin', 403);
         $data = $this->normalize($data);
+        $data['tenant_owner_id'] = $actor->tenantId();
+        $data['role'] = 'agent';
+
+        return $this->repository->create($data);
+    }
+
+    /** @param array<string, mixed> $data */
+    public function updateUser(CrmUser $actor, int $id, array $data): CrmUser
+    {
+        $user = $this->findForUser($actor, $id);
+        $data = $this->normalize($data);
+        unset($data['tenant_owner_id'], $data['role'], $data['subscription_ends_at']);
 
         if (empty($data['password'])) {
             unset($data['password']);
         }
 
-        $user->update($data);
+        return $this->repository->update($user, $data);
+    }
 
-        return $user->refresh();
+    public function deleteUser(CrmUser $actor, int $id): void
+    {
+        $user = $this->findForUser($actor, $id);
+        abort_if($user->id === $actor->id || $user->id === $actor->tenantId(), 422);
+        $image = $user->image;
+        $this->repository->delete($user);
+        deleteFile($image);
     }
 
     /** @param array<string, mixed> $data */
@@ -53,7 +74,6 @@ class CrmUsersService extends MainService
         $data = $this->clearRequest($data);
         $data['is_active'] = $isActive;
         $data['permissions'] = $permissions;
-        $data['role'] = $data['role'] ?? 'agent';
 
         return $data;
     }

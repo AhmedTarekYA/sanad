@@ -25,7 +25,7 @@ class EnsureCrmSubscriptionIsActive
 
         $user = $this->accounts->find((int) Auth::guard('crm')->id());
 
-        if ($user === null || ! $user->is_active) {
+        if ($user === null || ! $this->accounts->isActive($user)) {
             Auth::guard('crm')->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
