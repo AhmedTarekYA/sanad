@@ -456,6 +456,12 @@ body.crm-app[data-pc-theme="light"] .pc-sidebar.wb-crm-compact .pc-caption label
     .pc-sidebar.wb-crm-compact.wb-crm-pinned .wb-crm-sidebar-handle i {
         transform: rotate(180deg);
     }
+    [data-pc-direction="rtl"] .pc-sidebar.wb-crm-compact .wb-crm-sidebar-handle i {
+        transform: rotate(180deg);
+    }
+    [data-pc-direction="rtl"] .pc-sidebar.wb-crm-compact.wb-crm-pinned .wb-crm-sidebar-handle i {
+        transform: none;
+    }
     .pc-sidebar.wb-crm-compact.wb-crm-pinned ~ .pc-container,
     .pc-sidebar.wb-crm-compact.wb-crm-pinned ~ .pc-footer {
         margin-left: 158px !important;
