@@ -29,7 +29,9 @@ class WhatsappChatController extends Controller
             ->get(['id', 'name', 'phone_number_id', 'is_active']);
 
         $accountId = $request->filled('account_id') ? (int) $request->query('account_id') : null;
-        $conversationId = $request->filled('conversation') ? (int) $request->query('conversation') : null;
+        $conversationId = $request->filled('conversation_id')
+            ? (int) $request->query('conversation_id')
+            : ($request->filled('conversation') ? (int) $request->query('conversation') : null);
         $waId = trim((string) $request->query('wa_id', ''));
 
         if ($waId !== '') {
@@ -46,6 +48,7 @@ class WhatsappChatController extends Controller
         ]);
 
         $activeConversation = null;
+        $activeContact = null;
         $messages = collect();
         $messagesHasMore = false;
         $messagesNextBeforeId = null;
@@ -53,6 +56,7 @@ class WhatsappChatController extends Controller
         if ($conversationId !== null) {
             $thread = $service->conversationMessages($user->tenantId(), $conversationId, null, 50);
             $activeConversation = $thread['conversation'];
+            $activeContact = $thread['contact'];
             $messages = $thread['items']->sortBy('id')->values();
             $messagesHasMore = $thread['has_more'];
             $messagesNextBeforeId = $thread['next_before_id'];
@@ -63,6 +67,7 @@ class WhatsappChatController extends Controller
             'accounts' => $accounts,
             'conversations' => $conversations['items'],
             'activeConversation' => $activeConversation,
+            'activeContact' => $activeContact,
             'messages' => $messages,
             'messagesHasMore' => $messagesHasMore,
             'messagesNextBeforeId' => $messagesNextBeforeId,

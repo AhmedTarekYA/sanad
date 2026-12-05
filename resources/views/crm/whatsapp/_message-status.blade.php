@@ -11,7 +11,10 @@
             @if ($contactAvatar)
                 <img src="{{ $contactAvatar }}" alt="">
             @else
-                {{ $contactInitial }}
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <path d="M2 10s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5Z" stroke="currentColor" stroke-width="1.5"/>
+                    <circle cx="10" cy="10" r="2.5" stroke="currentColor" stroke-width="1.5"/>
+                </svg>
             @endif
         @else
             <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">

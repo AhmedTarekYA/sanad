@@ -1423,10 +1423,10 @@
         .wb-status.is-read .wb-status-icon {
             overflow: hidden;
             border-radius: 50%;
-            background: var(--wb-panel);
-            color: var(--wb-text);
-            font-size: 9px;
-            font-weight: 600;
+            width: 18px;
+            height: 18px;
+            flex-basis: 18px;
+            color: inherit;
             line-height: 1;
         }
 
@@ -4296,6 +4296,7 @@
         data-active-contact-id="{{ isset($activeContact) && $activeContact ? $activeContact->id : '' }}"
         data-active-contact-name="{{ isset($activeName) && $activeName ? $activeName : '' }}"
         data-active-contact-avatar="{{ isset($activeContact) && $activeContact && $activeContact->profile_pic ? $activeContact->profile_pic : '' }}"
+        data-crm-user-avatar="{{ $crmUser?->image ? $crmUserAvatar : '' }}"
         data-crm-user-name="{{ $crmUserName }}" data-crm-user-initial="{{ $crmUserInitial }}"
         data-send-message-url="{{ route('crm.whatsapp_chat.store', [], false) }}"
         data-quick-replies-url="{{ route('crm.whatsapp_chat.quickReplies', [], false) }}"
@@ -4615,11 +4616,12 @@
                                     $time = $msg->wa_timestamp
                                         ? $msg->wa_timestamp->locale(app()->getLocale())->isoFormat('hh:mm A')
                                         : ($msg->created_at ? $msg->created_at->locale(app()->getLocale())->isoFormat('hh:mm A') : '');
+                                    $recordedSender = $msg->sender ?: $msg->crmUser;
                                     $messageSender = $isOut
-                                        ? $crmUserName
+                                        ? ($recordedSender?->name ?: $crmUserName)
                                         : (isset($activeName) && $activeName ? $activeName : (isset($activeContact) && $activeContact ? ($activeContact->name ?: $activeContact->wa_id) : ''));
                                     $messageSenderInitial = mb_substr((string) $messageSender, 0, 1);
-                                    $messageAvatar = $isOut ? null : ($activeContact && $activeContact->profile_pic ? $activeContact->profile_pic : null);
+                                    $messageAvatar = $isOut ? ($recordedSender?->image ? $recordedSender->image_url : null) : ($activeContact && $activeContact->profile_pic ? $activeContact->profile_pic : null);
                                     $messageType = (string) $msg->type;
                                     $mediaLabel = match ($messageType) {
                                         'image' => __('whatsapp_image'),
@@ -5150,9 +5152,10 @@
             })();
             const currentLocale = root && root.dataset.locale ? root.dataset.locale : (document.documentElement.lang || 'en');
             const chatOutgoingName = root && root.dataset.crmUserName ? root.dataset.crmUserName : '';
+            const chatOutgoingAvatar = root && root.dataset.crmUserAvatar ? root.dataset.crmUserAvatar : '';
             const chatOutgoingInitial = root && root.dataset.crmUserInitial ? root.dataset.crmUserInitial : '';
-            const chatIncomingName = root && root.dataset.activeContactName ? root.dataset.activeContactName : '';
-            const chatIncomingAvatar = root && root.dataset.activeContactAvatar ? root.dataset.activeContactAvatar : '';
+            let chatIncomingName = root && root.dataset.activeContactName ? root.dataset.activeContactName : '';
+            let chatIncomingAvatar = root && root.dataset.activeContactAvatar ? root.dataset.activeContactAvatar : '';
             const chatIndexUrl = root ? root.dataset.chatIndexUrl : '';
             const convUrl = root ? root.dataset.conversationsUrl : '';
             const msgUrlTemplate = root ? root.dataset.messagesUrlTemplate : '';
@@ -5260,6 +5263,8 @@
                     currentAvatar.outerHTML = avatarHtml(conversation ? conversation.profile_pic : '', name);
                 }
 
+                chatIncomingName = name;
+                chatIncomingAvatar = conversation && conversation.profile_pic ? conversation.profile_pic : '';
                 const nameEl = document.querySelector('.wb-chat-header .wb-contact-name');
                 const statusEl = document.querySelector('.wb-chat-header .wb-contact-status');
                 if (nameEl) nameEl.textContent = name;
@@ -5657,10 +5662,9 @@
                 let icon = '';
                 if (state === 'read') {
                     const avatar = document.querySelector('.wb-chat-head-left .wb-avatar img');
-                    const name = document.querySelector('.wb-chat-head-left .wb-contact-name');
                     icon = avatar
                         ? '<img src="' + escapeHtml(avatar.getAttribute('src')) + '" alt="">'
-                        : escapeHtml(initials(name ? name.textContent.trim() : ''));
+                        : '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M2 10s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5Z" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="10" r="2.5" stroke="currentColor" stroke-width="1.5"/></svg>';
                 } else if (state === 'failed') {
                     icon = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="currentColor"/><path d="M8 4.5v4M8 11h.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
                 } else {
@@ -5874,9 +5878,12 @@
                                     (raw && raw.context && raw.context.message_id ? String(raw.context.message_id) : ''));
                         const replied = replyToWamid ? (byWamid[replyToWamid] || null) : null;
                         const isDeleted = msg && msg.message_status ? String(msg.message_status).trim().toLowerCase() === 'deleted' : false;
-                        const msgSender = isOut ? chatOutgoingName : chatIncomingName;
-                        const msgSenderInitial = isOut ? chatOutgoingInitial : initials(chatIncomingName);
-                        const msgAvatar = isOut ? '' : chatIncomingAvatar;
+                        const recordedSender = msg.sender || msg.crm_user || null;
+                        const msgSender = isOut ? (recordedSender ? recordedSender.name : chatOutgoingName) : chatIncomingName;
+                        const msgSenderInitial = initials(msgSender);
+                        const msgAvatar = isOut
+                            ? (recordedSender ? (recordedSender.image ? recordedSender.image_url : '') : chatOutgoingAvatar)
+                            : chatIncomingAvatar;
                         html += '<div class="wb-msg ' + (isOut ? 'wb-msg--out' : 'wb-msg--in') + '" data-message-id="' + escapeHtml(msg.id) + '">';
                         html += '<div class="wb-msg-avatar">' + (msgAvatar ? '<img src="' + escapeHtml(msgAvatar) + '" alt="avatar">' : escapeHtml(msgSenderInitial)) + '</div>';
                         html += '<div class="wb-msg-body">';
@@ -8264,7 +8271,8 @@
                             updateActiveConversationUi({
                                 wa_id: metaCache.conversation ? metaCache.conversation.wa_id : '',
                                 display_name: metaCache.conversation ? metaCache.conversation.display_name : '',
-                                last_activity: metaCache.conversation ? metaCache.conversation.last_activity : null
+                                last_activity: metaCache.conversation ? metaCache.conversation.last_activity : null,
+                                profile_pic: metaCache.conversation ? metaCache.conversation.profile_pic : null
                             });
                             renderMeta(metaCache);
                         }

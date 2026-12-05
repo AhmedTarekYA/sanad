@@ -14,6 +14,7 @@ use App\Models\CRM\WhatsappConversationNote;
 use App\Models\CRM\WhatsappMessage;
 use App\Models\CRM\WhatsappQuickReply;
 use App\Repositories\Contracts\WhatsappBusinessRepositoryInterface;
+use App\Repositories\CRM\WhatsappMessageRepository;
 use App\Services\CRM\WhatsappReplySuggestionService;
 use App\Services\CRM\WhatsappServiceWindowService;
 use App\Services\MainService;
@@ -37,6 +38,7 @@ class WhatsappChatService extends MainService
         private WhatsappQuickReplyService $quickReplyService,
         private WhatsappReplySuggestionService $replySuggestionService,
         private WhatsappServiceWindowService $serviceWindow,
+        private WhatsappMessageRepository $messageRepository,
     ) {}
 
     public function resolveActiveSetting(int $crmUserId, ?int $accountId = null): WhatsappBusinessSetting
@@ -1110,16 +1112,7 @@ class WhatsappChatService extends MainService
             $conversation->forceFill(['unread_count' => 0])->save();
         }
 
-        $query = WhatsappMessage::query()
-            ->where('conversation_id', $conversation->id)
-            ->where('crm_user_id', $crmUserId)
-            ->orderByDesc('id');
-
-        if ($beforeId !== null) {
-            $query->where('id', '<', $beforeId);
-        }
-
-        $items = $query->limit($limit + 1)->get();
+        $items = $this->messageRepository->pageForConversation($crmUserId, $conversation->id, $beforeId, $limit + 1);
 
         $hasMore = $items->count() > $limit;
         if ($hasMore) {
@@ -1131,6 +1124,7 @@ class WhatsappChatService extends MainService
             'items' => $items,
             'has_more' => $hasMore,
             'next_before_id' => $items->last()?->id,
+            'contact' => $this->messageRepository->contact($crmUserId, $conversation->wa_id),
         ];
     }
 
@@ -1309,10 +1303,7 @@ class WhatsappChatService extends MainService
         $conversation = $this->findOwnedConversation($crmUserId, $conversationId);
         $conversation->load(['tags:id,name,color', 'whatsappBusinessSetting:id,name,phone_number_id']);
 
-        $contact = WhatsappContact::query()
-            ->where('wa_id', $conversation->wa_id)
-            ->where('crm_user_id', $crmUserId)
-            ->first();
+        $contact = $this->messageRepository->contact($crmUserId, $conversation->wa_id);
 
         $contactNotes = $contact
             ? CrmContactNote::query()
@@ -1346,6 +1337,7 @@ class WhatsappChatService extends MainService
             'conversation' => [
                 'id' => $conversation->id,
                 'wa_id' => $conversation->wa_id,
+                'profile_pic' => $contact?->profile_pic,
                 'display_name' => $conversation->display_name,
                 'whatsapp_business_setting_id' => $conversation->whatsapp_business_setting_id,
                 'status' => $conversation->status ?: 'open',
