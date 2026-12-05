@@ -18,6 +18,7 @@ class CrmSaleRequest extends MainRequest
             'price' => ['nullable', 'numeric', 'min:0'],
             'team_member_id' => ['nullable', 'integer', Rule::exists('crm_team_members', 'id')->where('crm_user_id', $tenantId)],
             'appointment_at' => ['nullable', 'date'],
+            'timezone' => ['nullable', 'timezone'],
         ];
     }
 

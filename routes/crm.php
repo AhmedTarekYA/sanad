@@ -129,6 +129,7 @@ Route::domain(config('app.crm_domain'))->name('crm.')->middleware(SetCrmLocale::
         Route::put('/team/{id}', [CrmTeamMembersController::class, 'update'])->whereNumber('id')->name('team.update');
         Route::delete('/team/{id}', [CrmTeamMembersController::class, 'destroy'])->whereNumber('id')->name('team.destroy');
         Route::get('/team/{id}/schedule', [CrmTeamMembersController::class, 'schedule'])->whereNumber('id')->name('team.schedule');
+        Route::get('/team/{id}/appointment-slots', [CrmTeamMembersController::class, 'appointmentSlots'])->whereNumber('id')->name('team.appointment_slots');
         Route::put('/team/{id}/schedule', [CrmTeamMembersController::class, 'updateSchedule'])->whereNumber('id')->name('team.schedule.update');
 
         Route::post('/logout', [CrmAuthController::class, 'logout'])->name('logout');

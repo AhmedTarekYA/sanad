@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\CRM;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CRM\CrmAppointmentSlotsRequest;
 use App\Http\Requests\CRM\CrmTeamMemberRequest;
 use App\Http\Requests\CRM\CrmTeamMemberScheduleRequest;
 use App\Services\CRM\CrmTeamMembersService;
@@ -81,6 +82,19 @@ class CrmTeamMembersController extends Controller
             'pageTitle' => __('crm_team_schedule'),
             'member' => $member,
         ]);
+    }
+
+    public function appointmentSlots(CrmAppointmentSlotsRequest $request, int $id, CrmTeamMembersService $service): JsonResponse
+    {
+        $validated = $request->validated();
+        $slots = $service->appointmentSlotsForDate(
+            Auth::guard('crm')->user()->tenantId(),
+            $id,
+            $validated['date'],
+            $validated['timezone'],
+        );
+
+        return jsonSuccess(['slots' => $slots]);
     }
 
     public function updateSchedule(CrmTeamMemberScheduleRequest $request, int $id, CrmTeamMembersService $service): JsonResponse

@@ -22,7 +22,9 @@
         </div>
         <div class="col-md-6">
             <label for="crm-sale-team-member" class="form-label fw-semibold">{{ __('crm_sales_fields.assignee') }} <span class="text-muted small">({{ __('crm_sales_fields.optional') }})</span></label>
-            <select id="crm-sale-team-member" name="team_member_id" class="form-select" aria-describedby="crm-sale-team-member-hint crm-sale-team-member-id-error">
+            <select id="crm-sale-team-member" name="team_member_id" class="form-select"
+                data-slots-url="{{ route('crm.team.appointment_slots', ['id' => 'TEAM_MEMBER_ID']) }}"
+                aria-describedby="crm-sale-team-member-hint crm-sale-team-member-id-error">
                 <option value="">{{ __('crm_sales_fields.unassigned') }}</option>
                 @foreach($teamMembers as $member)
                     <option value="{{ $member->id }}" @selected((string) old('team_member_id', $sale?->team_member_id) === (string) $member->id)>{{ $member->name }}{{ $member->is_active ? '' : ' ('.__('inactive').')' }}</option>
@@ -32,11 +34,30 @@
             <div class="invalid-feedback" id="crm-sale-team-member-id-error"></div>
         </div>
         <div class="col-md-6">
-            <label for="crm-sale-appointment" class="form-label fw-semibold">{{ __('crm_sales_fields.appointment_at') }} <span class="text-muted small">({{ __('crm_sales_fields.optional') }})</span></label>
-            <input type="datetime-local" id="crm-sale-appointment" name="appointment_at" class="form-control" dir="ltr"
-                value="{{ old('appointment_at', $sale?->appointment_at?->format('Y-m-d\TH:i')) }}"
-                data-initial-appointment="{{ session()->hasOldInput('appointment_at') ? '' : $sale?->appointment_at?->toIso8601String() }}"
-                aria-describedby="crm-sale-appointment-hint crm-sale-appointment-at-error">
+            <label for="crm-sale-manual-appointment" class="form-label fw-semibold">{{ __('crm_sales_fields.appointment_at') }} <span class="text-muted small">({{ __('crm_sales_fields.optional') }})</span></label>
+            <input type="hidden" id="crm-sale-appointment" name="appointment_at"
+                data-initial-appointment="{{ session()->hasOldInput('appointment_at') ? '' : $sale?->appointment_at?->toIso8601String() }}">
+            <input type="hidden" id="crm-sale-timezone" name="timezone">
+            <input type="datetime-local" id="crm-sale-manual-appointment" class="form-control" dir="ltr"
+                aria-describedby="crm-sale-appointment-hint crm-sale-appointment-at-error"
+                value="{{ old('appointment_at', $sale?->appointment_at?->format('Y-m-d\TH:i')) }}">
+            <div id="crm-sale-scheduled-appointment" class="d-none">
+                <div class="row g-2">
+                    <div class="col-sm-6">
+                        <label for="crm-sale-appointment-date" class="form-label small">{{ __('crm_sales_fields.appointment_date') }}</label>
+                        <input type="date" id="crm-sale-appointment-date" class="form-control" dir="ltr"
+                            aria-describedby="crm-sale-appointment-hint crm-sale-appointment-at-error">
+                    </div>
+                    <div class="col-sm-6">
+                        <label for="crm-sale-appointment-slot" class="form-label small">{{ __('crm_sales_fields.appointment_time') }}</label>
+                        <select id="crm-sale-appointment-slot" class="form-select" dir="ltr" disabled
+                            aria-describedby="crm-sale-appointment-hint crm-sale-appointment-at-error">
+                            <option value="">{{ __('crm_sales_fields.appointment_select_date') }}</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="crm-sale-appointment-status" class="visually-hidden" role="status" aria-live="polite"></div>
+            </div>
             <div class="form-text" id="crm-sale-appointment-hint">{{ __('crm_sales_fields.appointment_hint') }}</div>
             <div class="invalid-feedback" id="crm-sale-appointment-at-error"></div>
         </div>

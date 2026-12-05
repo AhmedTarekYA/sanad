@@ -7,6 +7,7 @@ use App\Models\CRM\CrmUser;
 use App\Repositories\CRM\CrmSaleRepository;
 use App\Services\MainService;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Carbon;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -15,7 +16,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CrmSaleService extends MainService
 {
-    public function __construct(CrmSale $model, private CrmSaleRepository $repository)
+    public function __construct(CrmSale $model, private CrmSaleRepository $repository, private CrmTeamMembersService $teamMembersService)
     {
         $this->model = $model;
     }
@@ -97,8 +98,9 @@ class CrmSaleService extends MainService
     }
 
     /** @param array<string, mixed> $data */
-    public function storeForUser(int $crmUserId, array $data): CrmSale
+    public function storeForUser(int $crmUserId, int $tenantId, array $data): CrmSale
     {
+        $this->assertAppointmentMatchesSchedule($tenantId, $data);
         $data = $this->normalize($data);
         $data['crm_user_id'] = $crmUserId;
 
@@ -109,10 +111,41 @@ class CrmSaleService extends MainService
     public function updateForTenant(int $tenantId, int $id, array $data): CrmSale
     {
         $sale = $this->findForTenant($tenantId, $id);
+        $this->assertAppointmentMatchesSchedule($tenantId, $data, $sale);
         $data = $this->normalize($data);
         unset($data['crm_user_id']);
 
         return $this->repository->update($sale, $data);
+    }
+
+    /** @param array<string, mixed> $data */
+    private function assertAppointmentMatchesSchedule(int $tenantId, array $data, ?CrmSale $sale = null): void
+    {
+        $memberId = array_key_exists('team_member_id', $data)
+            ? ($data['team_member_id'] === null ? null : (int) $data['team_member_id'])
+            : $sale?->team_member_id;
+        $appointment = array_key_exists('appointment_at', $data) ? $data['appointment_at'] : $sale?->appointment_at;
+
+        if ($sale !== null) {
+            $assigneeChanged = array_key_exists('team_member_id', $data) && $memberId !== $sale->team_member_id;
+            $appointmentChanged = array_key_exists('appointment_at', $data)
+                && ($appointment ? Carbon::parse($appointment)->timestamp : null) !== $sale->appointment_at?->timestamp;
+
+            if (! $assigneeChanged && ! $appointmentChanged) {
+                return;
+            }
+        }
+
+        if (! $memberId || ! $appointment) {
+            return;
+        }
+
+        $timezone = $data['timezone'] ?? config('app.timezone', 'UTC');
+        if (! $this->teamMembersService->hasAppointmentSlot($tenantId, $memberId, Carbon::parse($appointment)->utc(), $timezone)) {
+            throw new HttpResponseException(jsonValid([
+                'appointment_at' => [__('crm_sales_fields.appointment_unavailable')],
+            ]));
+        }
     }
 
     public function deleteForTenant(int $tenantId, int $id): void
@@ -123,6 +156,7 @@ class CrmSaleService extends MainService
     /** @param array<string, mixed> $data */
     protected function normalize(array $data): array
     {
+        unset($data['timezone']);
         $assignmentFields = array_intersect_key($data, array_flip(['team_member_id', 'appointment_at']));
         $data = $this->clearRequest($data);
 

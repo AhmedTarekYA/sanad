@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Http\Middleware\TrackVisitor;
 use App\Models\CRM\CrmSale;
 use App\Models\CRM\CrmTeamMember;
+use App\Models\CRM\CrmTeamMemberSchedule;
 use App\Models\CRM\CrmUser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -38,6 +39,9 @@ class CrmSaleAssignmentTest extends TestCase
         $owner = CrmUser::factory()->create();
         $employee = CrmUser::factory()->inTenant($owner)->create();
         $teamMember = $this->teamMember($owner);
+        if ($assignTeamMember && $appointment !== null) {
+            $this->schedule($teamMember, 4);
+        }
         $assignment = [];
         if ($assignTeamMember) {
             $assignment['team_member_id'] = $teamMember->id;
@@ -64,6 +68,8 @@ class CrmSaleAssignmentTest extends TestCase
         $employee = CrmUser::factory()->inTenant($owner)->create();
         $first = $this->teamMember($owner, 'First specialist');
         $second = $this->teamMember($owner, 'Second specialist');
+        $this->schedule($first, 4);
+        $this->schedule($second, 5);
         $sale = CrmSale::query()->create(['crm_user_id' => $owner->id, 'team_member_id' => $first->id, 'appointment_at' => '2026-12-10 12:30:00']);
 
         $this->actingAs($employee, 'crm')->putJson(route('crm.crm_sales.update', $sale), [
@@ -162,6 +168,42 @@ class CrmSaleAssignmentTest extends TestCase
         $this->assertDatabaseHas('crm_sales', ['id' => $response->json('data.sale.id'), 'appointment_at' => '2026-12-10 12:30:00']);
     }
 
+    public function test_assigned_appointments_only_use_the_team_members_scheduled_slots(): void
+    {
+        $owner = CrmUser::factory()->create();
+        $employee = CrmUser::factory()->inTenant($owner)->create();
+        $teamMember = $this->teamMember($owner);
+        $this->schedule($teamMember, 4, '09:00', '10:00');
+
+        $this->actingAs($employee, 'crm')->getJson(route('crm.team.appointment_slots', [
+            'id' => $teamMember->id,
+            'date' => '2026-12-10',
+            'timezone' => 'Africa/Cairo',
+        ]))->assertOk()
+            ->assertJsonPath('data.slots.0.label', '09:00')
+            ->assertJsonPath('data.slots.0.value', '2026-12-10T07:00:00+00:00')
+            ->assertJsonPath('data.slots.1.label', '09:30')
+            ->assertJsonCount(2, 'data.slots');
+
+        $this->postJson(route('crm.crm_sales.store'), [
+            'team_member_id' => $teamMember->id,
+            'appointment_at' => '2026-12-10T08:00:00Z',
+            'timezone' => 'Africa/Cairo',
+        ])->assertUnprocessable()->assertJsonStructure(['data' => ['appointment_at']]);
+
+        $this->postJson(route('crm.crm_sales.store'), [
+            'team_member_id' => $teamMember->id,
+            'appointment_at' => '2026-12-10T07:15:00Z',
+            'timezone' => 'Africa/Cairo',
+        ])->assertUnprocessable()->assertJsonStructure(['data' => ['appointment_at']]);
+
+        $this->postJson(route('crm.crm_sales.store'), [
+            'team_member_id' => $teamMember->id,
+            'appointment_at' => '2026-12-10T07:30:00Z',
+            'timezone' => 'Africa/Cairo',
+        ])->assertJsonPath('code', 201);
+    }
+
     public function test_deleting_an_assigned_team_member_keeps_the_sale_and_its_appointment(): void
     {
         $owner = CrmUser::factory()->create();
@@ -177,5 +219,16 @@ class CrmSaleAssignmentTest extends TestCase
     private function teamMember(CrmUser $owner, string $name = 'Specialist'): CrmTeamMember
     {
         return CrmTeamMember::query()->create(['crm_user_id' => $owner->id, 'name' => $name, 'is_active' => true, 'session_duration' => 30]);
+    }
+
+    private function schedule(CrmTeamMember $member, int $dayOfWeek, string $startTime = '09:00', string $endTime = '17:00'): void
+    {
+        CrmTeamMemberSchedule::query()->create([
+            'team_member_id' => $member->id,
+            'day_of_week' => $dayOfWeek,
+            'start_time' => $startTime,
+            'end_time' => $endTime,
+            'is_active' => true,
+        ]);
     }
 }
