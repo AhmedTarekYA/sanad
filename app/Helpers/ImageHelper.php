@@ -1,6 +1,7 @@
 <?php
 
 use App\Helpers\ConstantHelper;
+use Illuminate\Support\Facades\Storage;
 use Intervention\Image\Drivers\Gd\Driver as GdDriver;
 use Intervention\Image\Encoders\WebpEncoder;
 use Intervention\Image\ImageManager;
@@ -86,7 +87,7 @@ if (! function_exists('showFile')) {
             return $default;
         }
 
-        if (file_exists(public_path('/storage/'.$fileFullPath))) {
+        if (Storage::disk('public')->exists($fileFullPath)) {
             return asset('/storage/'.$fileFullPath);
         }
 
