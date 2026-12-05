@@ -5,12 +5,16 @@ namespace App\Services\Sanad;
 use App\Models\CRM\CrmUser;
 use App\Models\CRM\WhatsappBroadcast;
 use App\Models\CRM\WhatsappBroadcastRecipient;
-use App\Models\CRM\WhatsappBusinessSetting;
 use App\Models\CRM\WhatsappContact;
 use App\Models\CRM\WhatsappQuickReply;
+use App\Repositories\CRM\WhatsappBroadcastRepository;
+use App\Services\CRM\WhatsappServiceWindowService;
 use App\Services\MainService;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
 use Throwable;
 
 class WhatsappBroadcastService extends MainService
@@ -18,6 +22,8 @@ class WhatsappBroadcastService extends MainService
     public function __construct(
         protected WhatsappBroadcast $broadcast,
         protected WhatsappChatService $chatService,
+        protected WhatsappServiceWindowService $templateService,
+        protected WhatsappBroadcastRepository $repository,
     ) {
         $this->model = $broadcast;
         $this->fileFolder = null;
@@ -34,80 +40,76 @@ class WhatsappBroadcastService extends MainService
             ->get();
     }
 
-    public function accountsForUser(CrmUser $user): Collection
+    /** @return array{templates: array<int, array<string, mixed>>, has_templates: bool, errors: array<int, string>} */
+    public function templateOptionsForUser(CrmUser $user): array
     {
-        return WhatsappBusinessSetting::query()
-            ->where('crm_user_id', $user->tenantId())
-            ->orderBy('id')
-            ->get(['id', 'name', 'phone_number_id', 'is_active']);
+        $templates = [];
+        $hasTemplates = false;
+        $errors = [];
+        foreach ($this->templateService->accounts($user->tenantId()) as $account) {
+            try {
+                $catalog = $this->templateService->accountCatalog($user->tenantId(), $account->id);
+                $hasTemplates = $hasTemplates || $catalog['statuses'] !== [];
+                foreach ($catalog['items'] as $template) {
+                    $templates[] = array_merge($template, [
+                        'account_id' => $account->id, 'account_name' => $account->name ?: $account->phone_number_id,
+                    ]);
+                }
+            } catch (ConnectionException) {
+                $errors[] = __('whatsapp_window.broadcast_load_error');
+            } catch (RuntimeException $exception) {
+                $errors[] = $exception->getMessage();
+            }
+        }
+
+        return ['templates' => $templates, 'has_templates' => $hasTemplates, 'errors' => array_values(array_unique($errors))];
     }
 
-    public function quickRepliesForUser(CrmUser $user): Collection
-    {
-        return WhatsappQuickReply::query()
-            ->where('crm_user_id', $user->tenantId())
-            ->where('is_active', true)
-            ->orderByDesc('id')
-            ->limit(100)
-            ->get(['id', 'title', 'body']);
-    }
-
-    /**
-     * @param  array<string, mixed>  $data
-     */
+    /** @param array<string, mixed> $data */
     public function storeForUser(CrmUser $user, array $data): WhatsappBroadcast
     {
-        $type = (string) $data['type'];
-        $scheduledAt = $type === 'scheduled' && ! empty($data['scheduled_at'])
-            ? Carbon::parse($data['scheduled_at'])
-            : null;
+        abort_unless($user->canAccess('whatsapp_broadcasts'), 403);
 
-        return $this->broadcast->query()->create([
-            'crm_user_id' => $user->tenantId(),
-            'whatsapp_business_setting_id' => $data['account_id'] ?? null,
-            'title' => trim((string) $data['title']),
-            'type' => $type,
-            'message_body' => $type === 'template' ? null : trim((string) ($data['message_body'] ?? '')),
-            'template_name' => $type === 'template' ? trim((string) ($data['template_name'] ?? '')) : null,
-            'template_language' => $type === 'template' ? ($data['template_language'] ?? 'ar') : null,
-            'button_quick_reply_ids' => $type === 'template' ? [] : $this->normalizedButtonIds($user, $data['button_quick_reply_ids'] ?? []),
-            'scheduled_at' => $scheduledAt,
-            'status' => $type === 'scheduled' ? 'scheduled' : 'draft',
-            'audience_count' => 0,
-            'delivered_count' => 0,
-            'failed_count' => 0,
+        return $this->repository->save($user->tenantId(), null, $this->templateAttributes($user, $data) + [
+            'audience_count' => 0, 'delivered_count' => 0, 'failed_count' => 0,
         ]);
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     */
+    /** @param array<string, mixed> $data */
     public function updateForUser(CrmUser $user, int $id, array $data): WhatsappBroadcast
     {
+        abort_unless($user->canAccess('whatsapp_broadcasts'), 403);
         $broadcast = $this->findForUser($user, $id);
-
         abort_if($broadcast === null, 404);
+        abort_if(in_array($broadcast->status, ['sent', 'canceled', 'sending'], true), 422);
 
-        $type = (string) $data['type'];
-        $scheduledAt = $type === 'scheduled' && ! empty($data['scheduled_at'])
-            ? Carbon::parse($data['scheduled_at'])
-            : null;
+        return $this->repository->save($user->tenantId(), $id, $this->templateAttributes($user, $data));
+    }
 
-        $broadcast->fill([
-            'whatsapp_business_setting_id' => $data['account_id'] ?? null,
-            'title' => trim((string) $data['title']),
-            'type' => $type,
-            'message_body' => $type === 'template' ? null : trim((string) ($data['message_body'] ?? '')),
-            'template_name' => $type === 'template' ? trim((string) ($data['template_name'] ?? '')) : null,
-            'template_language' => $type === 'template' ? ($data['template_language'] ?? 'ar') : null,
-            'button_quick_reply_ids' => $type === 'template' ? [] : $this->normalizedButtonIds($user, $data['button_quick_reply_ids'] ?? []),
-            'scheduled_at' => $scheduledAt,
-            'status' => $type === 'scheduled' ? 'scheduled' : 'draft',
-        ]);
+    /** @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    private function templateAttributes(CrmUser $user, array $data): array
+    {
+        try {
+            $this->templateService->prepareAccountTemplate($user->tenantId(), (int) $data['account_id'], [
+                'template_name' => $data['template_name'], 'language' => $data['template_language'],
+                'parameters' => $data['template_parameters'] ?? [],
+            ]);
+        } catch (ConnectionException) {
+            throw ValidationException::withMessages(['template_name' => __('whatsapp_window.broadcast_load_error')]);
+        } catch (RuntimeException $exception) {
+            throw ValidationException::withMessages(['template_name' => $exception->getMessage()]);
+        }
+        $scheduledAt = $data['type'] === 'scheduled' ? Carbon::parse($data['scheduled_at']) : null;
 
-        $broadcast->save();
-
-        return $broadcast->fresh(['whatsappBusinessSetting:id,name,phone_number_id']);
+        return [
+            'whatsapp_business_setting_id' => $data['account_id'], 'title' => trim($data['title']),
+            'type' => $data['type'], 'message_body' => null, 'button_quick_reply_ids' => [],
+            'template_name' => $data['template_name'], 'template_language' => $data['template_language'],
+            'template_parameters' => $data['template_parameters'] ?? [],
+            'scheduled_at' => $scheduledAt, 'status' => $scheduledAt ? 'scheduled' : 'draft',
+        ];
     }
 
     public function findForUser(CrmUser $user, int $id): ?WhatsappBroadcast
@@ -228,6 +230,13 @@ class WhatsappBroadcastService extends MainService
             return;
         }
 
+        $preparedTemplate = $broadcast->template_name ? $this->templateService->prepareAccountTemplate(
+            (int) $broadcast->crm_user_id, (int) $broadcast->whatsapp_business_setting_id, [
+                'template_name' => $broadcast->template_name, 'language' => $broadcast->template_language,
+                'parameters' => $broadcast->template_parameters ?? [],
+            ]
+        ) : null;
+
         $broadcast->status = 'sending';
         $broadcast->save();
 
@@ -245,7 +254,7 @@ class WhatsappBroadcastService extends MainService
             ->where('crm_user_id', $userId)
             ->select(['wa_id'])
             ->orderBy('wa_id')
-            ->chunk(200, function ($contacts) use ($broadcast, $userId, $accountId, $buttons, &$sent, &$failed, &$audience): void {
+            ->chunk(200, function ($contacts) use ($broadcast, $userId, $accountId, $buttons, $preparedTemplate, &$sent, &$failed, &$audience): void {
                 foreach ($contacts as $contact) {
                     $waId = trim((string) $contact->wa_id);
 
@@ -270,7 +279,7 @@ class WhatsappBroadcastService extends MainService
                     );
 
                     try {
-                        $result = $this->dispatchMessage($broadcast, $userId, $waId, $accountId, $buttons);
+                        $result = $this->dispatchMessage($broadcast, $userId, $waId, $accountId, $buttons, $preparedTemplate);
 
                         $recipient->status = 'sent';
                         $recipient->wamid = data_get($result, 'messages.0.id');
@@ -303,15 +312,18 @@ class WhatsappBroadcastService extends MainService
         int $userId,
         string $waId,
         ?int $accountId,
-        array $buttons
+        array $buttons,
+        ?array $preparedTemplate = null,
     ): array {
-        if ($broadcast->type === 'template') {
+        if ($preparedTemplate !== null) {
             return $this->chatService->sendTemplateMessage(
                 $userId,
                 $waId,
                 (string) $broadcast->template_name,
                 $broadcast->template_language ?: 'ar',
-                $accountId
+                $accountId,
+                $preparedTemplate['components'],
+                $preparedTemplate['preview'],
             );
         }
 

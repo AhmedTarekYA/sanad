@@ -160,28 +160,17 @@ class CrmTest extends TestCase
             ->assertDontSee('Other customer account');
     }
 
-    public function test_new_broadcast_hides_account_selection_and_can_be_saved_without_an_account_choice(): void
+    public function test_new_broadcast_requires_an_account_and_approved_template(): void
     {
         $this->withoutMiddleware(TrackVisitor::class);
-
         $user = CrmUser::factory()->create();
-
         $this->actingAs($user, 'crm')->get(route('crm.whatsapp_broadcasts'))
-            ->assertOk()
-            ->assertSee('id="wa-bc-account-wrap" hidden', false);
-
+            ->assertOk()->assertSee(route('crm.whatsapp_chat.templates.manage'))
+            ->assertDontSee('id="wa-bc-add"', false);
         $this->postJson(route('crm.whatsapp_broadcasts.store'), [
-            'title' => 'Customer campaign',
-            'type' => 'immediate',
-            'message_body' => 'Campaign message',
-        ])->assertSuccessful();
-
-        $this->assertDatabaseHas('whatsapp_broadcasts', [
-            'crm_user_id' => $user->id,
-            'title' => 'Customer campaign',
-            'whatsapp_business_setting_id' => null,
-            'status' => 'draft',
-        ]);
+            'title' => 'Customer campaign', 'type' => 'immediate', 'message_body' => 'Campaign message',
+        ])->assertUnprocessable();
+        $this->assertDatabaseCount('whatsapp_broadcasts', 0);
     }
 
     public function test_old_whatsapp_settings_page_redirects_to_setup(): void

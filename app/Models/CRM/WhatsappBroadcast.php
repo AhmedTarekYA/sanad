@@ -15,6 +15,7 @@ use Illuminate\Support\Carbon;
  * @property string $type
  * @property string|null $message_body
  * @property string|null $template_name
+ * @property array<int, string>|null $template_parameters
  * @property string|null $template_language
  * @property array|null $button_quick_reply_ids
  * @property Carbon|null $scheduled_at
@@ -36,6 +37,7 @@ class WhatsappBroadcast extends Model
         'message_body',
         'template_name',
         'template_language',
+        'template_parameters',
         'button_quick_reply_ids',
         'scheduled_at',
         'status',
@@ -49,6 +51,7 @@ class WhatsappBroadcast extends Model
         'scheduled_at' => 'datetime',
         'sent_at' => 'datetime',
         'button_quick_reply_ids' => 'array',
+        'template_parameters' => 'array',
         'audience_count' => 'integer',
         'delivered_count' => 'integer',
         'failed_count' => 'integer',

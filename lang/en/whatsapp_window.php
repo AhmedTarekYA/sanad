@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'broadcast_empty_title' => 'An approved WhatsApp template is required',
+    'broadcast_empty_hint' => 'No templates yet. Open WhatsApp template management, create a template, and wait for Meta approval before starting a campaign.',
+    'broadcast_pending' => 'Templates exist, but none are approved and supported for sending yet. Check their review status in template management.',
+    'broadcast_load_error' => 'Unable to load templates from Meta. Check connection settings and try again.',
+    'broadcast_choose' => 'Choose an approved template',
+    'broadcast_template_hint' => 'The template will be sent from the account shown next to it. Variable values apply to all recipients. Meta fees may apply; only contact recipients who opted in.',
+
     'choose_language' => 'Choose message language',
     'language_ar' => 'Arabic',
     'language_en' => 'English',

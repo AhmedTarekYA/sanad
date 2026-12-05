@@ -178,7 +178,18 @@ class WhatsappServiceWindowService
     public function prepareTemplate(int $tenantId, int $conversationId, array $data): array
     {
         $conversation = $this->repository->conversation($tenantId, $conversationId);
-        $template = collect($this->templates($tenantId, $conversationId))
+
+        return array_merge($this->prepareAccountTemplate($tenantId, $conversation->whatsapp_business_setting_id, $data), [
+            'to' => $conversation->wa_id, 'account_id' => $conversation->whatsapp_business_setting_id,
+        ]);
+    }
+
+    /** @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    public function prepareAccountTemplate(int $tenantId, int $accountId, array $data): array
+    {
+        $template = collect($this->accountCatalog($tenantId, $accountId)['items'])
             ->first(fn (array $item): bool => $item['name'] === $data['template_name'] && $item['language'] === $data['language']);
         if ($template === null) {
             throw ValidationException::withMessages(['template_name' => __('whatsapp_window.invalid_template')]);
@@ -203,7 +214,6 @@ class WhatsappServiceWindowService
         }
 
         return [
-            'to' => $conversation->wa_id, 'account_id' => $conversation->whatsapp_business_setting_id,
             'name' => $template['name'], 'language' => $template['language'], 'preview' => implode("\n", $texts),
             'components' => collect($components)->map(fn (array $parameters, string $type): array => ['type' => $type, 'parameters' => $parameters])->values()->all(),
         ];

@@ -173,10 +173,16 @@ class CrmTenantTest extends TestCase
         $owner = CrmUser::factory()->create();
         $member = CrmUser::factory()->inTenant($owner)->create();
         $otherOwner = CrmUser::factory()->create();
+        $account = $this->createSettings($owner);
+        $account->update(['business_account_id' => 'waba']);
+        Http::fake(['graph.facebook.com/*/waba/message_templates*' => Http::response(['data' => [[
+            'name' => 'shared_campaign', 'language' => 'ar', 'category' => 'MARKETING', 'status' => 'APPROVED',
+            'components' => [['type' => 'BODY', 'text' => 'Hello']],
+        ]]])]);
         $this->actingAs($otherOwner, 'crm')->postJson(route('crm.whatsapp_contacts.store'), ['name' => 'Private customer', 'wa_id' => '201000000002']);
 
         $this->actingAs($member, 'crm')->postJson(route('crm.whatsapp_contacts.store'), ['name' => 'Shared contact', 'wa_id' => '201000000001'])->assertSuccessful();
-        $this->postJson(route('crm.whatsapp_broadcasts.store'), ['title' => 'Shared campaign', 'type' => 'immediate', 'message_body' => 'Hello'])->assertSuccessful();
+        $this->postJson(route('crm.whatsapp_broadcasts.store'), ['title' => 'Shared campaign', 'type' => 'template', 'account_id' => $account->id, 'template_name' => 'shared_campaign', 'template_language' => 'ar'])->assertSuccessful();
         $this->postJson(route('crm.team.store'), ['name' => 'Shared team member', 'session_duration' => 30])->assertSuccessful();
         $this->get(route('crm.whatsapp_business_hours'))->assertOk();
 

@@ -15,11 +15,13 @@ class WhatsappBroadcastController extends Controller
     {
         $user = Auth::guard('crm')->user();
 
+        abort_unless($user->canAccess('whatsapp_broadcasts'), 403);
+        $templateOptions = $service->templateOptionsForUser($user);
+
         return view('crm.whatsapp.broadcasts', [
             'pageTitle' => __('whatsapp_broadcasts'),
             'broadcasts' => $service->listForUser($user),
-            'accounts' => $service->accountsForUser($user),
-            'quickReplies' => $service->quickRepliesForUser($user),
+            'templateOptions' => $templateOptions,
         ]);
     }
 

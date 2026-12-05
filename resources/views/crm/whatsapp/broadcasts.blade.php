@@ -7,6 +7,21 @@
 @endsection
 
 @section('content')
+    @if ($templateOptions['templates'] === [])
+        <div class="card"><div class="card-body text-center py-5">
+            <h5>{{ __('whatsapp_window.broadcast_empty_title') }}</h5>
+            @if ($templateOptions['errors'] !== [])
+                <p role="alert">{{ __('whatsapp_window.broadcast_load_error') }}</p>
+                @foreach ($templateOptions['errors'] as $error)
+                    <p class="text-danger">{{ $error }}</p>
+                @endforeach
+                <a class="btn btn-outline-secondary" href="{{ route('crm.whatsapp_broadcasts') }}">{{ __('whatsapp_window.refresh') }}</a>
+            @else
+                <p class="text-muted">{{ __($templateOptions['has_templates'] ? 'whatsapp_window.broadcast_pending' : 'whatsapp_window.broadcast_empty_hint') }}</p>
+            @endif
+            <a class="btn btn-primary" href="{{ route('crm.whatsapp_chat.templates.manage') }}">{{ __('whatsapp_window.manage_title') }}</a>
+        </div></div>
+    @else
     <div id="whatsapp-broadcasts-root"
          data-store-url="{{ route('crm.whatsapp_broadcasts.store') }}"
          data-update-url-template="{{ route('crm.whatsapp_broadcasts.update', ['id' => '__ID__']) }}"
@@ -21,6 +36,9 @@
          data-t-loading="{{ __('whatsapp_loading') }}"
          data-t-failed="{{ __('whatsapp_failed') }}">
 
+        @foreach ($templateOptions['errors'] as $error)
+            <div class="alert alert-warning" role="alert">{{ $error }}</div>
+        @endforeach
         <div class="row g-3">
             <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <div>
@@ -99,6 +117,7 @@
                                                             data-message-body="{{ $broadcast->message_body }}"
                                                             data-template-name="{{ $broadcast->template_name }}"
                                                             data-template-language="{{ $broadcast->template_language }}"
+                                                            data-template-parameters="{{ json_encode($broadcast->template_parameters ?? []) }}"
                                                             data-button-ids="{{ implode(',', $broadcast->button_quick_reply_ids ?? []) }}"
                                                             data-scheduled-at="{{ $broadcast->scheduled_at?->format('Y-m-d\TH:i') }}"
                                                             title="{{ __('edit') }}">
@@ -136,7 +155,7 @@
             </div>
         </div>
 
-        <div class="modal fade" id="wa-bc-modal" tabindex="-1" aria-hidden="true">
+        <div class="modal fade" id="wa-bc-modal" aria-labelledby="wa-bc-modal-title" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-lg">
                 <div class="modal-content">
                     <div class="modal-header">
@@ -145,29 +164,19 @@
                     </div>
                     <div class="modal-body">
                         <input type="hidden" id="wa-bc-id" value="">
-                        <div id="wa-bc-error" class="alert alert-danger d-none"></div>
+                        <div id="wa-bc-error" role="alert" class="alert alert-danger d-none"></div>
 
                         <div class="row g-3">
                             <div class="col-12" id="wa-bc-title-wrap">
                                 <label class="form-label" for="wa-bc-title">{{ __('whatsapp_broadcast_title') }}</label>
                                 <input type="text" class="form-control" id="wa-bc-title" maxlength="255">
                             </div>
-                            <div class="col-md-5" id="wa-bc-account-wrap" hidden>
-                                <label class="form-label" for="wa-bc-account">{{ __('whatsapp_choose_account') }}</label>
-                                <select class="form-select" id="wa-bc-account">
-                                    <option value="">{{ __('whatsapp_without_account') }}</option>
-                                    @foreach ($accounts as $account)
-                                        <option value="{{ $account->id }}">{{ $account->name ?: $account->phone_number_id }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-
                             <div class="col-md-6">
                                 <label class="form-label" for="wa-bc-type">{{ __('whatsapp_type') }}</label>
                                 <select class="form-select" id="wa-bc-type">
-                                    <option value="immediate">{{ __('whatsapp_immediate') }}</option>
+
                                     <option value="scheduled">{{ __('whatsapp_scheduled') }}</option>
-                                    <option value="template">{{ __('whatsapp_template') }}</option>
+                                    <option value="template">{{ __('whatsapp_immediate') }}</option>
                                 </select>
                             </div>
                             <div class="col-md-6" id="wa-bc-schedule-wrap">
@@ -175,28 +184,17 @@
                                 <input type="datetime-local" class="form-control" id="wa-bc-scheduled-at">
                             </div>
 
-                            <div class="col-12" id="wa-bc-body-wrap">
-                                <label class="form-label" for="wa-bc-body">{{ __('whatsapp_message_text') }}</label>
-                                <textarea class="form-control" id="wa-bc-body" rows="5" maxlength="5000"></textarea>
-                            </div>
-
-                            <div class="col-md-7 d-none" id="wa-bc-template-name-wrap">
-                                <label class="form-label" for="wa-bc-template-name">{{ __('whatsapp_template_name') }}</label>
-                                <input type="text" class="form-control" id="wa-bc-template-name" maxlength="512">
-                            </div>
-                            <div class="col-md-5 d-none" id="wa-bc-template-language-wrap">
-                                <label class="form-label" for="wa-bc-template-language">{{ __('whatsapp_template_language') }}</label>
-                                <input type="text" class="form-control" id="wa-bc-template-language" maxlength="10" placeholder="{{ __('whatsapp_language_example') }}">
-                            </div>
-
-                            <div class="col-12" id="wa-bc-buttons-wrap">
-                                <label class="form-label" for="wa-bc-buttons">{{ __('whatsapp_buttons') }}</label>
-                                <select class="form-select" id="wa-bc-buttons" multiple size="5">
-                                    @foreach ($quickReplies as $quickReply)
-                                        <option value="{{ $quickReply->id }}">{{ $quickReply->title }}</option>
+                            <div class="col-12">
+                                <label class="form-label" for="wa-bc-template-choice">{{ __('whatsapp_window.broadcast_choose') }}</label>
+                                <select class="form-select" id="wa-bc-template-choice" required>
+                                    <option value="">{{ __('whatsapp_window.broadcast_choose') }}</option>
+                                    @foreach ($templateOptions['templates'] as $index => $template)
+                                        <option value="{{ $index }}">{{ $template['name'] }} · {{ $template['language'] }} · {{ $template['account_name'] }}</option>
                                     @endforeach
                                 </select>
-                                <small class="text-muted">{{ __('whatsapp_quick_reply_add_hint') }}</small>
+                                <p id="wa-bc-preview" class="mt-2 text-muted" style="white-space: pre-wrap"></p>
+                                <div id="wa-bc-parameters" class="row g-2"></div>
+                                <small>{{ __('whatsapp_window.broadcast_template_hint') }}</small>
                             </div>
                         </div>
                     </div>
@@ -238,6 +236,7 @@
             </div>
         </div>
     </div>
+    @endif
     @include('crm.partials.help-modal', [
         'title' => __('crm_help_broadcasts_title'),
         'description' => __('crm_help_broadcasts_desc'),
@@ -341,35 +340,46 @@
 
             const typeSelect = document.getElementById('wa-bc-type');
             const scheduleWrap = document.getElementById('wa-bc-schedule-wrap');
-            const bodyWrap = document.getElementById('wa-bc-body-wrap');
-            const templateNameWrap = document.getElementById('wa-bc-template-name-wrap');
-            const templateLanguageWrap = document.getElementById('wa-bc-template-language-wrap');
-            const buttonsWrap = document.getElementById('wa-bc-buttons-wrap');
+            const templates = @json($templateOptions['templates']);
+            const templateChoice = document.getElementById('wa-bc-template-choice');
+            const parameters = document.getElementById('wa-bc-parameters');
+            const selectedTemplate = () => templateChoice.value === '' ? null : templates[Number(templateChoice.value)];
 
             function syncTypeFields() {
-                const type = typeSelect.value;
-                scheduleWrap.classList.toggle('d-none', type !== 'scheduled');
-                bodyWrap.classList.toggle('d-none', type === 'template');
-                templateNameWrap.classList.toggle('d-none', type !== 'template');
-                templateLanguageWrap.classList.toggle('d-none', type !== 'template');
-                buttonsWrap.classList.toggle('d-none', type === 'template');
+                scheduleWrap.classList.toggle('d-none', typeSelect.value !== 'scheduled');
             }
+
+            function syncTemplate(values = []) {
+                const template = selectedTemplate();
+                document.getElementById('wa-bc-preview').textContent = template ? template.text : '';
+                parameters.replaceChildren();
+                (template ? template.fields : []).forEach((field, index) => {
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'col-md-6';
+                    const label = document.createElement('label');
+                    label.className = 'form-label';
+                    label.htmlFor = 'wa-bc-parameter-' + index;
+                    label.textContent = @json(__('whatsapp_window.variable')) + ' ' + field.key + ' (' + field.component + ')';
+                    const input = document.createElement('input');
+                    input.className = 'form-control';
+                    input.id = label.htmlFor;
+                    input.required = true;
+                    input.maxLength = 1024;
+                    input.value = values[index] || '';
+                    wrapper.append(label, input);
+                    parameters.append(wrapper);
+                });
+            }
+            templateChoice.addEventListener('change', () => syncTemplate());
 
             function resetForm() {
                 document.getElementById('wa-bc-id').value = '';
                 document.getElementById('wa-bc-title').value = '';
-                document.getElementById('wa-bc-account').value = '';
-                document.getElementById('wa-bc-account-wrap').hidden = true;
-                document.getElementById('wa-bc-title-wrap').className = 'col-12';
-                typeSelect.value = 'immediate';
-                document.getElementById('wa-bc-body').value = '';
-                document.getElementById('wa-bc-template-name').value = '';
-                document.getElementById('wa-bc-template-language').value = '';
+                typeSelect.value = 'template';
+                templateChoice.value = '';
                 document.getElementById('wa-bc-scheduled-at').value = '';
-                Array.from(document.getElementById('wa-bc-buttons').options).forEach((option) => {
-                    option.selected = false;
-                });
                 document.getElementById('wa-bc-error').classList.add('d-none');
+                syncTemplate();
                 syncTypeFields();
             }
 
@@ -386,22 +396,12 @@
                 document.getElementById('wa-bc-modal-title').textContent = '{{ __('whatsapp_edit_broadcast') }}';
                 document.getElementById('wa-bc-id').value = button.getAttribute('data-id');
                 document.getElementById('wa-bc-title').value = button.getAttribute('data-title') || '';
-                document.getElementById('wa-bc-account').value = button.getAttribute('data-account-id') || '';
-                document.getElementById('wa-bc-account-wrap').hidden = false;
-                document.getElementById('wa-bc-title-wrap').className = 'col-md-7';
-                typeSelect.value = button.getAttribute('data-type') || 'immediate';
-                document.getElementById('wa-bc-body').value = button.getAttribute('data-message-body') || '';
-                document.getElementById('wa-bc-template-name').value = button.getAttribute('data-template-name') || '';
-                document.getElementById('wa-bc-template-language').value = button.getAttribute('data-template-language') || '';
+                typeSelect.value = button.getAttribute('data-type') === 'scheduled' ? 'scheduled' : 'template';
+                const selected = templates.findIndex((template) => String(template.account_id) === button.dataset.accountId
+                    && template.name === button.dataset.templateName && template.language === button.dataset.templateLanguage);
+                templateChoice.value = selected < 0 ? '' : String(selected);
+                syncTemplate(JSON.parse(button.dataset.templateParameters || '[]'));
                 document.getElementById('wa-bc-scheduled-at').value = button.getAttribute('data-scheduled-at') || '';
-
-                const ids = (button.getAttribute('data-button-ids') || '')
-                    .split(',')
-                    .map((value) => value.trim())
-                    .filter(Boolean);
-                Array.from(document.getElementById('wa-bc-buttons').options).forEach((option) => {
-                    option.selected = ids.includes(option.value);
-                });
 
                 syncTypeFields();
                 if (broadcastModal) {
@@ -410,18 +410,15 @@
             }
 
             function payload() {
-                const selectedButtons = Array.from(document.getElementById('wa-bc-buttons').selectedOptions)
-                    .map((option) => Number(option.value));
-
+                const template = selectedTemplate();
                 return {
-                    account_id: document.getElementById('wa-bc-account').value || null,
+                    account_id: template ? template.account_id : null,
                     title: document.getElementById('wa-bc-title').value.trim(),
                     type: typeSelect.value,
-                    message_body: document.getElementById('wa-bc-body').value,
-                    template_name: document.getElementById('wa-bc-template-name').value,
-                    template_language: document.getElementById('wa-bc-template-language').value,
-                    scheduled_at: document.getElementById('wa-bc-scheduled-at').value || null,
-                    button_quick_reply_ids: selectedButtons,
+                    template_name: template ? template.name : '',
+                    template_language: template ? template.language : '',
+                    template_parameters: Array.from(parameters.querySelectorAll('input')).map(input => input.value),
+                    scheduled_at: typeSelect.value === 'scheduled' ? document.getElementById('wa-bc-scheduled-at').value : null,
                 };
             }
 
