@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'contact_save' => 'إضافة لجهات الاتصال',
+    'contact_name' => 'اسم العميل',
+    'contact_confirm' => 'حفظ جهة الاتصال',
+    'contact_name_required' => 'اكتب اسم العميل أولًا.',
+    'contact_saved' => 'تم حفظ جهة الاتصال بنجاح.',
+
     'receipt_uploading' => 'جاري الرفع',
     'receipt_sending' => 'جاري الإرسال',
     'receipt_failed' => 'فشل الإرسال',

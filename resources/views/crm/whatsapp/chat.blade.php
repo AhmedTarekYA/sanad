@@ -4267,6 +4267,7 @@
         data-suggest-reply-url-template="{{ route('crm.whatsapp_chat.suggestReply', ['conversationId' => '__ID__'], false) }}"
         data-message-search-url-template="{{ route('crm.whatsapp_chat.messages.search', ['conversationId' => '__ID__'], false) }}"
         data-csrf-token="{{ csrf_token() }}"
+        data-save-contact-url-template="{{ route('crm.whatsapp_chat.contact.store', ['conversationId' => '__ID__'], false) }}"
         data-meta-url-template="{{ route('crm.whatsapp_chat.meta', ['conversationId' => '__ID__'], false) }}"
         data-tags-url="{{ route('crm.whatsapp_chat.tags.index', [], false) }}"
         data-tags-store-url="{{ route('crm.whatsapp_chat.tags.store', [], false) }}"
@@ -4546,6 +4547,12 @@
                 </div>
 
                 <div class="wb-quick-actions">
+                    @if (auth('crm')->user()->canAccess('whatsapp_contacts'))
+                        <button class="wb-qa-btn" type="button" id="wb-save-contact-btn" {{ isset($activeConversation) && $activeConversation ? '' : 'disabled' }}>
+                            <i class="fal fa-user-plus" aria-hidden="true"></i>
+                            <span>{{ __('whatsapp_window.contact_save') }}</span>
+                        </button>
+                    @endif
                     <button class="wb-qa-btn" type="button" id="wb-tag-btn"><i class="fal fa-tag"></i>
                         {{ __('whatsapp_tag') }}</button>
                     <button class="wb-qa-btn" type="button" id="wb-note-btn"><i class="fal fa-circle-info" aria-hidden="true"></i>
@@ -5206,6 +5213,7 @@
                     'wb-attach-btn',
                     'wb-qr-btn',
                     'wb-offers-btn',
+                    'wb-save-contact-btn',
                     'wb-audio-btn',
                     'wb-ai-suggest-btn'
                 ].forEach(function (id) {
@@ -8597,6 +8605,61 @@
                 });
             }
 
+            function bindSaveConversationContact() {
+                const button = document.getElementById('wb-save-contact-btn');
+                if (!button) return;
+                let saving = false;
+                button.addEventListener('click', async function () {
+                    if (!activeConversationId || saving) return;
+                    const conversationId = activeConversationId;
+                    const nameElement = document.querySelector('.wb-chat-header .wb-contact-name');
+                    const initialName = nameElement ? nameElement.textContent.trim() : '';
+                    const save = function (name) {
+                        return $.ajax({
+                            url: root.dataset.saveContactUrlTemplate.replace('__ID__', conversationId),
+                            type: 'POST',
+                            headers: { 'X-CSRF-TOKEN': root.dataset.csrfToken, 'Accept': 'application/json' },
+                            data: { name: name },
+                        });
+                    };
+                    saving = true;
+                    button.disabled = true;
+                    try {
+                        if (window.Swal) {
+                            const result = await Swal.fire({
+                                title: windowText.contact_save,
+                                input: 'text', inputLabel: windowText.contact_name,
+                                inputValue: initialName, inputAttributes: { maxlength: 255, autocomplete: 'name' },
+                                showCancelButton: true, confirmButtonText: windowText.contact_confirm,
+                                cancelButtonText: windowText.close,
+                                showLoaderOnConfirm: true,
+                                allowOutsideClick: () => !Swal.isLoading(),
+                                preConfirm: async function (value) {
+                                    const name = value.trim();
+                                    if (!name) { Swal.showValidationMessage(windowText.contact_name_required); return false; }
+                                    try { return await save(name); }
+                                    catch (xhr) { Swal.showValidationMessage(getAjaxErrorMessage(xhr)); return false; }
+                                },
+                            });
+                            if (!result.isConfirmed) return;
+                        } else {
+                            const name = window.prompt(windowText.contact_name, initialName);
+                            if (name === null) return;
+                            if (!name.trim()) { showInfoDialog(windowText.contact_name_required); return; }
+                            await save(name.trim());
+                        }
+                        if (activeConversationId === conversationId) loadMeta();
+                        loadConversations(false);
+                        showInfoDialog(windowText.contact_saved);
+                    } catch (xhr) {
+                        showInfoDialog(getAjaxErrorMessage(xhr));
+                    } finally {
+                        saving = false;
+                        button.disabled = !activeConversationId;
+                    }
+                });
+            }
+
             function bindContactNotesBanner() {
                 const banner = document.getElementById('wb-contact-notes-banner');
                 const panel = document.getElementById('wb-contact-meta-panel');
@@ -8669,6 +8732,7 @@
                 bindGlobalAudioPlayer();
                 bindMessageActions();
                 bindContactNotesBanner();
+                bindSaveConversationContact();
 
                 // Prevent the mobile keyboard from popping up and covering the chat on
                 // load. `pageshow` also fires on a back/forward-cache (bfcache) restore —

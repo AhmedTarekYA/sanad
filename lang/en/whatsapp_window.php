@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'contact_save' => 'Add to contacts',
+    'contact_name' => 'Customer name',
+    'contact_confirm' => 'Save contact',
+    'contact_name_required' => 'Enter the customer name.',
+    'contact_saved' => 'Contact saved successfully.',
+
     'receipt_uploading' => 'Uploading',
     'receipt_sending' => 'Sending',
     'receipt_failed' => 'Failed to send',

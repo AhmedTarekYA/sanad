@@ -610,7 +610,7 @@ class WhatsappChatService extends MainService
             ['display_name' => $displayName]
         );
 
-        if ($displayName && $conversation->display_name !== $displayName) {
+        if ($displayName && ! $conversation->display_name) {
             $conversation->update(['display_name' => $displayName]);
         }
 
@@ -636,7 +636,7 @@ class WhatsappChatService extends MainService
 
         $newLastActivity = $lastActivity ?: now();
 
-        if ($displayName && $contact->name !== $displayName) {
+        if ($displayName && ! $contact->name) {
             $contact->name = $displayName;
         }
 

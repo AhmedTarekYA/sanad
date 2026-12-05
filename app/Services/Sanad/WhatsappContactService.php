@@ -7,8 +7,10 @@ use App\Models\CRM\CrmUser;
 use App\Models\CRM\WhatsappContact;
 use App\Models\CRM\WhatsappConversation;
 use App\Models\CRM\WhatsappMessage;
+use App\Repositories\CRM\WhatsappContactRepository;
 use App\Services\MainService;
 use Illuminate\Contracts\Pagination\Paginator;
+use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class WhatsappContactService extends MainService
@@ -16,10 +18,19 @@ class WhatsappContactService extends MainService
     public function __construct(
         protected WhatsappContact $contact,
         protected WhatsappMessage $message,
+        private WhatsappContactRepository $repository,
     ) {
         $this->model = $contact;
         $this->fileFolder = null;
         $this->files = [];
+    }
+
+    public function saveFromConversation(CrmUser $user, int $conversationId, string $name): WhatsappContact
+    {
+        abort_unless($user->canAccess('whatsapp_chat') && $user->canAccess('whatsapp_contacts'), 403);
+        $conversation = $this->repository->conversation($user->tenantId(), $conversationId);
+
+        return DB::transaction(fn (): WhatsappContact => $this->repository->saveConversationContact($user->tenantId(), $conversation, trim($name)));
     }
 
     /**

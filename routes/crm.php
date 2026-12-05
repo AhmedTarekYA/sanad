@@ -14,6 +14,7 @@ use App\Http\Controllers\CRM\WhatsappBusinessHoursController;
 use App\Http\Controllers\CRM\WhatsappBusinessSettingController;
 use App\Http\Controllers\CRM\WhatsappChatController;
 use App\Http\Controllers\CRM\WhatsappContactsController;
+use App\Http\Controllers\CRM\WhatsappConversationContactController;
 use App\Http\Controllers\CRM\WhatsappConversationTemplateController;
 use App\Http\Controllers\CRM\WhatsappLabelsController;
 use App\Http\Controllers\CRM\WhatsappQuickRepliesController;
@@ -84,6 +85,7 @@ Route::domain(config('app.crm_domain'))->name('crm.')->middleware(SetCrmLocale::
         Route::get('/whatsapp-templates', [WhatsappTemplatesController::class, 'index'])->name('whatsapp_chat.templates.manage');
         Route::get('/whatsapp-templates/catalog', [WhatsappTemplatesController::class, 'catalog'])->name('whatsapp_chat.templates.manage.catalog');
         Route::post('/whatsapp-templates', [WhatsappTemplatesController::class, 'store'])->middleware('throttle:10,1')->name('whatsapp_chat.templates.manage.store');
+        Route::post('/whatsapp-chat/{conversationId}/contact', WhatsappConversationContactController::class)->whereNumber('conversationId')->name('whatsapp_chat.contact.store');
         Route::get('/whatsapp-chat', [WhatsappChatController::class, 'index'])->name('whatsapp_chat');
         Route::post('/whatsapp-chat', [WhatsappChatController::class, 'store'])->name('whatsapp_chat.store');
         Route::post('/whatsapp-chat/media', [WhatsappChatController::class, 'storeMedia'])->name('whatsapp_chat.media');
