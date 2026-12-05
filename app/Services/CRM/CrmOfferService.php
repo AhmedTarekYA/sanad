@@ -30,15 +30,16 @@ class CrmOfferService
         return $this->repository->findForUser($user->tenantId(), $id);
     }
 
-    /** @param array{name: string, ends_at?: ?string, is_offer?: bool|int|string, description?: ?string, image: UploadedFile} $data */
+    /** @param array{price: numeric-string|int|float, discount_type?: ?string, discount_value?: numeric-string|int|float|null, name: string, ends_at?: ?string, is_offer?: bool|int|string, description?: ?string, image: UploadedFile} $data */
     public function storeForUser(CrmUser $user, array $data): CrmOffer
     {
         abort_unless($user->canAccess('crm_offers_create'), 403);
+        $payload = $this->payload($data);
         $image = uploadFile($data['image'], 'crm/offers/');
 
         try {
             return DB::transaction(fn (): CrmOffer => $this->repository->create([
-                ...$this->payload($data),
+                ...$payload,
                 'crm_user_id' => $user->tenantId(),
                 'image' => $image,
             ]));
@@ -49,7 +50,7 @@ class CrmOfferService
         }
     }
 
-    /** @param array{name: string, ends_at?: ?string, is_offer?: bool|int|string, description?: ?string, image?: ?UploadedFile} $data */
+    /** @param array{price: numeric-string|int|float, discount_type?: ?string, discount_value?: numeric-string|int|float|null, name: string, ends_at?: ?string, is_offer?: bool|int|string, description?: ?string, image?: ?UploadedFile} $data */
     public function updateForUser(CrmUser $user, int $id, array $data): CrmOffer
     {
         abort_unless($user->canAccess('crm_offers_edit'), 403);
@@ -61,6 +62,11 @@ class CrmOfferService
             throw ValidationException::withMessages([
                 'ends_at' => __('validation.required', ['attribute' => __('crm_offers.ends_at')]),
             ]);
+        }
+        foreach (['discount_type', 'discount_value'] as $field) {
+            if (! array_key_exists($field, $data)) {
+                $data[$field] = $offer->{$field};
+            }
         }
         $oldImage = $offer->image;
         $payload = $this->payload($data);
@@ -96,15 +102,28 @@ class CrmOfferService
     }
 
     /**
-     * @param  array{name: string, ends_at?: ?string, is_offer?: bool|int|string, description?: ?string}  $data
-     * @return array{name: string, ends_at: ?string, description: ?string, is_offer: bool}
+     * @param  array{price: numeric-string|int|float, discount_type?: ?string, discount_value?: numeric-string|int|float|null, name: string, ends_at?: ?string, is_offer?: bool|int|string, description?: ?string}  $data
+     * @return array{price: numeric-string|int|float, discount_type: ?string, discount_value: numeric-string|int|float|null, name: string, ends_at: ?string, description: ?string, is_offer: bool}
      */
     private function payload(array $data): array
     {
+        $isOffer = (bool) ($data['is_offer'] ?? false);
+        if ($isOffer) {
+            if (! in_array($data['discount_type'] ?? null, ['percentage', 'fixed'], true) || empty($data['discount_value'])) {
+                throw ValidationException::withMessages(['discount_value' => __('crm_offers.discount_required')]);
+            }
+            $limit = $data['discount_type'] === 'percentage' ? 100 : $data['price'];
+            if ($data['discount_value'] > $limit) {
+                throw ValidationException::withMessages(['discount_value' => __('crm_offers.discount_limit')]);
+            }
+        }
         $description = trim((string) ($data['description'] ?? ''));
 
         return [
             'name' => trim($data['name']),
+            'price' => $data['price'],
+            'discount_type' => $isOffer ? $data['discount_type'] : null,
+            'discount_value' => $isOffer ? $data['discount_value'] : null,
             'is_offer' => (bool) ($data['is_offer'] ?? false),
             'ends_at' => $data['ends_at'] ?? null,
             'description' => $description !== '' ? $description : null,

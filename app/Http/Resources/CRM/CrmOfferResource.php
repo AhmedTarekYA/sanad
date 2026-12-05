@@ -17,6 +17,11 @@ class CrmOfferResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->name,
+            'price' => $this->price,
+            'discount_type' => $this->discount_type,
+            'discount_value' => $this->discount_value,
+            'final_price' => $this->final_price,
+            'has_active_discount' => $this->has_active_discount,
             'is_offer' => $this->is_offer,
             'ends_at' => $this->ends_at?->format('Y-m-d'),
             'description' => $this->description,

@@ -53,6 +53,7 @@
                                     <th style="width:50px;">#</th>
                                     <th style="width:90px;">{{ __('crm_offers.image') }}</th>
                                     <th>{{ __('crm_offers.name') }}</th>
+                                    <th>{{ __('crm_offers.price') }}</th>
                                     <th>{{ __('crm_offers.type') }}</th>
                                     <th style="width:120px;">{{ __('crm_offers.ends_at') }}</th>
                                     <th>{{ __('crm_offers.description') }}</th>
@@ -67,6 +68,7 @@
                                         <td>{{ $offers->firstItem() + $loop->index }}</td>
                                         <td><img src="{{ $offer->image_url }}" alt="{{ $offer->name }}" loading="lazy" width="64" height="52" class="rounded-2" style="object-fit:cover;"></td>
                                         <td><a class="fw-semibold text-break" href="{{ route('crm.crm_offers.show', $offer->id) }}">{{ $offer->name }}</a></td>
+                                        <td>@if($offer->has_active_discount)<del class="text-muted">{{ $offer->price }}</del> <strong>{{ $offer->final_price }}</strong>@else{{ $offer->price ?? '—' }}@endif</td>
                                         <td><span class="badge {{ $offer->is_offer ? 'bg-warning' : 'bg-primary' }}">{{ $offer->is_offer ? __('crm_offers.offer') : __('crm_offers.product') }}</span></td>
                                         <td>@if($offer->ends_at)<time datetime="{{ $offer->ends_at->format('Y-m-d') }}" dir="ltr">{{ $offer->ends_at->format('Y-m-d') }}</time>@else—@endif</td>
                                         <td>{{ $offer->description ? \Illuminate\Support\Str::limit($offer->description, 80) : '—' }}</td>
@@ -85,7 +87,7 @@
                                         @endif
                                     </tr>
                                 @empty
-                                    <tr><td colspan="{{ ($canEditOffers || $canDeleteOffers) ? 7 : 6 }}" class="text-center text-muted">{{ __('crm_offers.empty') }}</td></tr>
+                                    <tr><td colspan="{{ ($canEditOffers || $canDeleteOffers) ? 8 : 7 }}" class="text-center text-muted">{{ __('crm_offers.empty') }}</td></tr>
                                 @endforelse
                             </tbody>
                         </table>
@@ -109,7 +111,7 @@
             const canDelete = root.dataset.canDelete === 'true';
             const hasActions = canEdit || canDelete;
             const rowOffset = parseInt(root.dataset.rowOffset, 10) || 0;
-            const colSpan = hasActions ? 7 : 6;
+            const colSpan = hasActions ? 8 : 7;
             const labels = {
                 product: @json(__('crm_offers.product')),
                 offer: @json(__('crm_offers.offer')),
@@ -141,6 +143,7 @@
                         <td>${rowOffset + index + 1}</td>
                         <td><img src="${escapeHtml(offer.image_url)}" alt="${escapeHtml(offer.name)}" loading="lazy" width="64" height="52" class="rounded-2" style="object-fit:cover;"></td>
                         <td><a class="fw-semibold text-break" href="${escapeHtml(showUrl)}">${escapeHtml(offer.name)}</a></td>
+                        <td>${offer.has_active_discount ? `<del class="text-muted">${escapeHtml(offer.price)}</del> <strong>${escapeHtml(offer.final_price)}</strong>` : escapeHtml(offer.price ?? '—')}</td>
                         <td><span class="badge ${offer.is_offer ? 'bg-warning' : 'bg-primary'}">${escapeHtml(offer.is_offer ? labels.offer : labels.product)}</span></td>
                         <td>${offer.ends_at ? `<time datetime="${escapeHtml(offer.ends_at)}" dir="ltr">${escapeHtml(offer.ends_at)}</time>` : '—'}</td>
                         <td>${escapeHtml(desc)}</td>

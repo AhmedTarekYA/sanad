@@ -10,13 +10,32 @@
 
         const offerCheckbox = form.elements.is_offer;
         const endDate = form.elements.ends_at;
+        const price = form.elements.price;
+        const discountType = form.elements.discount_type;
+        const discountValue = form.elements.discount_value;
         const endDateField = document.getElementById('offer-ends-at-field');
+
+        function updatePricePreview() {
+            const base = Number(price.value);
+            const value = Number(discountValue.value);
+            const limit = discountType.value === 'percentage' ? 100 : base;
+            discountValue.max = String(limit);
+            const valid = price.value !== '' && discountValue.value !== '' && base >= 0 && value > 0 && value <= limit;
+            const amount = discountType.value === 'percentage' ? Math.round(Math.round(base * 100) * Math.round(value * 100) / 10000) : Math.round(value * 100);
+            document.getElementById('offer-final-price').textContent = valid ? ((Math.round(base * 100) - amount) / 100).toFixed(2) : '—';
+        }
 
         function updateEndDateVisibility() {
             const isOffer = offerCheckbox.checked;
             endDateField.hidden = !isOffer;
             endDate.disabled = !isOffer;
             endDate.required = isOffer;
+            ['offer-discount-type-field', 'offer-discount-value-field', 'offer-price-preview'].forEach(function (id) { document.getElementById(id).hidden = !isOffer; });
+            [discountType, discountValue].forEach(function (field) {
+                field.disabled = !isOffer;
+                field.required = isOffer;
+            });
+            updatePricePreview();
             if (!isOffer) {
                 if (endDate._flatpickr) endDate._flatpickr.close();
                 endDate.removeAttribute('aria-invalid');
@@ -27,6 +46,8 @@
             }
         }
 
+        [price, discountValue].forEach(function (field) { field.addEventListener('input', updatePricePreview); });
+        discountType.addEventListener('change', updatePricePreview);
         offerCheckbox.addEventListener('change', updateEndDateVisibility);
         updateEndDateVisibility();
 

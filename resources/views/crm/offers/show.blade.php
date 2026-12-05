@@ -22,6 +22,11 @@
                     <h2 class="h4 text-break">{{ $offer->name }}</h2>
                     <span class="badge {{ $offer->is_offer ? 'bg-warning' : 'bg-primary' }}">{{ $offer->is_offer ? __('crm_offers.offer') : __('crm_offers.product') }}</span>
                     <p class="text-muted"><i class="fal fa-calendar-alt" aria-hidden="true"></i> {{ __('crm_offers.ends_at') }}: @if($offer->ends_at)<time datetime="{{ $offer->ends_at->format('Y-m-d') }}" dir="ltr">{{ $offer->ends_at->format('Y-m-d') }}</time>@else—@endif</p>
+                    <p class="mt-3"><strong>{{ __('crm_offers.price') }}:</strong> {{ $offer->price ?? __('crm_offers.price_unknown') }}</p>
+                    @if($offer->has_active_discount)
+                        <p><strong>{{ __('crm_offers.final_price') }}:</strong> {{ $offer->final_price }}
+                            ({{ $offer->discount_value }}{{ $offer->discount_type === 'percentage' ? '%' : '' }})</p>
+                    @endif
                     <h3 class="h6 mt-4">{{ __('crm_offers.description') }}</h3>
                     <p class="text-break" style="white-space:pre-line;">{{ $offer->description ?? __('crm_offers.no_description') }}</p>
                 </div>

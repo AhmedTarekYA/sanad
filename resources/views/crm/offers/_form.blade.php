@@ -22,7 +22,7 @@
                 <label for="offer-name" class="form-label fw-semibold mb-0">{{ __('crm_offers.name') }} <span class="text-danger" aria-hidden="true">*</span></label>
                 <div class="form-check mb-0">
                     <input class="form-check-input" type="checkbox" id="offer-is-offer" name="is_offer" value="1"
-                        @checked($isOffer) aria-controls="offer-ends-at-field" aria-describedby="offer-is-offer-error">
+                        @checked($isOffer) aria-controls="offer-ends-at-field offer-discount-type-field offer-discount-value-field offer-price-preview" aria-describedby="offer-is-offer-error">
                     <label class="form-check-label" for="offer-is-offer">{{ __('crm_offers.mark_as_offer') }}</label>
                     <div class="invalid-feedback" id="offer-is-offer-error"></div>
                 </div>
@@ -31,6 +31,26 @@
                 value="{{ old('name', $offer?->name) }}" placeholder="{{ __('crm_offers.name_placeholder') }}" aria-describedby="offer-name-error">
             <div class="invalid-feedback" id="offer-name-error"></div>
         </div>
+        <div class="col-md-6">
+            <label for="offer-price" class="form-label fw-semibold">{{ __('crm_offers.price') }} <span class="text-danger" aria-hidden="true">*</span></label>
+            <input id="offer-price" name="price" type="number" class="form-control" required min="0" max="9999999999.99" step="0.01" dir="ltr"
+                value="{{ old('price', $offer?->price) }}" aria-describedby="offer-price-error">
+            <div class="invalid-feedback" id="offer-price-error"></div>
+        </div>
+        <div class="col-md-6" id="offer-discount-type-field" @if(!$isOffer) hidden @endif>
+            <label for="offer-discount-type" class="form-label fw-semibold">{{ __('crm_offers.discount_type') }}</label>
+            <select id="offer-discount-type" name="discount_type" class="form-select" @required($isOffer) @disabled(!$isOffer) aria-describedby="offer-discount-type-error">
+                <option value="percentage" @selected(old('discount_type', $offer?->discount_type ?? 'percentage') === 'percentage')>{{ __('crm_offers.percentage') }}</option>
+                <option value="fixed" @selected(old('discount_type', $offer?->discount_type) === 'fixed')>{{ __('crm_offers.fixed') }}</option>
+            </select>
+            <div class="invalid-feedback" id="offer-discount-type-error"></div>
+        </div>
+        <div class="col-md-6" id="offer-discount-value-field" @if(!$isOffer) hidden @endif>
+            <label for="offer-discount-value" class="form-label fw-semibold">{{ __('crm_offers.discount_value') }}</label>
+            <input id="offer-discount-value" name="discount_value" type="number" class="form-control" min="0.01" step="0.01" dir="ltr" @required($isOffer) @disabled(!$isOffer)
+                value="{{ old('discount_value', $offer?->discount_value) }}" aria-describedby="offer-discount-value-error">
+            <div class="invalid-feedback" id="offer-discount-value-error"></div>
+        </div>
         <div class="col-md-6" id="offer-ends-at-field" @if(!$isOffer) hidden @endif>
             <label for="offer-ends-at" class="form-label fw-semibold">{{ __('crm_offers.ends_at') }} <span class="text-danger" aria-hidden="true">*</span></label>
             <input type="text" id="offer-ends-at" name="ends_at" class="form-control" @required($isOffer) @disabled(!$isOffer) autocomplete="off" dir="ltr"
@@ -38,6 +58,10 @@
                 aria-describedby="offer-ends-at-hint offer-ends-at-error">
             <div class="form-text" id="offer-ends-at-hint">{{ __('crm_offers.date_hint') }}</div>
             <div class="invalid-feedback" id="offer-ends-at-error"></div>
+        </div>
+        <div class="col-12" id="offer-price-preview" @if(!$isOffer) hidden @endif>
+            <span class="fw-semibold">{{ __('crm_offers.final_price') }}:</span>
+            <output id="offer-final-price" for="offer-price offer-discount-type offer-discount-value" aria-live="polite">—</output>
         </div>
         <div class="col-12">
             <label for="offer-description" class="form-label fw-semibold">{{ __('crm_offers.description') }} <span class="text-muted small">({{ __('crm_offers.optional') }})</span></label>

@@ -1,6 +1,15 @@
 <?php
 
 return [
+    'price' => 'Base price',
+    'discount_type' => 'Discount type',
+    'discount_value' => 'Discount value',
+    'percentage' => 'Percentage (%)',
+    'fixed' => 'Fixed amount',
+    'final_price' => 'Price after discount',
+    'discount_required' => 'Choose a discount type and value for this offer.',
+    'discount_limit' => 'Discount cannot exceed 100% or the base price for a fixed amount.',
+    'price_unknown' => 'Price not set',
     'title' => 'Products',
     'create' => 'Add product',
     'edit' => 'Edit product',

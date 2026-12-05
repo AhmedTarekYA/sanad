@@ -20,7 +20,7 @@ class WhatsappBusinessCloudApiRepository implements WhatsappBusinessRepositoryIn
                     'limit' => 100,
                     'after' => $after,
                 ]);
-            $page = $this->parseJson($response, 'WhatsApp templates');
+            $page = $this->parseTemplateResponse($response);
             $templates = array_merge($templates, $page['data'] ?? []);
             $next = isset($page['paging']['next']) ? ($page['paging']['cursors']['after'] ?? null) : null;
             if ($next === $after) {
@@ -30,6 +30,31 @@ class WhatsappBusinessCloudApiRepository implements WhatsappBusinessRepositoryIn
         } while ($after !== null);
 
         return $templates;
+    }
+
+    public function createMessageTemplate(string $apiVersion, string $businessAccountId, string $accessToken, array $payload): array
+    {
+        $response = Http::withToken($accessToken)->acceptJson()->connectTimeout(5)->timeout(30)
+            ->post('https://graph.facebook.com/'.ltrim($apiVersion, '/').'/'.$businessAccountId.'/message_templates', $payload);
+
+        return $this->parseTemplateResponse($response);
+    }
+
+    /** @return array<string, mixed> */
+    private function parseTemplateResponse(Response $response): array
+    {
+        if (! $response->successful()) {
+            $code = (int) $response->json('error.code');
+            $message = (string) $response->json('error.message');
+            $key = match (true) {
+                $code === 100 && str_contains($message, 'message_templates') && str_contains($message, 'nonexisting field') => 'whatsapp_window.invalid_waba',
+                in_array($code, [10, 190, 200], true) => 'whatsapp_window.template_permissions',
+                default => 'whatsapp_window.template_api_error',
+            };
+            throw new RuntimeException(__($key));
+        }
+
+        return $response->json();
     }
 
     public function sendMessage(string $apiVersion, string $phoneNumberId, string $accessToken, array $payload): array

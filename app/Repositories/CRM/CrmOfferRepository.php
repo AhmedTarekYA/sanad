@@ -26,13 +26,13 @@ class CrmOfferRepository
         return $this->model->newQuery()->where('crm_user_id', $crmUserId)->findOrFail($id);
     }
 
-    /** @param array{crm_user_id: int, name: string, ends_at: ?string, is_offer: bool, description: ?string, image: string} $data */
+    /** @param array{price: numeric-string|int|float, discount_type: ?string, discount_value: numeric-string|int|float|null, crm_user_id: int, name: string, ends_at: ?string, is_offer: bool, description: ?string, image: string} $data */
     public function create(array $data): CrmOffer
     {
         return $this->model->newQuery()->create($data);
     }
 
-    /** @param array{name: string, ends_at: ?string, is_offer?: bool, description: ?string, image?: string} $data */
+    /** @param array{price: numeric-string|int|float, discount_type: ?string, discount_value: numeric-string|int|float|null, name: string, ends_at: ?string, is_offer?: bool, description: ?string, image?: string} $data */
     public function update(CrmOffer $offer, array $data): CrmOffer
     {
         $offer->update($data);

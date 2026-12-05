@@ -12,11 +12,11 @@ class CrmOffer extends Model
     /** @use HasFactory<CrmOfferFactory> */
     use HasFactory;
 
-    protected $fillable = ['crm_user_id', 'name', 'ends_at', 'description', 'image', 'is_offer'];
+    protected $fillable = ['crm_user_id', 'name', 'ends_at', 'description', 'image', 'is_offer', 'price', 'discount_type', 'discount_value'];
 
     protected function casts(): array
     {
-        return ['ends_at' => 'date', 'is_offer' => 'boolean'];
+        return ['ends_at' => 'date', 'is_offer' => 'boolean', 'price' => 'decimal:2', 'discount_value' => 'decimal:2'];
     }
 
     public function crmUser(): BelongsTo
@@ -27,6 +27,33 @@ class CrmOffer extends Model
     public function getImageUrlAttribute(): string
     {
         return showFile($this->image);
+    }
+
+    public function getHasActiveDiscountAttribute(): bool
+    {
+        return $this->is_offer && $this->price !== null && $this->discount_value !== null
+            && in_array($this->discount_type, ['percentage', 'fixed'], true)
+            && $this->ends_at !== null && $this->ends_at->copy()->endOfDay()->isFuture();
+    }
+
+    public function getFinalPriceAttribute(): ?string
+    {
+        if ($this->price === null || ! $this->has_active_discount) {
+            return $this->price;
+        }
+        $price = self::minorUnits($this->price);
+        $value = self::minorUnits($this->discount_value);
+        $discount = $this->discount_type === 'percentage' ? intdiv($price * $value + 5000, 10000) : $value;
+        $final = max(0, $price - $discount);
+
+        return intdiv($final, 100).'.'.str_pad((string) ($final % 100), 2, '0', STR_PAD_LEFT);
+    }
+
+    private static function minorUnits(string $value): int
+    {
+        [$whole, $fraction] = array_pad(explode('.', $value, 2), 2, '');
+
+        return (int) $whole * 100 + (int) str_pad($fraction, 2, '0');
     }
 
     protected static function newFactory(): CrmOfferFactory

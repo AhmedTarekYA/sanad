@@ -4258,6 +4258,7 @@
         data-chat-index-url="{{ route('crm.whatsapp_chat', [], false) }}"
         data-conversations-url="{{ route('crm.whatsapp_chat.conversations', [], false) }}"
         data-window-messages="{{ json_encode(__('whatsapp_window')) }}"
+        data-template-create-url-template="{{ route('crm.whatsapp_chat.templates.create', ['conversationId' => '__ID__'], false) }}"
         data-templates-url-template="{{ route('crm.whatsapp_chat.templates.index', ['conversationId' => '__ID__'], false) }}"
         data-messages-url-template="{{ route('crm.whatsapp_chat.messages', ['conversationId' => '__ID__'], false) }}"
         data-suggest-reply-url-template="{{ route('crm.whatsapp_chat.suggestReply', ['conversationId' => '__ID__'], false) }}"
@@ -4750,6 +4751,39 @@
                         <p id="wb-template-notice" class="small mb-2">{{ __('whatsapp_window.notice') }}
                             <a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing" target="_blank" rel="noopener noreferrer">{{ __('whatsapp_window.pricing') }}</a>
                         </p>
+                        <div class="d-flex gap-2 flex-wrap mb-2">
+                            <button type="button" id="wb-template-create-toggle" class="btn btn-sm btn-outline-primary" aria-expanded="false" aria-controls="wb-template-create-form">{{ __('whatsapp_window.create') }}</button>
+                            <button type="button" id="wb-template-refresh" class="btn btn-sm btn-outline-secondary">{{ __('whatsapp_window.refresh') }}</button>
+                            <a class="btn btn-sm btn-link" href="{{ route('crm.whatsapp_business_settings') }}">{{ __('whatsapp_window.connection_settings') }}</a>
+                        </div>
+                        <form id="wb-template-create-form" hidden class="border rounded p-3 mb-3" aria-labelledby="wb-template-create-title">
+                            <h4 id="wb-template-create-title" class="h6">{{ __('whatsapp_window.create_title') }}</h4>
+                            <p class="small" id="wb-template-create-hint">{{ __('whatsapp_window.create_hint') }}</p>
+                            <label class="form-label" for="wb-template-create-name">{{ __('whatsapp_window.create_name') }}</label>
+                            <input class="form-control mb-1" id="wb-template-create-name" name="name" required pattern="[a-z0-9_]+" maxlength="512" dir="ltr" aria-describedby="wb-template-name-hint wb-template-create-result">
+                            <p id="wb-template-name-hint" class="small">{{ __('whatsapp_window.create_name_hint') }}</p>
+                            <div class="row g-2 mb-2">
+                                <div class="col-sm-6">
+                                    <label class="form-label" for="wb-template-create-language">{{ __('whatsapp_window.create_language') }}</label>
+                                    <select id="wb-template-create-language" class="form-select" required>
+                                        <option value="ar">العربية</option><option value="en_US">English (US)</option><option value="en_GB">English (UK)</option><option value="en">English</option>
+                                    </select>
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="form-label" for="wb-template-create-category">{{ __('whatsapp_window.create_category') }}</label>
+                                    <select id="wb-template-create-category" class="form-select" required>
+                                        <option value="MARKETING">{{ __('whatsapp_window.marketing') }}</option><option value="UTILITY">{{ __('whatsapp_window.utility') }}</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <label class="form-label" for="wb-template-create-body">{{ __('whatsapp_window.create_body') }}</label>
+                            <textarea id="wb-template-create-body" class="form-control" rows="4" maxlength="1024" required aria-describedby="wb-template-body-hint wb-template-create-result"></textarea>
+                            <p id="wb-template-body-hint" class="small">{{ __('whatsapp_window.create_body_hint') }}</p>
+                            <div id="wb-template-create-examples"></div>
+                            <button id="wb-template-create-submit" type="submit" class="btn btn-primary">{{ __('whatsapp_window.create_submit') }}</button>
+                            <p id="wb-template-create-result" class="small mt-2 mb-0" role="status"></p>
+                        </form>
+                        <details class="mb-3"><summary>{{ __('whatsapp_window.create_statuses') }}</summary><ul id="wb-template-statuses" class="small mt-2"></ul></details>
                         <form id="wb-template-form">
                             <label for="wb-template-select" class="form-label">{{ __('whatsapp_window.choose') }}</label>
                             <select id="wb-template-select" class="form-select" required aria-describedby="wb-template-notice wb-template-result"></select>
@@ -5278,6 +5312,15 @@
                 });
                 metaCache = null;
                 updateServiceWindow(null);
+                templateCatalogRequest++;
+                document.getElementById('wb-template-create-form').hidden = true;
+                document.getElementById('wb-template-create-toggle').setAttribute('aria-expanded', 'false');
+                document.getElementById('wb-template-create-result').textContent = '';
+                document.getElementById('wb-template-statuses').innerHTML = '';
+                if (!templateCreating) {
+                    document.getElementById('wb-template-create-form').reset();
+                    renderTemplateExamples();
+                }
                 document.getElementById('wb-template-panel').hidden = true;
                 document.getElementById('wb-template-open').setAttribute('aria-expanded', 'false');
                 messagesCache = [];
@@ -6403,6 +6446,8 @@
             let templateItems = [];
             let templatesConversationId = null;
             let templateSending = false;
+            let templateCreating = false;
+            let templateCatalogRequest = 0;
 
             function updateServiceWindow(windowState) {
                 serviceWindow = windowState || null;
@@ -6469,6 +6514,7 @@
             function openTemplatePanel() {
                 if (!activeConversationId || templateSending) return;
                 const requestedId = activeConversationId;
+                const requestId = ++templateCatalogRequest;
                 const panel = document.getElementById('wb-template-panel');
                 const result = document.getElementById('wb-template-result');
                 panel.hidden = false;
@@ -6482,7 +6528,8 @@
                 renderTemplateFields();
                 $.get(root.dataset.templatesUrlTemplate.replace('__ID__', requestedId))
                     .done(function (res) {
-                        if (activeConversationId !== requestedId) return;
+                        if (activeConversationId !== requestedId || requestId !== templateCatalogRequest) return;
+                        renderTemplateStatuses(res && res.data ? res.data.statuses : []);
                         templateItems = res && res.data && Array.isArray(res.data.items) ? res.data.items : [];
                         templatesConversationId = requestedId;
                         const select = document.getElementById('wb-template-select');
@@ -6496,9 +6543,9 @@
                         renderTemplateFields();
                         select.focus();
                     }).fail(function (xhr) {
-                        if (activeConversationId === requestedId) result.textContent = getAjaxErrorMessage(xhr);
+                        if (activeConversationId === requestedId && requestId === templateCatalogRequest) result.textContent = getAjaxErrorMessage(xhr);
                     }).always(function () {
-                        if (activeConversationId === requestedId) panel.removeAttribute('aria-busy');
+                        if (activeConversationId === requestedId && requestId === templateCatalogRequest) panel.removeAttribute('aria-busy');
                     });
             }
 
@@ -6508,6 +6555,103 @@
                 document.getElementById('wb-template-open').setAttribute('aria-expanded', 'false');
                 document.getElementById('wb-template-open').focus();
             }
+
+            function renderTemplateStatuses(items) {
+                const list = document.getElementById('wb-template-statuses');
+                list.innerHTML = '';
+                (Array.isArray(items) ? items : []).forEach(function (item) {
+                    const row = document.createElement('li');
+                    row.textContent = item.name + ' · ' + item.language + ' · ' + (windowText['status_' + item.status] || item.status);
+                    list.append(row);
+                });
+                if (!list.children.length) {
+                    const empty = document.createElement('li');
+                    empty.textContent = windowText.create_empty_statuses;
+                    list.append(empty);
+                }
+            }
+
+            function renderTemplateExamples() {
+                const container = document.getElementById('wb-template-create-examples');
+                const previous = {};
+                container.querySelectorAll('input').forEach(function (input) { previous[input.dataset.key] = input.value; });
+                container.innerHTML = '';
+                const body = document.getElementById('wb-template-create-body').value;
+                const keys = Array.from(new Set(Array.from(body.matchAll(/\{\{([1-9][0-9]*)\}\}/g), function (match) { return Number(match[1]); }))).sort(function (a, b) { return a - b; });
+                keys.forEach(function (key) {
+                    const label = document.createElement('label');
+                    label.className = 'form-label';
+                    label.htmlFor = 'wb-template-example-' + key;
+                    label.textContent = windowText.create_example + ' ' + key;
+                    const input = document.createElement('input');
+                    input.id = label.htmlFor;
+                    input.className = 'form-control mb-2';
+                    input.dataset.key = String(key);
+                    input.required = true;
+                    input.maxLength = 1024;
+                    input.value = previous[key] || '';
+                    input.setAttribute('aria-describedby', 'wb-template-create-result');
+                    container.append(label, input);
+                });
+            }
+
+            document.getElementById('wb-template-create-toggle').addEventListener('click', function () {
+                const form = document.getElementById('wb-template-create-form');
+                form.hidden = !form.hidden;
+                this.setAttribute('aria-expanded', String(!form.hidden));
+                if (!form.hidden) document.getElementById('wb-template-create-name').focus();
+            });
+            document.getElementById('wb-template-refresh').addEventListener('click', openTemplatePanel);
+            document.getElementById('wb-template-create-body').addEventListener('input', renderTemplateExamples);
+            document.getElementById('wb-template-create-form').addEventListener('submit', function (event) {
+                event.preventDefault();
+                if (!activeConversationId || templateCreating) return;
+                const requestedId = activeConversationId;
+                const form = this;
+                const result = document.getElementById('wb-template-create-result');
+                const button = document.getElementById('wb-template-create-submit');
+                const payload = {
+                    name: document.getElementById('wb-template-create-name').value,
+                    language: document.getElementById('wb-template-create-language').value,
+                    category: document.getElementById('wb-template-create-category').value,
+                    body: document.getElementById('wb-template-create-body').value,
+                    examples: Array.from(document.querySelectorAll('#wb-template-create-examples input'), function (input) { return input.value; })
+                };
+                templateCreating = true;
+                button.disabled = true;
+                form.setAttribute('aria-busy', 'true');
+                form.querySelectorAll('input,select,textarea,button').forEach(function (field) {
+                    field.disabled = true;
+                    field.removeAttribute('aria-invalid');
+                });
+                result.textContent = windowText.loading;
+                $.post(root.dataset.templateCreateUrlTemplate.replace('__ID__', requestedId), payload)
+                    .done(function (res) {
+                        if (activeConversationId !== requestedId) return;
+                        const data = res && res.data ? res.data : {};
+                        result.textContent = windowText.create_success + ' ' + (windowText['status_' + data.status] || data.status || windowText.status_PENDING);
+                        form.reset();
+                        renderTemplateExamples();
+                        openTemplatePanel();
+                    }).fail(function (xhr) {
+                        if (activeConversationId !== requestedId) return;
+                        const errors = xhr.responseJSON && xhr.responseJSON.data;
+                        const messages = [];
+                        if (errors && typeof errors === 'object') {
+                            Object.keys(errors).forEach(function (key) {
+                                if (Array.isArray(errors[key])) messages.push.apply(messages, errors[key]);
+                                const id = key.indexOf('examples') === 0 ? 'wb-template-create-examples' : 'wb-template-create-' + key;
+                                const field = document.getElementById(id);
+                                if (field) field.setAttribute('aria-invalid', 'true');
+                            });
+                        }
+                        result.textContent = messages.length ? messages.join(' · ') : getAjaxErrorMessage(xhr);
+                    }).always(function () {
+                        templateCreating = false;
+                        form.querySelectorAll('input,select,textarea,button').forEach(function (field) { field.disabled = false; });
+                        form.removeAttribute('aria-busy');
+                    });
+            });
 
             document.getElementById('wb-template-open').addEventListener('click', openTemplatePanel);
             document.getElementById('wb-template-close').addEventListener('click', closeTemplatePanel);

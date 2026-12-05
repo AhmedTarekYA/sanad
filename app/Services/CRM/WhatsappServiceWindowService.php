@@ -46,13 +46,71 @@ class WhatsappServiceWindowService
     /** @return array<int, array<string, mixed>> */
     public function templates(int $tenantId, int $conversationId): array
     {
+        return $this->supportedTemplates($this->accountTemplates($tenantId, $conversationId));
+    }
+
+    /** @return array{items: array<int, array<string, mixed>>, statuses: array<int, array<string, string>>} */
+    public function catalog(int $tenantId, int $conversationId): array
+    {
+        $templates = $this->accountTemplates($tenantId, $conversationId);
+
+        return [
+            'items' => $this->supportedTemplates($templates),
+            'statuses' => array_map(fn (array $template): array => [
+                'name' => $template['name'], 'language' => $template['language'], 'status' => $template['status'],
+            ], $templates),
+        ];
+    }
+
+    /** @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    public function createTemplate(int $tenantId, int $conversationId, array $data): array
+    {
+        $conversation = $this->repository->conversation($tenantId, $conversationId);
+        $setting = $this->repository->setting($tenantId, $conversation->whatsapp_business_setting_id);
+        if (! $setting->business_account_id) {
+            throw new RuntimeException(__('whatsapp_window.missing_waba'));
+        }
+        $body = trim($data['body']);
+        preg_match_all('/\{\{([1-9][0-9]*)\}\}/', $body, $matches);
+        $keys = array_values(array_unique(array_map('intval', $matches[1])));
+        sort($keys);
+        $expected = $keys === [] ? [] : range(1, count($keys));
+        $withoutVariables = preg_replace('/\{\{[1-9][0-9]*\}\}/', '', $body);
+        $examples = array_map(trim(...), $data['examples'] ?? []);
+        if ($body === '' || $keys !== $expected || str_contains($withoutVariables, '{{') || str_contains($withoutVariables, '}}')
+            || count($examples) !== count($keys) || in_array('', $examples, true)) {
+            throw ValidationException::withMessages(['body' => __('whatsapp_window.create_variables_error')]);
+        }
+        $component = ['type' => 'BODY', 'text' => $body];
+        if ($examples !== []) {
+            $component['example'] = ['body_text' => [$examples]];
+        }
+        $result = $this->gateway->createMessageTemplate($setting->api_version, $setting->business_account_id, $setting->access_token, [
+            'name' => $data['name'], 'language' => $data['language'], 'category' => $data['category'],
+            'parameter_format' => 'POSITIONAL', 'components' => [$component],
+        ]);
+
+        return ['id' => $result['id'] ?? null, 'status' => $result['status'] ?? 'PENDING',
+            'name' => $data['name'], 'language' => $data['language']];
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function accountTemplates(int $tenantId, int $conversationId): array
+    {
         $conversation = $this->repository->conversation($tenantId, $conversationId);
         $setting = $this->repository->setting($tenantId, $conversation->whatsapp_business_setting_id);
         if (! $setting->business_account_id) {
             throw new RuntimeException(__('whatsapp_window.missing_waba'));
         }
 
-        $templates = $this->gateway->getMessageTemplates($setting->api_version, $setting->business_account_id, $setting->access_token);
+        return $this->gateway->getMessageTemplates($setting->api_version, $setting->business_account_id, $setting->access_token);
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function supportedTemplates(array $templates): array
+    {
         $supported = [];
         foreach ($templates as $template) {
             if (($template['status'] ?? '') !== 'APPROVED' || ($template['category'] ?? '') === 'AUTHENTICATION') {

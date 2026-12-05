@@ -25,6 +25,9 @@ class CrmOfferRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
+            'price' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
+            'discount_type' => [Rule::excludeIf($this->has('is_offer') && ! $this->boolean('is_offer')), Rule::requiredIf($this->boolean('is_offer')), 'nullable', Rule::in(['percentage', 'fixed'])],
+            'discount_value' => [Rule::excludeIf($this->has('is_offer') && ! $this->boolean('is_offer')), Rule::requiredIf($this->boolean('is_offer')), 'nullable', 'numeric', 'decimal:0,2', 'gt:0', 'max:9999999999.99'],
             'is_offer' => ['sometimes', 'boolean'],
             'ends_at' => [Rule::requiredIf($this->boolean('is_offer')), 'nullable', 'date_format:Y-m-d'],
             'description' => ['nullable', 'string', 'max:5000'],
@@ -36,6 +39,9 @@ class CrmOfferRequest extends FormRequest
     public function attributes(): array
     {
         return [
+            'price' => __('crm_offers.price'),
+            'discount_type' => __('crm_offers.discount_type'),
+            'discount_value' => __('crm_offers.discount_value'),
             'name' => __('crm_offers.name'),
             'is_offer' => __('crm_offers.mark_as_offer'),
             'ends_at' => __('crm_offers.ends_at'),

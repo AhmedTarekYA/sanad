@@ -116,7 +116,7 @@ class CrmTenantTest extends TestCase
         $member = CrmUser::factory()->inTenant($owner)->create(['permissions' => ['crm_offers_create']]);
 
         $response = $this->actingAs($member, 'crm')->postJson(route('crm.crm_offers.store'), [
-            'name' => 'Shared product', 'is_offer' => false,
+            'name' => 'Shared product', 'is_offer' => false, 'price' => '100.00',
             'image' => UploadedFile::fake()->image('product.jpg'),
         ])->assertJsonPath('code', 201);
 

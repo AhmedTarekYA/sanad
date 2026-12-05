@@ -72,7 +72,7 @@ class CrmOfferTest extends TestCase
         $user = CrmUser::factory()->create(['permissions' => ['crm_offers_create']]);
         $other = CrmUser::factory()->create();
 
-        $response = $this->actingAs($user, 'crm')->post(route('crm.crm_offers.store'), [
+        $response = $this->actingAs($user, 'crm')->post(route('crm.crm_offers.store'), ['price' => '100.00', 'discount_type' => 'percentage', 'discount_value' => '10.00',
             'crm_user_id' => $other->id,
             'name' => 'Year-end offer',
             'ends_at' => '2026-12-31',
@@ -91,7 +91,7 @@ class CrmOfferTest extends TestCase
         $offer = CrmOffer::factory()->for($user, 'crmUser')->create(['description' => 'Old description']);
         Storage::disk('public')->put($offer->image, 'existing image');
 
-        $this->actingAs($user, 'crm')->putJson(route('crm.crm_offers.update', $offer->id), [
+        $this->actingAs($user, 'crm')->putJson(route('crm.crm_offers.update', $offer->id), ['price' => '100.00', 'discount_type' => 'percentage', 'discount_value' => '10.00',
             'name' => 'Updated offer',
             'ends_at' => '2027-01-15',
             'description' => null,
@@ -109,7 +109,7 @@ class CrmOfferTest extends TestCase
         $oldImage = $offer->image;
         Storage::disk('public')->put($oldImage, 'old image');
 
-        $this->actingAs($user, 'crm')->post(route('crm.crm_offers.update', $offer->id), [
+        $this->actingAs($user, 'crm')->post(route('crm.crm_offers.update', $offer->id), ['price' => '100.00', 'discount_type' => 'percentage', 'discount_value' => '10.00',
             '_method' => 'PUT',
             'name' => 'Replacement image offer',
             'ends_at' => '2026-12-31',
@@ -133,7 +133,7 @@ class CrmOfferTest extends TestCase
             throw new RuntimeException('Cannot persist offer');
         });
 
-        $this->actingAs($user, 'crm')->post(route('crm.crm_offers.store'), [
+        $this->actingAs($user, 'crm')->post(route('crm.crm_offers.store'), ['price' => '100.00', 'discount_type' => 'percentage', 'discount_value' => '10.00',
             'name' => 'Failed offer',
             'ends_at' => '2026-12-31',
             'image' => UploadedFile::fake()->image('offer.png'),
@@ -154,7 +154,7 @@ class CrmOfferTest extends TestCase
             throw new RuntimeException('Cannot update offer');
         });
 
-        $this->actingAs($user, 'crm')->post(route('crm.crm_offers.update', $offer->id), [
+        $this->actingAs($user, 'crm')->post(route('crm.crm_offers.update', $offer->id), ['price' => '100.00', 'discount_type' => 'percentage', 'discount_value' => '10.00',
             '_method' => 'PUT',
             'name' => 'Failed replacement',
             'ends_at' => '2026-12-31',
@@ -205,7 +205,7 @@ class CrmOfferTest extends TestCase
 
         $this->actingAs($user, 'crm')->getJson(route('crm.crm_offers.show', $offer->id))->assertNotFound();
         $this->getJson(route('crm.crm_offers.edit', $offer->id))->assertNotFound();
-        $this->putJson(route('crm.crm_offers.update', $offer->id), ['name' => 'Tampered', 'ends_at' => '2026-12-31'])->assertNotFound();
+        $this->putJson(route('crm.crm_offers.update', $offer->id), ['price' => '100.00', 'discount_type' => 'percentage', 'discount_value' => '10.00', 'name' => 'Tampered', 'ends_at' => '2026-12-31'])->assertNotFound();
         $this->deleteJson(route('crm.crm_offers.destroy', $offer->id))->assertNotFound();
         $this->assertDatabaseHas('crm_offers', ['id' => $offer->id, 'name' => $offer->name]);
     }
@@ -214,7 +214,7 @@ class CrmOfferTest extends TestCase
     {
         $user = CrmUser::factory()->create();
 
-        $this->actingAs($user, 'crm')->postJson(route('crm.crm_offers.store'), ['is_offer' => true])
+        $this->actingAs($user, 'crm')->postJson(route('crm.crm_offers.store'), ['price' => '100.00', 'discount_type' => 'percentage', 'discount_value' => '10.00', 'is_offer' => true])
             ->assertUnprocessable()->assertJsonValidationErrors(['name', 'ends_at', 'image']);
         $this->assertDatabaseCount('crm_offers', 0);
     }
@@ -223,7 +223,7 @@ class CrmOfferTest extends TestCase
     {
         $user = CrmUser::factory()->create();
 
-        $this->actingAs($user, 'crm')->post(route('crm.crm_offers.store'), [
+        $this->actingAs($user, 'crm')->post(route('crm.crm_offers.store'), ['price' => '100.00', 'discount_type' => 'percentage', 'discount_value' => '10.00',
             'name' => 'Invalid offer',
             'ends_at' => '2026-02-30',
             'description' => ['invalid'],
@@ -236,7 +236,7 @@ class CrmOfferTest extends TestCase
     {
         $user = CrmUser::factory()->create();
 
-        $this->actingAs($user, 'crm')->post(route('crm.crm_offers.store'), [
+        $this->actingAs($user, 'crm')->post(route('crm.crm_offers.store'), ['price' => '100.00', 'discount_type' => 'percentage', 'discount_value' => '10.00',
             'name' => str_repeat('a', 256),
             'ends_at' => '2026-12-31',
             'description' => str_repeat('a', 5001),
@@ -307,7 +307,7 @@ class CrmOfferTest extends TestCase
     {
         $user = CrmUser::factory()->create();
 
-        $response = $this->actingAs($user, 'crm')->post(route('crm.crm_offers.store'), [
+        $response = $this->actingAs($user, 'crm')->post(route('crm.crm_offers.store'), ['price' => '100.00', 'discount_type' => 'percentage', 'discount_value' => '10.00',
             'name' => 'Annual plan',
             'ends_at' => '2027-12-31',
             'image' => UploadedFile::fake()->image('product.png'),
@@ -329,11 +329,11 @@ class CrmOfferTest extends TestCase
         Storage::disk('public')->put($product->image, 'existing image');
         $data = ['name' => $product->name, 'ends_at' => '2027-12-31'];
 
-        $this->actingAs($user, 'crm')->putJson(route('crm.crm_offers.update', $product), [...$data, 'is_offer' => true])
+        $this->actingAs($user, 'crm')->putJson(route('crm.crm_offers.update', $product), ['price' => '100.00', 'discount_type' => 'percentage', 'discount_value' => '10.00', ...$data, 'is_offer' => true])
             ->assertJsonPath('data.offer.is_offer', true);
         $this->assertDatabaseHas('crm_offers', ['id' => $product->id, 'is_offer' => true, 'image' => $product->image]);
 
-        $this->putJson(route('crm.crm_offers.update', $product), [...$data, 'is_offer' => false])
+        $this->putJson(route('crm.crm_offers.update', $product), ['price' => '100.00', 'discount_type' => 'percentage', 'discount_value' => '10.00', ...$data, 'is_offer' => false])
             ->assertJsonPath('data.offer.is_offer', false);
         $this->assertDatabaseHas('crm_offers', ['id' => $product->id, 'is_offer' => false, 'image' => $product->image]);
         Storage::disk('public')->assertExists($product->image);
@@ -344,7 +344,7 @@ class CrmOfferTest extends TestCase
         $user = CrmUser::factory()->create();
         $offer = CrmOffer::factory()->offer()->for($user, 'crmUser')->create();
 
-        $this->actingAs($user, 'crm')->putJson(route('crm.crm_offers.update', $offer), [
+        $this->actingAs($user, 'crm')->putJson(route('crm.crm_offers.update', $offer), ['price' => '100.00', 'discount_type' => 'percentage', 'discount_value' => '10.00',
             'name' => 'Updated product', 'ends_at' => '2027-12-31',
         ])->assertJsonPath('data.offer.is_offer', true);
 
@@ -398,7 +398,7 @@ class CrmOfferTest extends TestCase
 
         $this->actingAs($user, 'crm')->getJson(route('crm.crm_offers.index', ['type' => 'invalid']))
             ->assertUnprocessable()->assertJsonValidationErrors(['type']);
-        $this->putJson(route('crm.crm_offers.update', $product), [
+        $this->putJson(route('crm.crm_offers.update', $product), ['price' => '100.00', 'discount_type' => 'percentage', 'discount_value' => '10.00',
             'name' => $product->name, 'ends_at' => '2027-12-31', 'is_offer' => 'invalid',
         ])->assertUnprocessable()->assertJsonValidationErrors(['is_offer']);
         $this->assertDatabaseHas('crm_offers', ['id' => $product->id, 'is_offer' => false]);
@@ -422,7 +422,7 @@ class CrmOfferTest extends TestCase
     {
         $user = CrmUser::factory()->create();
 
-        $response = $this->actingAs($user, 'crm')->post(route('crm.crm_offers.store'), [
+        $response = $this->actingAs($user, 'crm')->post(route('crm.crm_offers.store'), ['price' => '100.00', 'discount_type' => 'percentage', 'discount_value' => '10.00',
             'name' => 'Product without expiry',
             'is_offer' => false,
             'image' => UploadedFile::fake()->image('product.png'),
@@ -456,13 +456,13 @@ class CrmOfferTest extends TestCase
         $user = CrmUser::factory()->create();
         $offer = CrmOffer::factory()->offer()->for($user, 'crmUser')->create();
 
-        $this->actingAs($user, 'crm')->putJson(route('crm.crm_offers.update', $offer), [
+        $this->actingAs($user, 'crm')->putJson(route('crm.crm_offers.update', $offer), ['price' => '100.00', 'discount_type' => 'percentage', 'discount_value' => '10.00',
             'name' => $offer->name, 'is_offer' => true,
         ])->assertUnprocessable()->assertJsonValidationErrors(['ends_at']);
-        $this->putJson(route('crm.crm_offers.update', $offer), [
+        $this->putJson(route('crm.crm_offers.update', $offer), ['price' => '100.00', 'discount_type' => 'percentage', 'discount_value' => '10.00',
             'name' => $offer->name,
         ])->assertUnprocessable()->assertJsonValidationErrors(['ends_at']);
-        $this->putJson(route('crm.crm_offers.update', $offer), [
+        $this->putJson(route('crm.crm_offers.update', $offer), ['price' => '100.00', 'discount_type' => 'percentage', 'discount_value' => '10.00',
             'name' => $offer->name, 'is_offer' => false,
         ])->assertJsonPath('data.offer.ends_at', null)->assertJsonPath('data.offer.is_offer', false);
         $this->assertDatabaseHas('crm_offers', ['id' => $offer->id, 'ends_at' => null, 'is_offer' => false]);
@@ -471,10 +471,10 @@ class CrmOfferTest extends TestCase
     public function test_expired_and_unauthenticated_accounts_cannot_manage_offers(): void
     {
         $this->get(route('crm.crm_offers.index'))->assertRedirect(route('crm.login'));
-        $this->postJson(route('crm.crm_offers.store'), [])->assertUnauthorized();
+        $this->postJson(route('crm.crm_offers.store'), ['price' => '100.00', 'discount_type' => 'percentage', 'discount_value' => '10.00'])->assertUnauthorized();
         $user = CrmUser::factory()->expired()->create();
 
-        $this->actingAs($user, 'crm')->postJson(route('crm.crm_offers.store'), [])->assertPaymentRequired();
+        $this->actingAs($user, 'crm')->postJson(route('crm.crm_offers.store'), ['price' => '100.00', 'discount_type' => 'percentage', 'discount_value' => '10.00'])->assertPaymentRequired();
         $this->assertDatabaseCount('crm_offers', 0);
     }
 }
