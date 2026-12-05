@@ -173,20 +173,13 @@
                 clearFeedback();
                 setSaving(true);
 
-                const schedules = collectSchedules();
-                const data = {};
-                schedules.forEach(function (s, i) {
-                    data['schedules[' + i + '][day_of_week]'] = s.day_of_week;
-                    data['schedules[' + i + '][start_time]'] = s.start_time;
-                    data['schedules[' + i + '][end_time]'] = s.end_time;
-                    data['schedules[' + i + '][is_active]'] = s.is_active;
-                });
-
                 $.ajax({
                     url: updateUrl,
                     type: 'PUT',
                     headers: { 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' },
-                    data: data,
+                    contentType: 'application/json; charset=UTF-8',
+                    processData: false,
+                    data: JSON.stringify({ schedules: collectSchedules() }),
                     success: function () {
                         setFeedback('success', tSaved);
                         if (window.successToster) { successToster(tSaved); }

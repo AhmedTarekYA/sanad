@@ -6,6 +6,16 @@ use App\Http\Requests\MainRequest;
 
 class CrmTeamMemberScheduleRequest extends MainRequest
 {
+    /** @return array<string, string> */
+    public function attributes(): array
+    {
+        return [
+            'schedules' => __('crm_team_schedule'),
+            'schedules.*.start_time' => __('crm_team_start_time'),
+            'schedules.*.end_time' => __('crm_team_end_time'),
+        ];
+    }
+
     public function rules(): array
     {
         return [
