@@ -10,6 +10,7 @@
     const result = document.getElementById('wb-template-create-result');
     const status = document.getElementById('template-manager-result');
     const body = document.getElementById('wb-template-create-body');
+    const language = document.getElementById('wb-template-create-language');
     const samples = document.getElementById('wb-template-create-examples');
     const list = document.getElementById('template-manager-list');
     let loadingVersion = 0;
@@ -42,6 +43,7 @@
             input.required = true;
             input.maxLength = 1024;
             input.value = previous[key] || '';
+            input.placeholder = language.value === 'en_US' ? text.example_placeholder_en : text.example_placeholder_ar;
             input.setAttribute('aria-describedby', 'wb-template-create-result');
             samples.append(label, input);
         });
@@ -62,7 +64,8 @@
                 items.forEach(function (item) {
                     const row = document.createElement('tr');
                     const category = item.category === 'MARKETING' ? text.marketing : (item.category === 'UTILITY' ? text.utility : item.category);
-                    [item.name, item.language, category, text['status_' + item.status] || item.status, item.text].forEach(function (value) {
+                    const languageLabel = item.language === 'ar' ? text.language_ar : (String(item.language).startsWith('en') ? text.language_en : item.language);
+                    [item.name, languageLabel, category, text['status_' + item.status] || item.status, item.text].forEach(function (value) {
                         const cell = document.createElement('td');
                         cell.textContent = value || '—';
                         cell.style.whiteSpace = 'pre-wrap';
@@ -77,6 +80,14 @@
             });
     }
 
+    function updateLanguagePlaceholders() {
+        body.placeholder = language.value === 'en_US' ? text.body_placeholder_en : text.body_placeholder_ar;
+        samples.querySelectorAll('input').forEach(function (input) {
+            input.placeholder = language.value === 'en_US' ? text.example_placeholder_en : text.example_placeholder_ar;
+        });
+    }
+
+    language.addEventListener('change', updateLanguagePlaceholders);
     toggle.addEventListener('click', function () {
         editor.hidden = !editor.hidden;
         toggle.setAttribute('aria-expanded', String(!editor.hidden));
@@ -87,6 +98,7 @@
     account.addEventListener('change', function () {
         if (!creating) {
             form.reset();
+            updateLanguagePlaceholders();
             renderSamples();
             result.textContent = '';
         }
@@ -116,6 +128,7 @@
                 const state = response && response.data ? response.data.status : 'PENDING';
                 result.textContent = text.create_success + ' ' + (text['status_' + state] || state);
                 form.reset();
+                updateLanguagePlaceholders();
                 renderSamples();
                 loadCatalog();
             }).fail(function (xhr) {

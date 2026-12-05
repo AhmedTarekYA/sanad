@@ -31,24 +31,27 @@
                             <h2 id="wb-template-create-title" class="h6">{{ __('whatsapp_window.create_title') }}</h2>
                             <p class="small" id="wb-template-create-hint">{{ __('whatsapp_window.manage_hint') }}</p>
                             <label class="form-label" for="wb-template-create-name">{{ __('whatsapp_window.create_name') }}</label>
-                            <input class="form-control mb-1" id="wb-template-create-name" name="name" required pattern="[a-z0-9_]+" maxlength="512" dir="ltr" aria-describedby="wb-template-name-hint wb-template-create-result">
+                            <input class="form-control mb-1" id="wb-template-create-name" name="name" placeholder="{{ __('whatsapp_window.name_placeholder') }}" required pattern="[a-z0-9_]+" maxlength="512" dir="ltr" aria-describedby="wb-template-name-hint wb-template-create-result">
                             <p id="wb-template-name-hint" class="small">{{ __('whatsapp_window.create_name_hint') }}</p>
                             <div class="row g-2 mb-2">
                                 <div class="col-sm-6">
                                     <label class="form-label" for="wb-template-create-language">{{ __('whatsapp_window.create_language') }}</label>
                                     <select id="wb-template-create-language" class="form-select" required>
-                                        <option value="ar">العربية</option><option value="en_US">English (US)</option><option value="en_GB">English (UK)</option><option value="en">English</option>
+                                        <option value="" selected disabled>{{ __('whatsapp_window.choose_language') }}</option>
+                                        <option value="ar">{{ __('whatsapp_window.language_ar') }}</option>
+                                        <option value="en_US">{{ __('whatsapp_window.language_en') }}</option>
                                     </select>
                                 </div>
                                 <div class="col-sm-6">
                                     <label class="form-label" for="wb-template-create-category">{{ __('whatsapp_window.create_category') }}</label>
                                     <select id="wb-template-create-category" class="form-select" required>
+                                        <option value="" selected disabled>{{ __('whatsapp_window.choose_category') }}</option>
                                         <option value="MARKETING">{{ __('whatsapp_window.marketing') }}</option><option value="UTILITY">{{ __('whatsapp_window.utility') }}</option>
                                     </select>
                                 </div>
                             </div>
                             <label class="form-label" for="wb-template-create-body">{{ __('whatsapp_window.create_body') }}</label>
-                            <textarea id="wb-template-create-body" class="form-control" rows="4" maxlength="1024" required aria-describedby="wb-template-body-hint wb-template-create-result"></textarea>
+                            <textarea id="wb-template-create-body" placeholder="{{ __('whatsapp_window.body_placeholder_ar') }}" class="form-control" rows="4" maxlength="1024" required aria-describedby="wb-template-body-hint wb-template-create-result"></textarea>
                             <p id="wb-template-body-hint" class="small">{{ __('whatsapp_window.create_body_hint') }}</p>
                             <div id="wb-template-create-examples"></div>
                             <button id="wb-template-create-submit" type="submit" class="btn btn-primary">{{ __('whatsapp_window.create_submit') }}</button>

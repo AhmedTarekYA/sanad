@@ -1,6 +1,15 @@
 <?php
 
 return [
+    'choose_language' => 'اختر لغة الرسالة',
+    'language_ar' => 'العربية',
+    'language_en' => 'الإنجليزية',
+    'choose_category' => 'اختر نوع الرسالة',
+    'name_placeholder' => 'مثال: customer_followup',
+    'body_placeholder_ar' => 'أهلًا {{1}}، شكرًا لتواصلك مع شركة النور. هل ترغب أن يساعدك فريقنا في اختيار الخدمة المناسبة؟',
+    'body_placeholder_en' => 'Hello {{1}}, thank you for contacting Al Noor. Would you like our team to help you choose the right service?',
+    'example_placeholder_ar' => 'مثال: أحمد أو رقم الطلب 12345',
+    'example_placeholder_en' => 'Example: Ahmed or order number 12345',
     'manage_title' => 'إدارة قوالب واتساب',
     'manage_hint' => 'أنشئ رسالة جاهزة لحساب واتساب المحدد، ثم أرسلها لمراجعة ميتا. بعد اعتمادها يمكنك اختيارها من الشات. إنشاء القالب لا يرسل رسالة لأي عميل.',
     'account' => 'حساب واتساب',

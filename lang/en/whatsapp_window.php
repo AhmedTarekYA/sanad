@@ -1,6 +1,15 @@
 <?php
 
 return [
+    'choose_language' => 'Choose message language',
+    'language_ar' => 'Arabic',
+    'language_en' => 'English',
+    'choose_category' => 'Choose message type',
+    'name_placeholder' => 'Example: customer_followup',
+    'body_placeholder_ar' => 'أهلًا {{1}}، شكرًا لتواصلك مع شركة النور. هل ترغب أن يساعدك فريقنا في اختيار الخدمة المناسبة؟',
+    'body_placeholder_en' => 'Hello {{1}}, thank you for contacting Al Noor. Would you like our team to help you choose the right service?',
+    'example_placeholder_ar' => 'مثال: أحمد أو رقم الطلب 12345',
+    'example_placeholder_en' => 'Example: Ahmed or order number 12345',
     'manage_title' => 'WhatsApp template management',
     'manage_hint' => 'Create a reusable message for the selected WhatsApp account and submit it for Meta review. After approval, choose it from chat. Creating a template does not send a customer message.',
     'account' => 'WhatsApp account',
