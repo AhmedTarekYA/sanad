@@ -38,6 +38,14 @@
                             </a>
                         </li>
                     @endif
+                    @if($page === 'whatsapp_chat' && $crmUser && $crmUser->canAccess('crm_sales'))
+                        <li class="pc-item {{ $currentRoute === 'crm.crm_sales.index' ? 'active' : '' }}">
+                            <a class="pc-link" href="{{ route('crm.crm_sales.index') }}">
+                                <span class="pc-micon"><i class="fal fa-cart-shopping" aria-hidden="true"></i></span>
+                                <span class="pc-mtext">{{ __('crm_sales') }}</span>
+                            </a>
+                        </li>
+                    @endif
                 @endforeach
 
                 @if($crmUser && $crmUser->canAccess('ai_assistant'))
@@ -45,15 +53,6 @@
                         <a class="pc-link" href="{{ route('crm.ai_assistant.index') }}">
                             <span class="pc-micon"><img src="{{ asset('brand/ai-icon.png') }}" alt="" class="crm-sidebar-chat-icon"></span>
                             <span class="pc-mtext">{{ __('crm_ai.title') }}</span>
-                        </a>
-                    </li>
-                @endif
-
-                @if($crmUser && $crmUser->canAccess('crm_sales'))
-                    <li class="pc-item {{ $currentRoute === 'crm.crm_sales.index' ? 'active' : '' }}">
-                        <a class="pc-link" href="{{ route('crm.crm_sales.index') }}">
-                            <span class="pc-micon"><i class="fal fa-cart-shopping" aria-hidden="true"></i></span>
-                            <span class="pc-mtext">{{ __('crm_sales') }}</span>
                         </a>
                     </li>
                 @endif

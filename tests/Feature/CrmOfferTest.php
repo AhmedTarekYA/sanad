@@ -273,6 +273,151 @@ class CrmOfferTest extends TestCase
         ])->assertJsonPath('data.user.permissions', ['crm_offers', 'crm_offers_edit']);
     }
 
+    public function test_product_forms_and_list_show_the_product_name_offer_checkbox_and_type_filter(): void
+    {
+        $user = CrmUser::factory()->create();
+        $offer = CrmOffer::factory()->offer()->for($user, 'crmUser')->create();
+
+        $this->actingAs($user, 'crm')->get(route('crm.crm_offers.create'))
+            ->assertSee('إضافة منتج')
+            ->assertSee('تمييز كعرض')
+            ->assertSee('id="offer-is-offer" name="is_offer"', false);
+        $this->get(route('crm.crm_offers.edit', $offer))
+            ->assertSee('تعديل المنتج')
+            ->assertSee('checked', false);
+        $this->get(route('crm.crm_offers.index', ['type' => 'offer']))
+            ->assertSee('المنتجات')
+            ->assertSee('id="crm-offers-type" name="type"', false)
+            ->assertSee('value="offer" selected', false)
+            ->assertSee($offer->name);
+    }
+
+    /** @return array<string, array{0: array<string, int>, 1: bool}> */
+    public static function productOfferFlags(): array
+    {
+        return [
+            'unchecked by default' => [[], false],
+            'explicitly unchecked' => [['is_offer' => 0], false],
+            'marked as offer' => [['is_offer' => 1], true],
+        ];
+    }
+
+    #[DataProvider('productOfferFlags')]
+    public function test_products_can_be_created_with_an_optional_offer_flag(array $flag, bool $expected): void
+    {
+        $user = CrmUser::factory()->create();
+
+        $response = $this->actingAs($user, 'crm')->post(route('crm.crm_offers.store'), [
+            'name' => 'Annual plan',
+            'ends_at' => '2027-12-31',
+            'image' => UploadedFile::fake()->image('product.png'),
+            ...$flag,
+        ], ['Accept' => 'application/json']);
+
+        $response->assertJsonPath('data.offer.is_offer', $expected);
+        $this->assertDatabaseHas('crm_offers', [
+            'id' => $response->json('data.offer.id'),
+            'crm_user_id' => $user->id,
+            'is_offer' => $expected,
+        ]);
+    }
+
+    public function test_a_product_can_be_marked_as_an_offer_and_unmarked_without_replacing_its_image(): void
+    {
+        $user = CrmUser::factory()->create();
+        $product = CrmOffer::factory()->for($user, 'crmUser')->create();
+        Storage::disk('public')->put($product->image, 'existing image');
+        $data = ['name' => $product->name, 'ends_at' => '2027-12-31'];
+
+        $this->actingAs($user, 'crm')->putJson(route('crm.crm_offers.update', $product), [...$data, 'is_offer' => true])
+            ->assertJsonPath('data.offer.is_offer', true);
+        $this->assertDatabaseHas('crm_offers', ['id' => $product->id, 'is_offer' => true, 'image' => $product->image]);
+
+        $this->putJson(route('crm.crm_offers.update', $product), [...$data, 'is_offer' => false])
+            ->assertJsonPath('data.offer.is_offer', false);
+        $this->assertDatabaseHas('crm_offers', ['id' => $product->id, 'is_offer' => false, 'image' => $product->image]);
+        Storage::disk('public')->assertExists($product->image);
+    }
+
+    public function test_edits_that_do_not_send_the_offer_flag_preserve_the_existing_type(): void
+    {
+        $user = CrmUser::factory()->create();
+        $offer = CrmOffer::factory()->offer()->for($user, 'crmUser')->create();
+
+        $this->actingAs($user, 'crm')->putJson(route('crm.crm_offers.update', $offer), [
+            'name' => 'Updated product', 'ends_at' => '2027-12-31',
+        ])->assertJsonPath('data.offer.is_offer', true);
+
+        $this->assertDatabaseHas('crm_offers', ['id' => $offer->id, 'is_offer' => true]);
+    }
+
+    /** @return array<string, array{0: ?string, 1: int}> */
+    public static function productTypeFilters(): array
+    {
+        return ['all' => [null, 3], 'products' => ['product', 1], 'offers' => ['offer', 2]];
+    }
+
+    #[DataProvider('productTypeFilters')]
+    public function test_type_filter_only_returns_matching_records_from_the_current_account(?string $type, int $expectedTotal): void
+    {
+        $user = CrmUser::factory()->create();
+        CrmOffer::factory()->for($user, 'crmUser')->create();
+        CrmOffer::factory()->offer()->for($user, 'crmUser')->count(2)->create();
+        CrmOffer::factory()->create(['name' => 'Other account product']);
+        CrmOffer::factory()->offer()->create(['name' => 'Other account offer']);
+
+        $response = $this->actingAs($user, 'crm')->getJson(route('crm.crm_offers.index', ['type' => $type]));
+
+        $response->assertJsonPath('data.pagination.total', $expectedTotal)
+            ->assertJsonCount($expectedTotal, 'data.items')
+            ->assertJsonMissing(['name' => 'Other account product'])
+            ->assertJsonMissing(['name' => 'Other account offer']);
+        if ($type !== null) {
+            foreach ($response->json('data.items') as $item) {
+                $this->assertSame($type === 'offer', $item['is_offer']);
+            }
+        }
+    }
+
+    public function test_type_filter_is_preserved_when_paginating(): void
+    {
+        $user = CrmUser::factory()->create();
+        CrmOffer::factory()->offer()->for($user, 'crmUser')->count(17)->create();
+        CrmOffer::factory()->for($user, 'crmUser')->count(2)->create();
+
+        $this->actingAs($user, 'crm')->getJson(route('crm.crm_offers.index', ['type' => 'offer', 'page' => 2]))
+            ->assertJsonCount(2, 'data.items')
+            ->assertJsonPath('data.pagination.total', 17);
+        $this->get(route('crm.crm_offers.index', ['type' => 'offer']))->assertSee('type=offer', false);
+    }
+
+    public function test_invalid_product_type_and_offer_flag_are_rejected(): void
+    {
+        $user = CrmUser::factory()->create();
+        $product = CrmOffer::factory()->for($user, 'crmUser')->create();
+
+        $this->actingAs($user, 'crm')->getJson(route('crm.crm_offers.index', ['type' => 'invalid']))
+            ->assertUnprocessable()->assertJsonValidationErrors(['type']);
+        $this->putJson(route('crm.crm_offers.update', $product), [
+            'name' => $product->name, 'ends_at' => '2027-12-31', 'is_offer' => 'invalid',
+        ])->assertUnprocessable()->assertJsonValidationErrors(['is_offer']);
+        $this->assertDatabaseHas('crm_offers', ['id' => $product->id, 'is_offer' => false]);
+    }
+
+    public function test_migration_keeps_existing_records_as_offers_and_new_records_default_to_products(): void
+    {
+        $user = CrmUser::factory()->create();
+        $existing = CrmOffer::factory()->for($user, 'crmUser')->create();
+        $migration = require database_path('migrations/2026_12_05_171530_add_is_offer_to_crm_offers_table.php');
+
+        $migration->down();
+        $migration->up();
+
+        $this->assertTrue($existing->fresh()->is_offer);
+        $product = CrmOffer::factory()->for($user, 'crmUser')->create();
+        $this->assertFalse($product->is_offer);
+    }
+
     public function test_expired_and_unauthenticated_accounts_cannot_manage_offers(): void
     {
         $this->get(route('crm.crm_offers.index'))->assertRedirect(route('crm.login'));

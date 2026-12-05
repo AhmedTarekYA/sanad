@@ -16,6 +16,6 @@ class CrmOfferSeeder extends Seeder
             return;
         }
 
-        CrmOffer::factory()->for($user, 'crmUser')->count(3)->create();
+        CrmOffer::factory()->offer()->for($user, 'crmUser')->count(3)->create();
     }
 }

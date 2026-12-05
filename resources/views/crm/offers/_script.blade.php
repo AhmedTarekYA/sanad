@@ -36,10 +36,13 @@
             submit.disabled = true;
             form.setAttribute('aria-busy', 'true');
 
+            const formData = new FormData(form);
+            formData.set('is_offer', form.elements.is_offer.checked ? '1' : '0');
+
             $.ajax({
                 url: form.action,
                 type: 'POST',
-                data: new FormData(form),
+                data: formData,
                 processData: false,
                 contentType: false,
                 headers: { Accept: 'application/json' },

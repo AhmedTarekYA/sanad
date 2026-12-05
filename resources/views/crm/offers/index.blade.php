@@ -14,10 +14,11 @@
         $canDeleteOffers = $offerUser->canAccess('crm_offers_delete');
     @endphp
     <div id="crm-offers-root"
-         data-index-url="{{ route('crm.crm_offers.index') }}"
+         data-index-url="{{ route('crm.crm_offers.index', ['type' => $type, 'page' => $offers->currentPage()]) }}"
          data-show-url-template="{{ route('crm.crm_offers.show', ['id' => '__ID__']) }}"
          data-edit-url-template="{{ route('crm.crm_offers.edit', ['id' => '__ID__']) }}"
          data-delete-url-template="{{ route('crm.crm_offers.destroy', ['id' => '__ID__']) }}"
+         data-row-offset="{{ max(0, ($offers->firstItem() ?? 1) - 1) }}"
          data-can-create="{{ $canCreateOffers ? 'true' : 'false' }}"
          data-can-edit="{{ $canEditOffers ? 'true' : 'false' }}"
          data-can-delete="{{ $canDeleteOffers ? 'true' : 'false' }}">
@@ -31,6 +32,19 @@
                 @endif
             </div>
             <div class="col-12">
+                <form method="GET" action="{{ route('crm.crm_offers.index') }}" class="d-flex flex-wrap align-items-end gap-2">
+                    <div>
+                        <label for="crm-offers-type" class="form-label">{{ __('crm_offers.type') }}</label>
+                        <select id="crm-offers-type" name="type" class="form-select">
+                            <option value="" @selected($type === null)>{{ __('crm_offers.all_types') }}</option>
+                            <option value="product" @selected($type === 'product')>{{ __('crm_offers.product') }}</option>
+                            <option value="offer" @selected($type === 'offer')>{{ __('crm_offers.offer') }}</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary">{{ __('crm_offers.filter') }}</button>
+                </form>
+            </div>
+            <div class="col-12">
                 <div class="card">
                     <div class="table-responsive">
                         <table class="table display dataTable table-hover" style="width:100%">
@@ -39,6 +53,7 @@
                                     <th style="width:50px;">#</th>
                                     <th style="width:90px;">{{ __('crm_offers.image') }}</th>
                                     <th>{{ __('crm_offers.name') }}</th>
+                                    <th>{{ __('crm_offers.type') }}</th>
                                     <th style="width:120px;">{{ __('crm_offers.ends_at') }}</th>
                                     <th>{{ __('crm_offers.description') }}</th>
                                     @if($canEditOffers || $canDeleteOffers)
@@ -47,11 +62,38 @@
                                 </tr>
                             </thead>
                             <tbody id="crm-offers-body">
-                                <tr><td colspan="{{ ($canEditOffers || $canDeleteOffers) ? 6 : 5 }}" class="text-center text-muted">{{ __('whatsapp_loading') }}</td></tr>
+                                @forelse($offers as $offer)
+                                    <tr>
+                                        <td>{{ $offers->firstItem() + $loop->index }}</td>
+                                        <td><img src="{{ $offer->image_url }}" alt="{{ $offer->name }}" loading="lazy" width="64" height="52" class="rounded-2" style="object-fit:cover;"></td>
+                                        <td><a class="fw-semibold text-break" href="{{ route('crm.crm_offers.show', $offer->id) }}">{{ $offer->name }}</a></td>
+                                        <td><span class="badge {{ $offer->is_offer ? 'bg-warning-subtle text-warning' : 'bg-primary-subtle text-primary' }}">{{ $offer->is_offer ? __('crm_offers.offer') : __('crm_offers.product') }}</span></td>
+                                        <td><time datetime="{{ $offer->ends_at->format('Y-m-d') }}" dir="ltr">{{ $offer->ends_at->format('Y-m-d') }}</time></td>
+                                        <td>{{ $offer->description ? \Illuminate\Support\Str::limit($offer->description, 80) : '—' }}</td>
+                                        @if($canEditOffers || $canDeleteOffers)
+                                            <td>
+                                                <div class="d-flex gap-1">
+                                                    <a class="btn btn-sm btn-outline-secondary" href="{{ route('crm.crm_offers.show', $offer->id) }}" aria-label="{{ __('crm_offers.details') }}"><i class="fal fa-eye" aria-hidden="true"></i></a>
+                                                    @if($canEditOffers)
+                                                        <a class="btn btn-sm btn-primary" href="{{ route('crm.crm_offers.edit', $offer->id) }}" aria-label="{{ __('crm_offers.edit') }}"><i class="fal fa-pen" aria-hidden="true"></i></a>
+                                                    @endif
+                                                    @if($canDeleteOffers)
+                                                        <button type="button" class="btn btn-sm btn-danger" data-action="delete" data-url="{{ route('crm.crm_offers.destroy', $offer->id) }}" aria-label="{{ __('delete') }}"><i class="fal fa-trash" aria-hidden="true"></i></button>
+                                                    @endif
+                                                </div>
+                                            </td>
+                                        @endif
+                                    </tr>
+                                @empty
+                                    <tr><td colspan="{{ ($canEditOffers || $canDeleteOffers) ? 7 : 6 }}" class="text-center text-muted">{{ __('crm_offers.empty') }}</td></tr>
+                                @endforelse
                             </tbody>
                         </table>
                     </div>
                 </div>
+                @if($offers->hasPages())
+                    <div class="mt-3">{{ $offers->links('pagination::bootstrap-5') }}</div>
+                @endif
             </div>
         </div>
     </div>
@@ -66,7 +108,17 @@
             const canEdit   = root.dataset.canEdit   === 'true';
             const canDelete = root.dataset.canDelete === 'true';
             const hasActions = canEdit || canDelete;
-            const colSpan = hasActions ? 6 : 5;
+            const rowOffset = parseInt(root.dataset.rowOffset, 10) || 0;
+            const colSpan = hasActions ? 7 : 6;
+            const labels = {
+                product: @json(__('crm_offers.product')),
+                offer: @json(__('crm_offers.offer')),
+                empty: @json(__('crm_offers.empty')),
+                details: @json(__('crm_offers.details')),
+                edit: @json(__('crm_offers.edit')),
+                remove: @json(__('delete')),
+                failed: @json(__('crm_offers.failed')),
+            };
             const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
 
             function escapeHtml(value) {
@@ -77,7 +129,7 @@
 
             function render(items) {
                 if (!items.length) {
-                    body.innerHTML = `<tr><td colspan="${colSpan}" class="text-center text-muted">@json(__('crm_offers.empty'))</td></tr>`;
+                    body.innerHTML = `<tr><td colspan="${colSpan}" class="text-center text-muted">${escapeHtml(labels.empty)}</td></tr>`;
                     return;
                 }
                 body.innerHTML = items.map(function (offer, index) {
@@ -86,15 +138,16 @@
                     const editUrl = root.dataset.editUrlTemplate.replace('__ID__', offer.id);
                     const deleteUrl = root.dataset.deleteUrlTemplate.replace('__ID__', offer.id);
                     return `<tr>
-                        <td>${index + 1}</td>
+                        <td>${rowOffset + index + 1}</td>
                         <td><img src="${escapeHtml(offer.image_url)}" alt="${escapeHtml(offer.name)}" loading="lazy" width="64" height="52" class="rounded-2" style="object-fit:cover;"></td>
                         <td><a class="fw-semibold text-break" href="${escapeHtml(showUrl)}">${escapeHtml(offer.name)}</a></td>
+                        <td><span class="badge ${offer.is_offer ? 'bg-warning-subtle text-warning' : 'bg-primary-subtle text-primary'}">${escapeHtml(offer.is_offer ? labels.offer : labels.product)}</span></td>
                         <td><time datetime="${escapeHtml(offer.ends_at)}" dir="ltr">${escapeHtml(offer.ends_at)}</time></td>
                         <td>${escapeHtml(desc)}</td>
                         ${hasActions ? `<td><div class="d-flex gap-1">
-                            <a class="btn btn-sm btn-outline-secondary" href="${escapeHtml(showUrl)}" title="@json(__('crm_offers.details'))"><i class="fal fa-eye" aria-hidden="true"></i></a>
-                            ${canEdit ? `<a class="btn btn-sm btn-primary" href="${escapeHtml(editUrl)}" title="@json(__('crm_offers.edit'))"><i class="fal fa-pen" aria-hidden="true"></i></a>` : ''}
-                            ${canDelete ? `<button type="button" class="btn btn-sm btn-danger" data-action="delete" data-url="${escapeHtml(deleteUrl)}" title="@json(__('delete'))"><i class="fal fa-trash" aria-hidden="true"></i></button>` : ''}
+                            <a class="btn btn-sm btn-outline-secondary" href="${escapeHtml(showUrl)}" aria-label="${escapeHtml(labels.details)}"><i class="fal fa-eye" aria-hidden="true"></i></a>
+                            ${canEdit ? `<a class="btn btn-sm btn-primary" href="${escapeHtml(editUrl)}" aria-label="${escapeHtml(labels.edit)}"><i class="fal fa-pen" aria-hidden="true"></i></a>` : ''}
+                            ${canDelete ? `<button type="button" class="btn btn-sm btn-danger" data-action="delete" data-url="${escapeHtml(deleteUrl)}" aria-label="${escapeHtml(labels.remove)}"><i class="fal fa-trash" aria-hidden="true"></i></button>` : ''}
                         </div></td>` : ''}
                     </tr>`;
                 }).join('');
@@ -139,7 +192,7 @@
                         render((response.data || {}).items || []);
                     },
                     error: function () {
-                        body.innerHTML = `<tr><td colspan="${colSpan}" class="text-center text-danger">@json(__('crm_offers.failed'))</td></tr>`;
+                        body.innerHTML = `<tr><td colspan="${colSpan}" class="text-center text-danger">${escapeHtml(labels.failed)}</td></tr>`;
                     }
                 });
             }

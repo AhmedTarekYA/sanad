@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\CRM;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CRM\CrmOfferIndexRequest;
 use App\Http\Requests\CRM\CrmOfferRequest;
 use App\Http\Resources\CRM\CrmOfferResource;
 use App\Services\CRM\CrmOfferService;
@@ -15,9 +16,10 @@ class CrmOffersController extends Controller
 {
     public function __construct(private CrmOfferService $service) {}
 
-    public function index(Request $request): View|JsonResponse
+    public function index(CrmOfferIndexRequest $request): View|JsonResponse
     {
-        $offers = $this->service->paginateForUser(Auth::guard('crm')->user());
+        $type = $request->validated('type');
+        $offers = $this->service->paginateForUser(Auth::guard('crm')->user(), $type);
 
         if ($request->expectsJson()) {
             return jsonSuccess([
@@ -26,7 +28,7 @@ class CrmOffersController extends Controller
             ]);
         }
 
-        return view('crm.offers.index', ['pageTitle' => __('crm_offers.title'), 'offers' => $offers]);
+        return view('crm.offers.index', ['pageTitle' => __('crm_offers.title'), 'offers' => $offers, 'type' => $type]);
     }
 
     public function create(): View

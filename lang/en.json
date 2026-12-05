@@ -1343,10 +1343,10 @@
     "whatsapp_connection_help_title": "Having trouble connecting?",
     "whatsapp_connection_help_desc": "Contact our support team and we'll help you connect your account in a few simple, quick steps.",
     "whatsapp_how_to_connect": "How to connect",
-    "crm_offers": "View offers",
-    "crm_offers_create": "Create offers",
-    "crm_offers_edit": "Edit offers",
-    "crm_offers_delete": "Delete offers",
+    "crm_offers": "View products",
+    "crm_offers_create": "Create products",
+    "crm_offers_edit": "Edit products",
+    "crm_offers_delete": "Delete products",
     "whatsapp_quick_reply_sort": "Sort replies",
     "whatsapp_quick_reply_latest": "Newest",
     "whatsapp_quick_reply_most_used": "Most used",
@@ -1379,5 +1379,6 @@
     "crm_team_schedule_invalid_day": "A working day is invalid or repeated. Refresh the page and select the working days again.",
     "crm_team_schedule_time_required": "Please enter :attribute.",
     "crm_team_schedule_time_format": "Please enter :attribute in hours and minutes.",
-    "crm_team_schedule_end_after": ":attribute must be after the start time."
+    "crm_team_schedule_end_after": ":attribute must be after the start time.",
+    "crm_team_name_exists": "A team member with this name already exists. Please use a different name."
 }

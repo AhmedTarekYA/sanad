@@ -1344,10 +1344,10 @@
     "whatsapp_connection_help_title": "تواجه صعوبة في الربط؟",
     "whatsapp_connection_help_desc": "تواصل مع فريق الدعم وسنساعدك في ربط حسابك بخطوات بسيطة وسريعة.",
     "whatsapp_how_to_connect": "كيفية الربط",
-    "crm_offers": "عرض العروض",
-    "crm_offers_create": "إضافة العروض",
-    "crm_offers_edit": "تعديل العروض",
-    "crm_offers_delete": "حذف العروض",
+    "crm_offers": "عرض المنتجات",
+    "crm_offers_create": "إضافة المنتجات",
+    "crm_offers_edit": "تعديل المنتجات",
+    "crm_offers_delete": "حذف المنتجات",
     "whatsapp_quick_reply_sort": "ترتيب الردود",
     "whatsapp_quick_reply_latest": "الأحدث",
     "whatsapp_quick_reply_most_used": "الأكثر استخدامًا",
@@ -1380,5 +1380,6 @@
     "crm_team_schedule_invalid_day": "يوجد يوم عمل غير صحيح أو مكرر. حدّث الصفحة واختر أيام العمل مرة أخرى.",
     "crm_team_schedule_time_required": "يرجى إدخال :attribute.",
     "crm_team_schedule_time_format": "يرجى إدخال :attribute بصيغة ساعة ودقيقة.",
-    "crm_team_schedule_end_after": "يجب أن يكون :attribute بعد وقت البدء."
+    "crm_team_schedule_end_after": "يجب أن يكون :attribute بعد وقت البدء.",
+    "crm_team_name_exists": "يوجد عضو في الفريق بهذا الاسم بالفعل. يرجى استخدام اسم مختلف."
 }

@@ -23,7 +23,13 @@ class CrmOfferFactory extends Factory
             'name' => fake()->sentence(3),
             'ends_at' => now()->addMonth()->toDateString(),
             'description' => null,
+            'is_offer' => false,
             'image' => 'crm/offers/example.webp',
         ];
+    }
+
+    public function offer(): static
+    {
+        return $this->state(fn (array $attributes): array => ['is_offer' => true]);
     }
 }

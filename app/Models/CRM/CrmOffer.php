@@ -12,11 +12,11 @@ class CrmOffer extends Model
     /** @use HasFactory<CrmOfferFactory> */
     use HasFactory;
 
-    protected $fillable = ['crm_user_id', 'name', 'ends_at', 'description', 'image'];
+    protected $fillable = ['crm_user_id', 'name', 'ends_at', 'description', 'image', 'is_offer'];
 
     protected function casts(): array
     {
-        return ['ends_at' => 'date'];
+        return ['ends_at' => 'date', 'is_offer' => 'boolean'];
     }
 
     public function crmUser(): BelongsTo

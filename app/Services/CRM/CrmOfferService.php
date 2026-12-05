@@ -15,11 +15,11 @@ class CrmOfferService
     public function __construct(private CrmOfferRepository $repository) {}
 
     /** @return LengthAwarePaginator<int, CrmOffer> */
-    public function paginateForUser(CrmUser $user): LengthAwarePaginator
+    public function paginateForUser(CrmUser $user, ?string $type = null): LengthAwarePaginator
     {
         abort_unless($user->canAccess('crm_offers'), 403);
 
-        return $this->repository->paginateForUser($user->id);
+        return $this->repository->paginateForUser($user->id, $type);
     }
 
     public function findForUser(CrmUser $user, int $id): CrmOffer
@@ -29,7 +29,7 @@ class CrmOfferService
         return $this->repository->findForUser($user->id, $id);
     }
 
-    /** @param array{name: string, ends_at: string, description?: ?string, image: UploadedFile} $data */
+    /** @param array{name: string, ends_at: string, is_offer?: bool|int|string, description?: ?string, image: UploadedFile} $data */
     public function storeForUser(CrmUser $user, array $data): CrmOffer
     {
         abort_unless($user->canAccess('crm_offers_create'), 403);
@@ -48,13 +48,16 @@ class CrmOfferService
         }
     }
 
-    /** @param array{name: string, ends_at: string, description?: ?string, image?: ?UploadedFile} $data */
+    /** @param array{name: string, ends_at: string, is_offer?: bool|int|string, description?: ?string, image?: ?UploadedFile} $data */
     public function updateForUser(CrmUser $user, int $id, array $data): CrmOffer
     {
         abort_unless($user->canAccess('crm_offers_edit'), 403);
         $offer = $this->repository->findForUser($user->id, $id);
         $oldImage = $offer->image;
         $payload = $this->payload($data);
+        if (! array_key_exists('is_offer', $data)) {
+            unset($payload['is_offer']);
+        }
         $image = isset($data['image']) ? uploadFile($data['image'], 'crm/offers/') : null;
 
         if ($image !== null) {
@@ -87,8 +90,8 @@ class CrmOfferService
     }
 
     /**
-     * @param  array{name: string, ends_at: string, description?: ?string}  $data
-     * @return array{name: string, ends_at: string, description: ?string}
+     * @param  array{name: string, ends_at: string, is_offer?: bool|int|string, description?: ?string}  $data
+     * @return array{name: string, ends_at: string, description: ?string, is_offer: bool}
      */
     private function payload(array $data): array
     {
@@ -96,6 +99,7 @@ class CrmOfferService
 
         return [
             'name' => trim($data['name']),
+            'is_offer' => (bool) ($data['is_offer'] ?? false),
             'ends_at' => $data['ends_at'],
             'description' => $description !== '' ? $description : null,
         ];

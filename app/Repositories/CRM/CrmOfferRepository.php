@@ -10,9 +10,15 @@ class CrmOfferRepository
     public function __construct(private CrmOffer $model) {}
 
     /** @return LengthAwarePaginator<int, CrmOffer> */
-    public function paginateForUser(int $crmUserId): LengthAwarePaginator
+    public function paginateForUser(int $crmUserId, ?string $type = null): LengthAwarePaginator
     {
-        return $this->model->newQuery()->where('crm_user_id', $crmUserId)->latest('id')->paginate(15);
+        $query = $this->model->newQuery()->where('crm_user_id', $crmUserId);
+
+        if ($type !== null) {
+            $query->where('is_offer', $type === 'offer');
+        }
+
+        return $query->latest('id')->paginate(15)->withQueryString();
     }
 
     public function findForUser(int $crmUserId, int $id): CrmOffer
@@ -20,13 +26,13 @@ class CrmOfferRepository
         return $this->model->newQuery()->where('crm_user_id', $crmUserId)->findOrFail($id);
     }
 
-    /** @param array{crm_user_id: int, name: string, ends_at: string, description: ?string, image: string} $data */
+    /** @param array{crm_user_id: int, name: string, ends_at: string, is_offer: bool, description: ?string, image: string} $data */
     public function create(array $data): CrmOffer
     {
         return $this->model->newQuery()->create($data);
     }
 
-    /** @param array{name: string, ends_at: string, description: ?string, image?: string} $data */
+    /** @param array{name: string, ends_at: string, is_offer?: bool, description: ?string, image?: string} $data */
     public function update(CrmOffer $offer, array $data): CrmOffer
     {
         $offer->update($data);

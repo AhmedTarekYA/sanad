@@ -31,6 +31,14 @@
             <div class="invalid-feedback" id="offer-ends-at-error"></div>
         </div>
         <div class="col-12">
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="offer-is-offer" name="is_offer" value="1"
+                    @checked(old('is_offer', $offer?->is_offer ?? false)) aria-describedby="offer-is-offer-error">
+                <label class="form-check-label" for="offer-is-offer">{{ __('crm_offers.mark_as_offer') }}</label>
+                <div class="invalid-feedback" id="offer-is-offer-error"></div>
+            </div>
+        </div>
+        <div class="col-12">
             <label for="offer-description" class="form-label fw-semibold">{{ __('crm_offers.description') }} <span class="text-muted small">({{ __('crm_offers.optional') }})</span></label>
             <textarea id="offer-description" name="description" class="form-control" rows="4" maxlength="5000"
                 placeholder="{{ __('crm_offers.description_placeholder') }}" aria-describedby="offer-description-error">{{ old('description', $offer?->description) }}</textarea>

@@ -24,6 +24,7 @@ class CrmOfferRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
+            'is_offer' => ['sometimes', 'boolean'],
             'ends_at' => ['required', 'date_format:Y-m-d'],
             'description' => ['nullable', 'string', 'max:5000'],
             'image' => [$this->isMethod('POST') ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
@@ -35,6 +36,7 @@ class CrmOfferRequest extends FormRequest
     {
         return [
             'name' => __('crm_offers.name'),
+            'is_offer' => __('crm_offers.mark_as_offer'),
             'ends_at' => __('crm_offers.ends_at'),
             'description' => __('crm_offers.description'),
             'image' => __('crm_offers.image'),

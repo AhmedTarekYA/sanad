@@ -20,6 +20,7 @@
                 </div>
                 <div class="col-md-8">
                     <h2 class="h4 text-break">{{ $offer->name }}</h2>
+                    <span class="badge {{ $offer->is_offer ? 'bg-warning-subtle text-warning' : 'bg-primary-subtle text-primary' }}">{{ $offer->is_offer ? __('crm_offers.offer') : __('crm_offers.product') }}</span>
                     <p class="text-muted"><i class="fal fa-calendar-alt" aria-hidden="true"></i> {{ __('crm_offers.ends_at') }}: <time datetime="{{ $offer->ends_at->format('Y-m-d') }}" dir="ltr">{{ $offer->ends_at->format('Y-m-d') }}</time></p>
                     <h3 class="h6 mt-4">{{ __('crm_offers.description') }}</h3>
                     <p class="text-break" style="white-space:pre-line;">{{ $offer->description ?? __('crm_offers.no_description') }}</p>
