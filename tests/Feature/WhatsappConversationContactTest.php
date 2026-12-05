@@ -75,6 +75,22 @@ class WhatsappConversationContactTest extends TestCase
         $this->assertSame('My saved customer', $conversation->fresh()->display_name);
     }
 
+    public function test_add_contact_button_is_hidden_when_current_tenant_already_has_the_number(): void
+    {
+        $owner = CrmUser::factory()->create();
+        $conversation = WhatsappConversation::query()->create(['crm_user_id' => $owner->id, 'wa_id' => '201000000020']);
+        WhatsappContact::query()->create(['crm_user_id' => CrmUser::factory()->create()->id, 'wa_id' => $conversation->wa_id, 'name' => 'Other tenant']);
+        $this->actingAs($owner, 'crm')->get(route('crm.whatsapp_chat', ['conversation' => $conversation->id]))
+            ->assertOk()->assertSee('id="wb-save-contact-btn" hidden', false);
+        $this->getJson(route('crm.whatsapp_chat.meta', $conversation->id))
+            ->assertOk()->assertJsonPath('data.contact_id', null);
+        $contact = WhatsappContact::query()->create(['crm_user_id' => $owner->id, 'wa_id' => $conversation->wa_id, 'name' => 'Saved customer']);
+        $this->get(route('crm.whatsapp_chat', ['conversation' => $conversation->id]))
+            ->assertOk()->assertSee('id="wb-save-contact-btn" hidden', false);
+        $this->getJson(route('crm.whatsapp_chat.meta', $conversation->id))
+            ->assertOk()->assertJsonPath('data.contact_id', $contact->id);
+    }
+
     public function test_customer_name_is_required_and_save_button_is_visible_in_chat(): void
     {
         $owner = CrmUser::factory()->create();

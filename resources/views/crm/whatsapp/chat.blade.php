@@ -784,6 +784,10 @@
             text-overflow: ellipsis;
         }
 
+        #wb-save-contact-btn[hidden] {
+            display: none !important;
+        }
+
         .wb-quick-actions {
             padding: 8px 14px;
             border-bottom: 1px solid var(--wb-border);
@@ -4548,7 +4552,7 @@
 
                 <div class="wb-quick-actions">
                     @if (auth('crm')->user()->canAccess('whatsapp_contacts'))
-                        <button class="wb-qa-btn" type="button" id="wb-save-contact-btn" {{ isset($activeConversation) && $activeConversation ? '' : 'disabled' }}>
+                        <button class="wb-qa-btn" type="button" id="wb-save-contact-btn" hidden {{ isset($activeConversation) && $activeConversation ? '' : 'disabled' }}>
                             <i class="fal fa-user-plus" aria-hidden="true"></i>
                             <span>{{ __('whatsapp_window.contact_save') }}</span>
                         </button>
@@ -5225,6 +5229,8 @@
                         element.setAttribute('disabled', 'disabled');
                     }
                 });
+
+                updateSaveContactVisibility(enabled ? metaCache : null);
 
                 const input = document.getElementById('wb-composer-input');
                 const sendButton = document.querySelector('form.wb-composer-form button[type="submit"]');
@@ -7944,7 +7950,13 @@
                 return formatLocalizedDateTime(value);
             }
 
+            function updateSaveContactVisibility(meta) {
+                const button = document.getElementById('wb-save-contact-btn');
+                if (button) button.hidden = !activeConversationId || !meta || !!meta.contact_id;
+            }
+
             function renderMeta(meta) {
+                updateSaveContactVisibility(meta);
                 updateServiceWindow(meta ? meta.service_window : null);
                 const statusEl = document.getElementById('wb-status-pill');
                 const tagsWrap = document.getElementById('wb-tags-pills');
@@ -8648,7 +8660,10 @@
                             if (!name.trim()) { showInfoDialog(windowText.contact_name_required); return; }
                             await save(name.trim());
                         }
-                        if (activeConversationId === conversationId) loadMeta();
+                        if (activeConversationId === conversationId) {
+                            button.hidden = true;
+                            loadMeta();
+                        }
                         loadConversations(false);
                         showInfoDialog(windowText.contact_saved);
                     } catch (xhr) {
