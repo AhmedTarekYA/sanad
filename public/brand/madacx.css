@@ -70,6 +70,10 @@
     color: var(--crm-ink, #1f2a3d);
 }
 
+.crm-footer .madacx-brand__name {
+    font-size: 14px;
+}
+
 .crm-login__footer {
     display: flex;
     flex-wrap: wrap;
