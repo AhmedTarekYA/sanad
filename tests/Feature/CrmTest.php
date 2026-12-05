@@ -71,6 +71,35 @@ class CrmTest extends TestCase
         }
     }
 
+    public function test_whatsapp_labels_page_can_create_its_first_label(): void
+    {
+        $user = CrmUser::factory()->create();
+
+        $this->actingAs($user, 'crm')
+            ->get(route('crm.whatsapp_labels'))
+            ->assertOk()
+            ->assertSee('data-bs-target="#wb-create-label-modal"', false)
+            ->assertSee('action="'.route('crm.whatsapp_chat.tags.store').'"', false)
+            ->assertSee('name="name"', false)
+            ->assertSee('name="color"', false);
+
+        $this->postJson(route('crm.whatsapp_chat.tags.store'), [
+            'name' => 'New customer',
+            'color' => '#128c7e',
+        ])->assertSuccessful();
+
+        $this->assertDatabaseHas('whatsapp_chat_tags', [
+            'crm_user_id' => $user->id,
+            'name' => 'New customer',
+            'color' => '#128c7e',
+        ]);
+
+        $this->get(route('crm.whatsapp_labels'))
+            ->assertOk()
+            ->assertSee('New customer')
+            ->assertSee('data-bs-target="#wb-create-label-modal"', false);
+    }
+
     public function test_whatsapp_setup_combines_account_settings_and_connection_guide(): void
     {
         $user = CrmUser::factory()->create();
