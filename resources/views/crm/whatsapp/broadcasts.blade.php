@@ -148,11 +148,11 @@
                         <div id="wa-bc-error" class="alert alert-danger d-none"></div>
 
                         <div class="row g-3">
-                            <div class="col-md-7">
+                            <div class="col-12" id="wa-bc-title-wrap">
                                 <label class="form-label" for="wa-bc-title">{{ __('whatsapp_broadcast_title') }}</label>
                                 <input type="text" class="form-control" id="wa-bc-title" maxlength="255">
                             </div>
-                            <div class="col-md-5">
+                            <div class="col-md-5" id="wa-bc-account-wrap" hidden>
                                 <label class="form-label" for="wa-bc-account">{{ __('whatsapp_choose_account') }}</label>
                                 <select class="form-select" id="wa-bc-account">
                                     <option value="">{{ __('whatsapp_without_account') }}</option>
@@ -359,6 +359,8 @@
                 document.getElementById('wa-bc-id').value = '';
                 document.getElementById('wa-bc-title').value = '';
                 document.getElementById('wa-bc-account').value = '';
+                document.getElementById('wa-bc-account-wrap').hidden = true;
+                document.getElementById('wa-bc-title-wrap').className = 'col-12';
                 typeSelect.value = 'immediate';
                 document.getElementById('wa-bc-body').value = '';
                 document.getElementById('wa-bc-template-name').value = '';
@@ -385,6 +387,8 @@
                 document.getElementById('wa-bc-id').value = button.getAttribute('data-id');
                 document.getElementById('wa-bc-title').value = button.getAttribute('data-title') || '';
                 document.getElementById('wa-bc-account').value = button.getAttribute('data-account-id') || '';
+                document.getElementById('wa-bc-account-wrap').hidden = false;
+                document.getElementById('wa-bc-title-wrap').className = 'col-md-7';
                 typeSelect.value = button.getAttribute('data-type') || 'immediate';
                 document.getElementById('wa-bc-body').value = button.getAttribute('data-message-body') || '';
                 document.getElementById('wa-bc-template-name').value = button.getAttribute('data-template-name') || '';

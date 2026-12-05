@@ -88,10 +88,12 @@
                 <h5 class="mb-1">{{ __('whatsapp_business_settings') }}</h5>
                 <small class="text-muted">{{ __('whatsapp_settings_edit_hint') }}</small>
             </div>
-            <button type="button" class="btn btn-outline-primary" id="add-whatsapp-account">
-                <i class="fa fa-plus"></i>
-                {{ __('whatsapp_add_account') }}
-            </button>
+            @if(!$hasAccounts)
+                <button type="button" class="btn btn-outline-primary" id="add-whatsapp-account">
+                    <i class="fa fa-plus"></i>
+                    {{ __('whatsapp_add_account') }}
+                </button>
+            @endif
         </div>
 
         <div class="col-12" id="whatsapp-accounts-list">

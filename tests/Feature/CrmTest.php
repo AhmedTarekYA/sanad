@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\TrackVisitor;
 use App\Models\CRM\CrmUser;
 use App\Models\CRM\WhatsappChatTag;
 use App\Models\CRM\WhatsappContact;
@@ -102,6 +103,8 @@ class CrmTest extends TestCase
 
     public function test_whatsapp_setup_combines_account_settings_and_connection_guide(): void
     {
+        $this->withoutMiddleware(TrackVisitor::class);
+
         $user = CrmUser::factory()->create();
         $otherUser = CrmUser::factory()->create();
 
@@ -132,11 +135,53 @@ class CrmTest extends TestCase
             ->assertSee('My WhatsApp account')
             ->assertSee('123456789')
             ->assertSee('test-access-token')
-            ->assertSee('id="add-whatsapp-account"', false)
+            ->assertDontSee('id="add-whatsapp-account"', false)
             ->assertSee('function cardMarkup(index)', false)
             ->assertSee('data-copy-btn=', false)
             ->assertDontSee('Private WhatsApp account')
             ->assertDontSee('999999');
+    }
+
+    public function test_setup_shows_add_account_when_only_another_customer_has_an_account(): void
+    {
+        $this->withoutMiddleware(TrackVisitor::class);
+
+        $user = CrmUser::factory()->create();
+        $otherUser = CrmUser::factory()->create();
+
+        $this->actingAs($otherUser, 'crm')
+            ->postJson(route('crm.whatsapp_business_settings.store'), [
+                'accounts' => [['name' => 'Other customer account', 'phone_number_id' => '999999']],
+            ])->assertSuccessful();
+
+        $this->actingAs($user, 'crm')->get(route('crm.whatsapp_setup'))
+            ->assertOk()
+            ->assertSee('id="add-whatsapp-account"', false)
+            ->assertDontSee('Other customer account');
+    }
+
+    public function test_new_broadcast_hides_account_selection_and_can_be_saved_without_an_account_choice(): void
+    {
+        $this->withoutMiddleware(TrackVisitor::class);
+
+        $user = CrmUser::factory()->create();
+
+        $this->actingAs($user, 'crm')->get(route('crm.whatsapp_broadcasts'))
+            ->assertOk()
+            ->assertSee('id="wa-bc-account-wrap" hidden', false);
+
+        $this->postJson(route('crm.whatsapp_broadcasts.store'), [
+            'title' => 'Customer campaign',
+            'type' => 'immediate',
+            'message_body' => 'Campaign message',
+        ])->assertSuccessful();
+
+        $this->assertDatabaseHas('whatsapp_broadcasts', [
+            'crm_user_id' => $user->id,
+            'title' => 'Customer campaign',
+            'whatsapp_business_setting_id' => null,
+            'status' => 'draft',
+        ]);
     }
 
     public function test_old_whatsapp_settings_page_redirects_to_setup(): void
