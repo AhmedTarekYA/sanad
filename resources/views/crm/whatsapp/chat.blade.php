@@ -6690,7 +6690,9 @@
                 const replyTo = replyToInput ? String(replyToInput.value || '').trim() : '';
 
                 const fd = new FormData();
-                fd.append('account_id', String(selectedAccountId));
+                if (Number.isInteger(selectedAccountId) && selectedAccountId > 0) {
+                    fd.append('account_id', String(selectedAccountId));
+                }
                 fd.append('to', to);
                 fd.append('file', file);
                 if (caption && String(caption).trim()) {
