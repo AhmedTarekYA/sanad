@@ -84,7 +84,6 @@
                     </li>
                 @endif
 
-                <li class="pc-item pc-caption"><label>{{ __('crm_team') }}</label></li>
                 <li class="pc-item {{ str_starts_with($currentRoute ?? '', 'crm.team') ? 'active' : '' }}">
                     <a class="pc-link" href="{{ route('crm.team.index') }}">
                         <span class="pc-micon"><i class="fal fa-user-friends" aria-hidden="true"></i></span>
