@@ -1386,12 +1386,24 @@
         .wb-status {
             display: inline-flex;
             align-items: center;
+            gap: 5px;
+            min-height: 16px;
+            flex: 0 0 auto;
+            color: inherit;
+            vertical-align: middle;
+            font-size: 11px;
+            font-weight: 400;
+            line-height: 1.4;
+            white-space: nowrap;
+        }
+
+        .wb-status-icon {
+            display: inline-flex;
+            align-items: center;
             justify-content: center;
             width: 16px;
             height: 16px;
             flex: 0 0 16px;
-            color: inherit;
-            vertical-align: middle;
         }
 
         .wb-status svg {
@@ -1408,7 +1420,7 @@
             stroke: var(--wb-green);
         }
 
-        .wb-status.is-read {
+        .wb-status.is-read .wb-status-icon {
             overflow: hidden;
             border-radius: 50%;
             background: var(--wb-panel);
@@ -1425,7 +1437,7 @@
             object-fit: cover;
         }
 
-        .wb-status.is-error {
+        .wb-status.is-failed {
             color: #d93025;
         }
 
@@ -5658,7 +5670,7 @@
                     }
                     icon += '</svg>';
                 }
-                return '<span class="' + className + '" role="img" aria-label="' + escapeHtml(label) + '" title="' + escapeHtml(label) + '">' + icon + '</span>';
+                return '<span class="' + className + '" title="' + escapeHtml(label) + '"><span class="wb-status-icon" aria-hidden="true">' + icon + '</span><span class="wb-status-label">' + escapeHtml(label) + '</span></span>';
             }
 
             function mediaPreviewLabel(type) {

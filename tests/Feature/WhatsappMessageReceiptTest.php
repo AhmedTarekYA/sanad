@@ -53,6 +53,8 @@ class WhatsappMessageReceiptTest extends TestCase
             $view = $this->view('crm.whatsapp._message-status', [
                 'status' => $status, 'contactAvatar' => '/customer-avatar.png', 'contactInitial' => 'A',
             ]);
+            $label = __('whatsapp_window.receipt_'.($status ?? 'unknown'));
+            $view->assertSee('<span class="wb-status-label">'.$label.'</span>', false);
             if ($status === 'read') {
                 $view->assertSee('/customer-avatar.png')->assertSee(__('whatsapp_window.receipt_read'));
             } else {
