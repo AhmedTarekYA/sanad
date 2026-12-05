@@ -64,8 +64,14 @@
             <div class="form-text mt-1">JPG, PNG, WEBP — 4MB</div>
         </div>
         <div class="col-12">
-            <label class="form-label fw-semibold">{{ __('permissions') }}</label>
-            <div class="row g-2 mb-2">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <label class="form-label fw-semibold mb-0">{{ __('permissions') }}</label>
+                <div class="form-check mb-0">
+                    <input class="form-check-input crm-perm-select-all" type="checkbox" id="select-all-main" data-target="perm-group-main">
+                    <label class="form-check-label small" for="select-all-main">{{ __('select_all') }}</label>
+                </div>
+            </div>
+            <div class="row g-2 mb-2" id="perm-group-main">
                 @foreach($permissionPages as $page)
                     <div class="col-md-4">
                         <div class="form-check">
@@ -77,8 +83,14 @@
                 @endforeach
             </div>
             <div class="border rounded p-3 bg-light">
-                <div class="fw-semibold mb-2 small text-muted">{{ __('crm_sales') }}</div>
-                <div class="row g-2">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <div class="fw-semibold small text-muted">{{ __('crm_sales') }}</div>
+                    <div class="form-check mb-0">
+                        <input class="form-check-input crm-perm-select-all" type="checkbox" id="select-all-sales" data-target="perm-group-sales">
+                        <label class="form-check-label small" for="select-all-sales">{{ __('select_all') }}</label>
+                    </div>
+                </div>
+                <div class="row g-2" id="perm-group-sales">
                     @foreach($salesPermissions as $perm)
                         <div class="col-md-4">
                             <div class="form-check">
@@ -91,8 +103,14 @@
                 </div>
             </div>
             <div class="border rounded p-3 bg-light mt-3">
-                <div class="fw-semibold mb-2 small text-muted">{{ __('crm_offers.title') }}</div>
-                <div class="row g-2">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <div class="fw-semibold small text-muted">{{ __('crm_offers.title') }}</div>
+                    <div class="form-check mb-0">
+                        <input class="form-check-input crm-perm-select-all" type="checkbox" id="select-all-offers" data-target="perm-group-offers">
+                        <label class="form-check-label small" for="select-all-offers">{{ __('select_all') }}</label>
+                    </div>
+                </div>
+                <div class="row g-2" id="perm-group-offers">
                     @foreach($offerPermissions as $permission)
                         <div class="col-md-3">
                             <div class="form-check">
@@ -148,5 +166,37 @@
             has.style.display = 'none';
         });
     }
+})();
+</script>
+<script>
+(function () {
+    var selectAlls = document.querySelectorAll('.crm-perm-select-all');
+
+    function syncSelectAll(selectAll) {
+        var target = document.getElementById(selectAll.dataset.target);
+        if (!target) return;
+        var boxes = target.querySelectorAll('input[type="checkbox"]');
+        var checked = 0;
+        boxes.forEach(function (box) { if (box.checked) checked++; });
+        selectAll.checked = boxes.length > 0 && checked === boxes.length;
+        selectAll.indeterminate = checked > 0 && checked < boxes.length;
+    }
+
+    selectAlls.forEach(function (selectAll) {
+        var target = document.getElementById(selectAll.dataset.target);
+        if (!target) return;
+        var boxes = target.querySelectorAll('input[type="checkbox"]');
+
+        selectAll.addEventListener('change', function () {
+            boxes.forEach(function (box) { box.checked = selectAll.checked; });
+            selectAll.indeterminate = false;
+        });
+
+        boxes.forEach(function (box) {
+            box.addEventListener('change', function () { syncSelectAll(selectAll); });
+        });
+
+        syncSelectAll(selectAll);
+    });
 })();
 </script>

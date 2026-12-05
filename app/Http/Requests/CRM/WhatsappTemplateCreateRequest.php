@@ -16,6 +16,7 @@ class WhatsappTemplateCreateRequest extends MainRequest
     public function rules(): array
     {
         return [
+            'account_id' => ['required', 'integer'],
             'name' => ['required', 'string', 'max:512', 'regex:/^[a-z0-9_]+$/'],
             'language' => ['required', Rule::in(['ar', 'en', 'en_US', 'en_GB'])],
             'category' => ['required', Rule::in(['UTILITY', 'MARKETING'])],

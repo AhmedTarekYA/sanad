@@ -2,8 +2,10 @@
 
 namespace App\Services\CRM;
 
+use App\Models\CRM\WhatsappBusinessSetting;
 use App\Repositories\Contracts\WhatsappBusinessRepositoryInterface;
 use App\Repositories\CRM\WhatsappServiceWindowRepository;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
@@ -49,15 +51,31 @@ class WhatsappServiceWindowService
         return $this->supportedTemplates($this->accountTemplates($tenantId, $conversationId));
     }
 
+    /** @return Collection<int, WhatsappBusinessSetting> */
+    public function accounts(int $tenantId): Collection
+    {
+        return $this->repository->accounts($tenantId);
+    }
+
     /** @return array{items: array<int, array<string, mixed>>, statuses: array<int, array<string, string>>} */
     public function catalog(int $tenantId, int $conversationId): array
     {
-        $templates = $this->accountTemplates($tenantId, $conversationId);
+        $conversation = $this->repository->conversation($tenantId, $conversationId);
+
+        return $this->accountCatalog($tenantId, $conversation->whatsapp_business_setting_id);
+    }
+
+    /** @return array{items: array<int, array<string, mixed>>, statuses: array<int, array<string, string>>} */
+    public function accountCatalog(int $tenantId, ?int $accountId): array
+    {
+        $templates = $this->templatesForAccount($tenantId, $accountId);
 
         return [
             'items' => $this->supportedTemplates($templates),
             'statuses' => array_map(fn (array $template): array => [
                 'name' => $template['name'], 'language' => $template['language'], 'status' => $template['status'],
+                'category' => $template['category'] ?? '',
+                'text' => implode("\n", array_column($template['components'] ?? [], 'text')),
             ], $templates),
         ];
     }
@@ -65,10 +83,9 @@ class WhatsappServiceWindowService
     /** @param array<string, mixed> $data
      * @return array<string, mixed>
      */
-    public function createTemplate(int $tenantId, int $conversationId, array $data): array
+    public function createTemplate(int $tenantId, int $accountId, array $data): array
     {
-        $conversation = $this->repository->conversation($tenantId, $conversationId);
-        $setting = $this->repository->setting($tenantId, $conversation->whatsapp_business_setting_id);
+        $setting = $this->repository->setting($tenantId, $accountId);
         if (! $setting->business_account_id) {
             throw new RuntimeException(__('whatsapp_window.missing_waba'));
         }
@@ -100,7 +117,14 @@ class WhatsappServiceWindowService
     private function accountTemplates(int $tenantId, int $conversationId): array
     {
         $conversation = $this->repository->conversation($tenantId, $conversationId);
-        $setting = $this->repository->setting($tenantId, $conversation->whatsapp_business_setting_id);
+
+        return $this->templatesForAccount($tenantId, $conversation->whatsapp_business_setting_id);
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function templatesForAccount(int $tenantId, ?int $accountId): array
+    {
+        $setting = $this->repository->setting($tenantId, $accountId);
         if (! $setting->business_account_id) {
             throw new RuntimeException(__('whatsapp_window.missing_waba'));
         }

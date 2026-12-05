@@ -1,6 +1,14 @@
 <?php
 
 return [
+    'manage_title' => 'WhatsApp template management',
+    'manage_hint' => 'Create a reusable message for the selected WhatsApp account and submit it for Meta review. After approval, choose it from chat. Creating a template does not send a customer message.',
+    'account' => 'WhatsApp account',
+    'no_accounts' => 'No active WhatsApp accounts. Add an account in connection settings first.',
+    'manage_empty' => 'No templates for this account. Choose “Create template” to get started.',
+    'manage_status' => 'Review status',
+    'manage_text' => 'Template text',
+    'manage_name' => 'Template name',
     'create' => 'Create template',
     'refresh' => 'Refresh statuses',
     'create_title' => 'Create a template for Meta review',
@@ -41,7 +49,7 @@ return [
     'pricing' => 'Current Meta pricing',
     'confirm' => 'I agree to send this template and possible Meta charges, and have the customer’s consent to contact them.',
     'send' => 'Confirm and send template',
-    'empty' => 'No supported approved text templates found. Create a template above and wait for Meta approval. Media templates and dynamic buttons are not supported here yet.',
+    'empty' => 'No supported approved text templates found. Create a template on the template management page and wait for Meta approval. Media templates and dynamic buttons are not supported here yet.',
     'missing_waba' => 'Save the WhatsApp Business Account ID in your connection settings to load approved templates.',
     'invalid_template' => 'This template is unavailable or no longer approved. Reload the template list.',
     'invalid_parameters' => 'Provide a value for every template variable.',

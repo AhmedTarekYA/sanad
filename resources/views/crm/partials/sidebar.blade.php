@@ -36,6 +36,14 @@
                             </a>
                         </li>
                     @endif
+                    @if($page === 'whatsapp_chat' && $crmUser && $crmUser->canAccess('whatsapp_chat'))
+                        <li class="pc-item {{ str_starts_with($currentRoute ?? '', 'crm.whatsapp_chat.templates.manage') ? 'active' : '' }}">
+                            <a class="pc-link" href="{{ route('crm.whatsapp_chat.templates.manage') }}">
+                                <span class="pc-micon"><i class="fal fa-file-lines" aria-hidden="true"></i></span>
+                                <span class="pc-mtext">{{ __('whatsapp_window.manage_title') }}</span>
+                            </a>
+                        </li>
+                    @endif
                     @if($page === 'whatsapp_chat' && $crmUser && $crmUser->canAccess('crm_sales'))
                         <li class="pc-item {{ $currentRoute === 'crm.crm_sales.index' ? 'active' : '' }}">
                             <a class="pc-link" href="{{ route('crm.crm_sales.index') }}">

@@ -6,6 +6,7 @@ use App\Models\CRM\WhatsappBusinessSetting;
 use App\Models\CRM\WhatsappConversation;
 use App\Models\CRM\WhatsappMessage;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 
 class WhatsappServiceWindowRepository
@@ -19,6 +20,13 @@ class WhatsappServiceWindowRepository
     {
         return WhatsappBusinessSetting::query()->where('crm_user_id', $tenantId)
             ->where('is_active', true)->whereKey($id)->firstOrFail();
+    }
+
+    /** @return Collection<int, WhatsappBusinessSetting> */
+    public function accounts(int $tenantId): Collection
+    {
+        return WhatsappBusinessSetting::query()->where('crm_user_id', $tenantId)->where('is_active', true)
+            ->orderBy('name')->get(['id', 'name', 'phone_number_id']);
     }
 
     public function lastInboundAt(int $tenantId, string $waId, ?int $accountId): ?Carbon

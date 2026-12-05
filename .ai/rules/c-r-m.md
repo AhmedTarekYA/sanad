@@ -31,3 +31,6 @@ Derive the rolling 24-hour reply deadline only from the latest inbound customer 
 
 ## Dashboard template creation submits account-scoped templates for Meta review
 The chat panel creates text BODY templates on its verified tenant conversation account through POST /WABA-ID/message_templates; it does not send a customer message. Support MARKETING/UTILITY with consecutive positional variables and mandatory samples, show all review statuses, and only offer approved supported templates for sending. Do not confuse WABA ID with Phone Number ID or business portfolio ID. Template API errors must be localized and omit raw provider JSON; an invalid WABA or missing whatsapp_business_management access requires correcting connection settings, never guessing another account.
+
+## Template management is separate from conversations
+Supersedes creation-in-chat guidance: create and review templates on the sidebar management page /whatsapp-templates, selecting a tenant-owned active WhatsApp account without requiring any conversation. Chat only selects and sends approved templates and links to management. Reuse whatsapp_chat access for management; account catalogs and creation must resolve settings through the tenant-scoped repository and expose no credentials.
