@@ -4679,8 +4679,8 @@
                 </div>
 
                 <div class="wb-composer">
-                    <div class="px-3 pb-2 text-end">
-                        <button type="button" class="btn btn-sm btn-outline-warning" id="wb-template-open"
+                    <div class="px-3 py-2" id="wb-template-opening" hidden>
+                        <button type="button" class="btn btn-sm btn-outline-warning w-100" id="wb-template-open"
                             aria-expanded="false" aria-controls="wb-template-panel">{{ __('whatsapp_window.templates') }}</button>
                     </div>
                     <section id="wb-template-panel" class="p-3 border-bottom" hidden aria-labelledby="wb-template-heading" style="max-height:340px;overflow:auto;">
@@ -4705,7 +4705,7 @@
                         </form>
                         <p id="wb-template-result" role="status" class="small mt-2 mb-0"></p>
                     </section>
-                    <form class="wb-composer-form" method="post" action="{{ route('crm.whatsapp_chat.store') }}">
+                    <form class="wb-composer-form" hidden method="post" action="{{ route('crm.whatsapp_chat.store') }}">
                         @csrf
                         <input type="hidden" name="account_id"
                             value="{{ isset($selectedAccount) && $selectedAccount ? $selectedAccount->id : '' }}">
@@ -6364,7 +6364,33 @@
                     }
                 }
                 if (status.textContent !== label) status.textContent = label;
-                if (open) open.disabled = !activeConversationId;
+                const replyAvailable = !!activeConversationId && isReplyWindowOpen();
+                const windowClosed = !!activeConversationId && !!serviceWindow && !replyAvailable;
+                const form = document.querySelector('form.wb-composer-form');
+                const opening = document.getElementById('wb-template-opening');
+                const panel = document.getElementById('wb-template-panel');
+                if (form) form.hidden = !replyAvailable;
+                if (opening) opening.hidden = !windowClosed;
+                if (!windowClosed && panel && !panel.hidden) {
+                    const restoreFocus = panel.contains(document.activeElement);
+                    panel.hidden = true;
+                    if (open) open.setAttribute('aria-expanded', 'false');
+                    if (restoreFocus && replyAvailable) document.getElementById('wb-composer-input').focus();
+                }
+                if (!replyAvailable) {
+                    ['wb-emoji-picker', 'wb-composer-tools-menu'].forEach(function (id) {
+                        const menu = document.getElementById(id);
+                        if (menu) {
+                            menu.classList.remove('is-open');
+                            menu.setAttribute('aria-hidden', 'true');
+                        }
+                    });
+                    ['wb-emoji-btn', 'wb-composer-tools-btn'].forEach(function (id) {
+                        const button = document.getElementById(id);
+                        if (button) button.setAttribute('aria-expanded', 'false');
+                    });
+                }
+                if (open) open.disabled = !windowClosed;
             }
 
             function ensureReplyWindow() {
@@ -6399,7 +6425,7 @@
             }
 
             function openTemplatePanel() {
-                if (!activeConversationId || templateSending) return;
+                if (!activeConversationId || !serviceWindow || isReplyWindowOpen() || templateSending) return;
                 const requestedId = activeConversationId;
                 const requestId = ++templateCatalogRequest;
                 const panel = document.getElementById('wb-template-panel');
