@@ -67,8 +67,8 @@
                                         <td>{{ $offers->firstItem() + $loop->index }}</td>
                                         <td><img src="{{ $offer->image_url }}" alt="{{ $offer->name }}" loading="lazy" width="64" height="52" class="rounded-2" style="object-fit:cover;"></td>
                                         <td><a class="fw-semibold text-break" href="{{ route('crm.crm_offers.show', $offer->id) }}">{{ $offer->name }}</a></td>
-                                        <td><span class="badge {{ $offer->is_offer ? 'bg-warning-subtle text-warning' : 'bg-primary-subtle text-primary' }}">{{ $offer->is_offer ? __('crm_offers.offer') : __('crm_offers.product') }}</span></td>
-                                        <td><time datetime="{{ $offer->ends_at->format('Y-m-d') }}" dir="ltr">{{ $offer->ends_at->format('Y-m-d') }}</time></td>
+                                        <td><span class="badge {{ $offer->is_offer ? 'bg-warning' : 'bg-primary' }}">{{ $offer->is_offer ? __('crm_offers.offer') : __('crm_offers.product') }}</span></td>
+                                        <td>@if($offer->ends_at)<time datetime="{{ $offer->ends_at->format('Y-m-d') }}" dir="ltr">{{ $offer->ends_at->format('Y-m-d') }}</time>@else—@endif</td>
                                         <td>{{ $offer->description ? \Illuminate\Support\Str::limit($offer->description, 80) : '—' }}</td>
                                         @if($canEditOffers || $canDeleteOffers)
                                             <td>
@@ -141,8 +141,8 @@
                         <td>${rowOffset + index + 1}</td>
                         <td><img src="${escapeHtml(offer.image_url)}" alt="${escapeHtml(offer.name)}" loading="lazy" width="64" height="52" class="rounded-2" style="object-fit:cover;"></td>
                         <td><a class="fw-semibold text-break" href="${escapeHtml(showUrl)}">${escapeHtml(offer.name)}</a></td>
-                        <td><span class="badge ${offer.is_offer ? 'bg-warning-subtle text-warning' : 'bg-primary-subtle text-primary'}">${escapeHtml(offer.is_offer ? labels.offer : labels.product)}</span></td>
-                        <td><time datetime="${escapeHtml(offer.ends_at)}" dir="ltr">${escapeHtml(offer.ends_at)}</time></td>
+                        <td><span class="badge ${offer.is_offer ? 'bg-warning' : 'bg-primary'}">${escapeHtml(offer.is_offer ? labels.offer : labels.product)}</span></td>
+                        <td>${offer.ends_at ? `<time datetime="${escapeHtml(offer.ends_at)}" dir="ltr">${escapeHtml(offer.ends_at)}</time>` : '—'}</td>
                         <td>${escapeHtml(desc)}</td>
                         ${hasActions ? `<td><div class="d-flex gap-1">
                             <a class="btn btn-sm btn-outline-secondary" href="${escapeHtml(showUrl)}" aria-label="${escapeHtml(labels.details)}"><i class="fal fa-eye" aria-hidden="true"></i></a>

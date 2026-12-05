@@ -4,6 +4,7 @@ namespace App\Http\Requests\CRM;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class CrmOfferRequest extends FormRequest
 {
@@ -25,7 +26,7 @@ class CrmOfferRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'is_offer' => ['sometimes', 'boolean'],
-            'ends_at' => ['required', 'date_format:Y-m-d'],
+            'ends_at' => [Rule::requiredIf($this->boolean('is_offer')), 'nullable', 'date_format:Y-m-d'],
             'description' => ['nullable', 'string', 'max:5000'],
             'image' => [$this->isMethod('POST') ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ];

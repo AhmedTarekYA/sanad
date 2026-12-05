@@ -9,6 +9,7 @@
     body.crm-app[data-pc-theme="dark"] #crm-offer-form .dropify-wrapper .dropify-message p,
     body.crm-app[data-pc-theme="dark"] #crm-offer-form .dropify-wrapper .file-icon::before{color:var(--crm-muted)}
 </style>
+@php($isOffer = (bool) old('is_offer', $offer?->is_offer ?? false))
 <form id="crm-offer-form" method="POST" action="{{ $action }}" enctype="multipart/form-data">
     @csrf
     @if($offer)
@@ -22,9 +23,9 @@
                 value="{{ old('name', $offer?->name) }}" placeholder="{{ __('crm_offers.name_placeholder') }}" aria-describedby="offer-name-error">
             <div class="invalid-feedback" id="offer-name-error"></div>
         </div>
-        <div class="col-md-6">
+        <div class="col-md-6" id="offer-ends-at-field" @if(!$isOffer) hidden @endif>
             <label for="offer-ends-at" class="form-label fw-semibold">{{ __('crm_offers.ends_at') }} <span class="text-danger" aria-hidden="true">*</span></label>
-            <input type="text" id="offer-ends-at" name="ends_at" class="form-control" required autocomplete="off" dir="ltr"
+            <input type="text" id="offer-ends-at" name="ends_at" class="form-control" @required($isOffer) @disabled(!$isOffer) autocomplete="off" dir="ltr"
                 value="{{ old('ends_at', $offer?->ends_at?->format('Y-m-d')) }}" placeholder="{{ __('crm_offers.ends_at_placeholder') }}"
                 aria-describedby="offer-ends-at-hint offer-ends-at-error">
             <div class="form-text" id="offer-ends-at-hint">{{ __('crm_offers.date_hint') }}</div>
@@ -33,7 +34,7 @@
         <div class="col-12">
             <div class="form-check">
                 <input class="form-check-input" type="checkbox" id="offer-is-offer" name="is_offer" value="1"
-                    @checked(old('is_offer', $offer?->is_offer ?? false)) aria-describedby="offer-is-offer-error">
+                    @checked($isOffer) aria-controls="offer-ends-at-field" aria-describedby="offer-is-offer-error">
                 <label class="form-check-label" for="offer-is-offer">{{ __('crm_offers.mark_as_offer') }}</label>
                 <div class="invalid-feedback" id="offer-is-offer-error"></div>
             </div>

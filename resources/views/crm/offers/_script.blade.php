@@ -8,6 +8,28 @@
             flatpickr(form.elements.ends_at, { dateFormat: 'Y-m-d', allowInput: true, disableMobile: true });
         }
 
+        const offerCheckbox = form.elements.is_offer;
+        const endDate = form.elements.ends_at;
+        const endDateField = document.getElementById('offer-ends-at-field');
+
+        function updateEndDateVisibility() {
+            const isOffer = offerCheckbox.checked;
+            endDateField.hidden = !isOffer;
+            endDate.disabled = !isOffer;
+            endDate.required = isOffer;
+            if (!isOffer) {
+                if (endDate._flatpickr) endDate._flatpickr.close();
+                endDate.removeAttribute('aria-invalid');
+                endDate.classList.remove('is-invalid');
+                const feedback = document.getElementById('offer-ends-at-error');
+                feedback.textContent = '';
+                feedback.classList.remove('d-block');
+            }
+        }
+
+        offerCheckbox.addEventListener('change', updateEndDateVisibility);
+        updateEndDateVisibility();
+
         if (typeof $.fn.dropify === 'function' && !$('#offer-image').data('dropify')) {
             $('#offer-image').dropify({
                 messages: {

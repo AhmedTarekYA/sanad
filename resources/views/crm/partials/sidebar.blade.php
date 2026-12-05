@@ -1,7 +1,6 @@
 @php($currentRoute = Route::currentRouteName())
 @php($crmUser = auth('crm')->user())
 @php($whatsappPages = [
-    'whatsapp_setup'             => 'fal fa-plug',
     'whatsapp_chat'              => 'fal fa-comments',
     'whatsapp_broadcasts'        => 'fal fa-bullhorn',
     'whatsapp_contacts'          => 'fal fa-address-book',
@@ -57,6 +56,15 @@
                     </li>
                 @endif
 
+                @if($crmUser && $crmUser->role === 'admin')
+                    <li class="pc-item {{ $currentRoute === 'crm.users.index' ? 'active' : '' }}">
+                        <a class="pc-link" href="{{ route('crm.users.index') }}">
+                            <span class="pc-micon"><i class="fal fa-users" aria-hidden="true"></i></span>
+                            <span class="pc-mtext">{{ __('users') }}</span>
+                        </a>
+                    </li>
+                @endif
+
                 @if($crmUser && $crmUser->canAccess('crm_offers'))
                     <li class="pc-item {{ str_starts_with($currentRoute ?? '', 'crm.crm_offers.') ? 'active' : '' }}">
                         <a class="pc-link" href="{{ route('crm.crm_offers.index') }}">
@@ -66,11 +74,12 @@
                     </li>
                 @endif
 
-                @if($crmUser && $crmUser->role === 'admin')
-                    <li class="pc-item {{ $currentRoute === 'crm.users.index' ? 'active' : '' }}">
-                        <a class="pc-link" href="{{ route('crm.users.index') }}">
-                            <span class="pc-micon"><i class="fal fa-users" aria-hidden="true"></i></span>
-                            <span class="pc-mtext">{{ __('users') }}</span>
+
+                @if($crmUser && $crmUser->canAccess('whatsapp_setup'))
+                    <li class="pc-item {{ $currentRoute === 'crm.whatsapp_setup' ? 'active' : '' }}">
+                        <a class="pc-link" href="{{ route('crm.whatsapp_setup') }}">
+                            <span class="pc-micon"><i class="fal fa-plug" aria-hidden="true"></i></span>
+                            <span class="pc-mtext">{{ __('whatsapp_setup') }}</span>
                         </a>
                     </li>
                 @endif

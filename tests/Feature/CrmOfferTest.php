@@ -214,7 +214,7 @@ class CrmOfferTest extends TestCase
     {
         $user = CrmUser::factory()->create();
 
-        $this->actingAs($user, 'crm')->postJson(route('crm.crm_offers.store'), [])
+        $this->actingAs($user, 'crm')->postJson(route('crm.crm_offers.store'), ['is_offer' => true])
             ->assertUnprocessable()->assertJsonValidationErrors(['name', 'ends_at', 'image']);
         $this->assertDatabaseCount('crm_offers', 0);
     }
@@ -416,6 +416,56 @@ class CrmOfferTest extends TestCase
         $this->assertTrue($existing->fresh()->is_offer);
         $product = CrmOffer::factory()->for($user, 'crmUser')->create();
         $this->assertFalse($product->is_offer);
+    }
+
+    public function test_a_product_can_be_created_without_an_end_date_and_viewed(): void
+    {
+        $user = CrmUser::factory()->create();
+
+        $response = $this->actingAs($user, 'crm')->post(route('crm.crm_offers.store'), [
+            'name' => 'Product without expiry',
+            'is_offer' => false,
+            'image' => UploadedFile::fake()->image('product.png'),
+        ], ['Accept' => 'application/json']);
+
+        $response->assertJsonPath('code', 201)->assertJsonPath('data.offer.ends_at', null);
+        $id = $response->json('data.offer.id');
+        $this->assertDatabaseHas('crm_offers', ['id' => $id, 'ends_at' => null, 'is_offer' => false]);
+        $this->get(route('crm.crm_offers.index'))->assertSee('badge bg-primary', false);
+        $this->getJson(route('crm.crm_offers.index'))->assertJsonPath('data.items.0.ends_at', null);
+        $this->get(route('crm.crm_offers.show', $id))->assertOk();
+    }
+
+    public function test_end_date_visibility_matches_the_type_on_create_and_edit(): void
+    {
+        $user = CrmUser::factory()->create();
+        $product = CrmOffer::factory()->for($user, 'crmUser')->create();
+        $offer = CrmOffer::factory()->offer()->for($user, 'crmUser')->create();
+
+        $this->actingAs($user, 'crm')->get(route('crm.crm_offers.create'))
+            ->assertSee('id="offer-ends-at-field"  hidden', false);
+        $this->get(route('crm.crm_offers.edit', $product))
+            ->assertSee('id="offer-ends-at-field"  hidden', false);
+        $this->get(route('crm.crm_offers.edit', $offer))
+            ->assertDontSee('id="offer-ends-at-field"  hidden', false);
+        $this->get(route('crm.crm_offers.index'))->assertSee('badge bg-warning', false);
+    }
+
+    public function test_an_offer_requires_a_date_and_can_be_changed_to_a_product_without_one(): void
+    {
+        $user = CrmUser::factory()->create();
+        $offer = CrmOffer::factory()->offer()->for($user, 'crmUser')->create();
+
+        $this->actingAs($user, 'crm')->putJson(route('crm.crm_offers.update', $offer), [
+            'name' => $offer->name, 'is_offer' => true,
+        ])->assertUnprocessable()->assertJsonValidationErrors(['ends_at']);
+        $this->putJson(route('crm.crm_offers.update', $offer), [
+            'name' => $offer->name,
+        ])->assertUnprocessable()->assertJsonValidationErrors(['ends_at']);
+        $this->putJson(route('crm.crm_offers.update', $offer), [
+            'name' => $offer->name, 'is_offer' => false,
+        ])->assertJsonPath('data.offer.ends_at', null)->assertJsonPath('data.offer.is_offer', false);
+        $this->assertDatabaseHas('crm_offers', ['id' => $offer->id, 'ends_at' => null, 'is_offer' => false]);
     }
 
     public function test_expired_and_unauthenticated_accounts_cannot_manage_offers(): void
