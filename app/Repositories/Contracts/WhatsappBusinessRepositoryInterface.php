@@ -4,6 +4,9 @@ namespace App\Repositories\Contracts;
 
 interface WhatsappBusinessRepositoryInterface
 {
+    /** @return array<int, array<string, mixed>> */
+    public function getMessageTemplates(string $apiVersion, string $businessAccountId, string $accessToken): array;
+
     public function sendMessage(string $apiVersion, string $phoneNumberId, string $accessToken, array $payload): array;
 
     public function markAsRead(string $apiVersion, string $phoneNumberId, string $accessToken, string $messageId): array;

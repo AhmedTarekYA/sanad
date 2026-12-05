@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\CRM\CrmUser;
 use App\Models\CRM\WhatsappBusinessSetting;
+use App\Models\CRM\WhatsappConversation;
+use App\Models\CRM\WhatsappMessage;
 use App\Models\CRM\WhatsappQuickReply;
 use App\Repositories\Contracts\WhatsappBusinessRepositoryInterface;
 use App\Services\Sanad\WhatsappQuickReplyService;
@@ -57,7 +59,7 @@ class WhatsappQuickReplyUsageTest extends TestCase
         }
 
         $this->assertSame(2, $reply->fresh()->usage_count);
-        $this->assertDatabaseCount('whatsapp_messages', 2);
+        $this->assertDatabaseCount('whatsapp_messages', 3);
         $this->assertDatabaseHas('whatsapp_messages', ['crm_user_id' => $user->id, 'sent_by_crm_user_id' => $user->id]);
     }
 
@@ -94,7 +96,7 @@ class WhatsappQuickReplyUsageTest extends TestCase
         ])->assertUnprocessable()->assertJsonPath('message', 'Sending failed');
 
         $this->assertSame(0, $reply->fresh()->usage_count);
-        $this->assertDatabaseCount('whatsapp_messages', 0);
+        $this->assertDatabaseCount('whatsapp_messages', 1);
     }
 
     public function test_other_accounts_and_inactive_replies_cannot_be_counted(): void
@@ -145,13 +147,19 @@ class WhatsappQuickReplyUsageTest extends TestCase
 
     private function createSettings(CrmUser $user): void
     {
-        WhatsappBusinessSetting::query()->create([
+        $setting = WhatsappBusinessSetting::query()->create([
             'crm_user_id' => $user->id,
             'name' => 'Test account',
             'is_active' => true,
             'api_version' => 'v20.0',
             'phone_number_id' => '123456789',
             'access_token' => 'test-token',
+        ]);
+        $conversation = WhatsappConversation::query()->create([
+            'crm_user_id' => $user->id, 'wa_id' => '201000000001', 'whatsapp_business_setting_id' => $setting->id,
+        ]);
+        WhatsappMessage::query()->create([
+            'crm_user_id' => $user->id, 'conversation_id' => $conversation->id, 'direction' => 'in', 'body' => 'Hello', 'wa_timestamp' => now(),
         ]);
     }
 }

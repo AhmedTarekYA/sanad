@@ -4257,6 +4257,8 @@
         data-locale="{{ str_replace('_', '-', app()->getLocale()) }}"
         data-chat-index-url="{{ route('crm.whatsapp_chat', [], false) }}"
         data-conversations-url="{{ route('crm.whatsapp_chat.conversations', [], false) }}"
+        data-window-messages="{{ json_encode(__('whatsapp_window')) }}"
+        data-templates-url-template="{{ route('crm.whatsapp_chat.templates.index', ['conversationId' => '__ID__'], false) }}"
         data-messages-url-template="{{ route('crm.whatsapp_chat.messages', ['conversationId' => '__ID__'], false) }}"
         data-suggest-reply-url-template="{{ route('crm.whatsapp_chat.suggestReply', ['conversationId' => '__ID__'], false) }}"
         data-message-search-url-template="{{ route('crm.whatsapp_chat.messages.search', ['conversationId' => '__ID__'], false) }}"
@@ -4734,6 +4736,30 @@
                 </div>
 
                 <div class="wb-composer">
+                    <div class="px-3 py-2 border-bottom" id="wb-window-bar" aria-label="{{ __('whatsapp_window.title') }}">
+                        <span id="wb-window-status" role="status">{{ __('whatsapp_window.loading') }}</span>
+                        <span id="wb-window-timer" role="timer" aria-live="off"></span>
+                        <button type="button" class="btn btn-sm btn-outline-warning" id="wb-template-open"
+                            aria-expanded="false" aria-controls="wb-template-panel">{{ __('whatsapp_window.templates') }}</button>
+                    </div>
+                    <section id="wb-template-panel" class="p-3 border-bottom" hidden aria-labelledby="wb-template-heading" style="max-height:340px;overflow:auto;">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h3 id="wb-template-heading" class="h6">{{ __('whatsapp_window.choose') }}</h3>
+                            <button type="button" id="wb-template-close" class="btn btn-sm btn-light">{{ __('whatsapp_window.close') }}</button>
+                        </div>
+                        <p id="wb-template-notice" class="small mb-2">{{ __('whatsapp_window.notice') }}
+                            <a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing" target="_blank" rel="noopener noreferrer">{{ __('whatsapp_window.pricing') }}</a>
+                        </p>
+                        <form id="wb-template-form">
+                            <label for="wb-template-select" class="form-label">{{ __('whatsapp_window.choose') }}</label>
+                            <select id="wb-template-select" class="form-select" required aria-describedby="wb-template-notice wb-template-result"></select>
+                            <p id="wb-template-preview" class="small mt-2" style="white-space:pre-wrap;"></p>
+                            <div id="wb-template-fields"></div>
+                            <label class="d-flex gap-2 my-2"><input type="checkbox" id="wb-template-confirm" required> <span>{{ __('whatsapp_window.confirm') }}</span></label>
+                            <button type="submit" id="wb-template-send" class="btn btn-warning" disabled>{{ __('whatsapp_window.send') }}</button>
+                        </form>
+                        <p id="wb-template-result" role="status" class="small mt-2 mb-0"></p>
+                    </section>
                     <form class="wb-composer-form" method="post" action="{{ route('crm.whatsapp_chat.store') }}">
                         @csrf
                         <input type="hidden" name="account_id"
@@ -5251,6 +5277,9 @@
                     if (el) el.removeAttribute('disabled');
                 });
                 metaCache = null;
+                updateServiceWindow(null);
+                document.getElementById('wb-template-panel').hidden = true;
+                document.getElementById('wb-template-open').setAttribute('aria-expanded', 'false');
                 messagesCache = [];
                 messagesSignature = '';
                 messagesHasMore = true;
@@ -5978,7 +6007,15 @@
                     if (!item || item.id === undefined || item.id === null) return;
                     byId[String(item.id)] = item;
                 });
-                return Object.keys(byId).map(function (key) { return byId[key]; }).sort(function (a, b) {
+                const items = Object.keys(byId).map(function (key) { return byId[key]; });
+                const confirmedWamids = new Set(items.filter(function (item) {
+                    return !item.__temp && item.wamid;
+                }).map(function (item) { return String(item.wamid); }));
+                return items.filter(function (item) {
+                    return !(item.__temp && item.wamid && confirmedWamids.has(String(item.wamid)));
+                }).sort(function (a, b) {
+                    if (!!a.__temp !== !!b.__temp) return a.__temp ? -1 : 1;
+                    if (a.__temp && b.__temp) return new Date(b.created_at) - new Date(a.created_at);
                     return Number(b.id) - Number(a.id);
                 });
             }
@@ -6360,7 +6397,154 @@
                 if (img) img.src = '';
             }
 
+            const windowText = JSON.parse(root.dataset.windowMessages || '{}');
+            let serviceWindow = null;
+            let serviceWindowOffset = 0;
+            let templateItems = [];
+            let templatesConversationId = null;
+            let templateSending = false;
+
+            function updateServiceWindow(windowState) {
+                serviceWindow = windowState || null;
+                serviceWindowOffset = serviceWindow ? new Date(serviceWindow.server_now).getTime() - Date.now() : 0;
+                renderServiceWindow();
+            }
+
+            function isReplyWindowOpen() {
+                return !!serviceWindow && serviceWindow.is_open && new Date(serviceWindow.expires_at).getTime() > Date.now() + serviceWindowOffset;
+            }
+
+            function renderServiceWindow() {
+                const status = document.getElementById('wb-window-status');
+                const timer = document.getElementById('wb-window-timer');
+                const open = document.getElementById('wb-template-open');
+                if (!status || !timer) return;
+                let label = windowText.loading;
+                timer.textContent = '';
+                if (serviceWindow) {
+                    if (isReplyWindowOpen()) {
+                        const expiry = new Date(serviceWindow.expires_at);
+                        label = windowText.open + ' ' + expiry.toLocaleString(currentLocale);
+                        const remaining = Math.max(0, Math.floor((expiry.getTime() - Date.now() - serviceWindowOffset) / 1000));
+                        timer.textContent = ' · ' + windowText.remaining + ' ' + [Math.floor(remaining / 3600), Math.floor(remaining / 60) % 60, remaining % 60].map(function (part) { return String(part).padStart(2, '0'); }).join(':');
+                    } else {
+                        label = windowText.closed;
+                    }
+                }
+                if (status.textContent !== label) status.textContent = label;
+                if (open) open.disabled = !activeConversationId;
+            }
+
+            function ensureReplyWindow() {
+                if (isReplyWindowOpen()) return true;
+                if (serviceWindow) openTemplatePanel();
+                else loadMeta();
+                return false;
+            }
+
+            function renderTemplateFields() {
+                const select = document.getElementById('wb-template-select');
+                const template = templateItems[Number(select.value)];
+                const fields = document.getElementById('wb-template-fields');
+                fields.innerHTML = '';
+                document.getElementById('wb-template-confirm').checked = false;
+                document.getElementById('wb-template-preview').textContent = template ? template.text : '';
+                document.getElementById('wb-template-send').disabled = !template || templateSending;
+                if (!template) return;
+                template.fields.forEach(function (field, index) {
+                    const label = document.createElement('label');
+                    label.className = 'form-label';
+                    label.htmlFor = 'wb-template-param-' + index;
+                    label.textContent = windowText.variable + ' (' + field.component + ': ' + field.key + ')';
+                    const input = document.createElement('input');
+                    input.id = label.htmlFor;
+                    input.className = 'form-control mb-2';
+                    input.required = true;
+                    input.maxLength = 1024;
+                    input.setAttribute('aria-describedby', 'wb-template-preview');
+                    fields.append(label, input);
+                });
+            }
+
+            function openTemplatePanel() {
+                if (!activeConversationId || templateSending) return;
+                const requestedId = activeConversationId;
+                const panel = document.getElementById('wb-template-panel');
+                const result = document.getElementById('wb-template-result');
+                panel.hidden = false;
+                panel.setAttribute('aria-busy', 'true');
+                document.getElementById('wb-template-open').setAttribute('aria-expanded', 'true');
+                result.textContent = windowText.loading;
+                document.getElementById('wb-template-send').disabled = true;
+                templateItems = [];
+                templatesConversationId = null;
+                document.getElementById('wb-template-select').innerHTML = '';
+                renderTemplateFields();
+                $.get(root.dataset.templatesUrlTemplate.replace('__ID__', requestedId))
+                    .done(function (res) {
+                        if (activeConversationId !== requestedId) return;
+                        templateItems = res && res.data && Array.isArray(res.data.items) ? res.data.items : [];
+                        templatesConversationId = requestedId;
+                        const select = document.getElementById('wb-template-select');
+                        templateItems.forEach(function (item, index) {
+                            const option = document.createElement('option');
+                            option.value = String(index);
+                            option.textContent = item.name + ' · ' + item.language + ' · ' + item.category;
+                            select.append(option);
+                        });
+                        result.textContent = templateItems.length ? '' : windowText.empty;
+                        renderTemplateFields();
+                        select.focus();
+                    }).fail(function (xhr) {
+                        if (activeConversationId === requestedId) result.textContent = getAjaxErrorMessage(xhr);
+                    }).always(function () {
+                        if (activeConversationId === requestedId) panel.removeAttribute('aria-busy');
+                    });
+            }
+
+            function closeTemplatePanel() {
+                if (templateSending) return;
+                document.getElementById('wb-template-panel').hidden = true;
+                document.getElementById('wb-template-open').setAttribute('aria-expanded', 'false');
+                document.getElementById('wb-template-open').focus();
+            }
+
+            document.getElementById('wb-template-open').addEventListener('click', openTemplatePanel);
+            document.getElementById('wb-template-close').addEventListener('click', closeTemplatePanel);
+            document.getElementById('wb-template-select').addEventListener('change', renderTemplateFields);
+            document.getElementById('wb-template-panel').addEventListener('keydown', function (event) {
+                if (event.key === 'Escape') closeTemplatePanel();
+            });
+            document.getElementById('wb-template-form').addEventListener('submit', function (event) {
+                event.preventDefault();
+                if (templateSending || templatesConversationId !== activeConversationId) return;
+                const selected = document.getElementById('wb-template-select');
+                const template = templateItems[Number(selected.value)];
+                if (!template || !document.getElementById('wb-template-confirm').checked) return;
+                const requestedId = activeConversationId;
+                const parameters = template.fields.map(function (_, index) { return document.getElementById('wb-template-param-' + index).value; });
+                templateSending = true;
+                document.getElementById('wb-template-send').disabled = true;
+                const result = document.getElementById('wb-template-result');
+                result.textContent = windowText.loading;
+                $.post(root.dataset.templatesUrlTemplate.replace('__ID__', requestedId), {
+                    template_name: template.name, language: template.language, parameters: parameters, confirm_charges: 1
+                }).done(function () {
+                    if (activeConversationId !== requestedId) return;
+                    result.textContent = windowText.sent;
+                    document.getElementById('wb-template-confirm').checked = false;
+                    tick();
+                }).fail(function (xhr) {
+                    if (activeConversationId === requestedId) result.textContent = getAjaxErrorMessage(xhr);
+                }).always(function () {
+                    templateSending = false;
+                    if (activeConversationId === requestedId) document.getElementById('wb-template-send').disabled = false;
+                });
+            });
+            window.setInterval(renderServiceWindow, 1000);
+
             function sendMessageAjax(text, quickReplyId = null) {
+                if (!ensureReplyWindow()) return $.Deferred().reject({ responseJSON: { message: serviceWindow ? windowText.closed_error : windowText.checking } }).promise();
                 if (!sendMessageUrl || activeConversationId === null) return $.Deferred().reject().promise();
                 const toInput = document.querySelector('form.wb-composer-form input[name="to"]');
                 const to = toInput ? String(toInput.value || '').trim() : '';
@@ -6376,6 +6560,7 @@
             }
 
             function sendMediaAjax(file, caption, forceType) {
+                if (!ensureReplyWindow()) return $.Deferred().reject({ responseJSON: { message: serviceWindow ? windowText.closed_error : windowText.checking } }).promise();
                 if (!mediaUrl || activeConversationId === null) return $.Deferred().reject().promise();
                 const toInput = document.querySelector('form.wb-composer-form input[name="to"]');
                 const to = toInput ? String(toInput.value || '').trim() : '';
@@ -6745,7 +6930,7 @@
                     items[existingIndex] = $.extend({}, items[existingIndex], message);
                 }
 
-                messagesCache = items;
+                messagesCache = mergeMessages(items, []);
                 renderMessages(messagesCache);
             }
 
@@ -7427,6 +7612,7 @@
                 });
 
                 function submitComposer() {
+                    if (!ensureReplyWindow()) return;
                     if (pendingOffer && !composerSending) {
                         composerSending = true;
                         const offer = pendingOffer;
@@ -7461,25 +7647,59 @@
                     showComposerError('');
                     // Use a flag instead of disabled so the keyboard stays open on mobile.
                     composerSending = true;
-                    sendMessageAjax(text)
-                        .done(function () {
-                            input.value = '';
-                            clearReplyToMessage();
+                    const requestedConversationId = activeConversationId;
+                    const sentReplyToWamid = currentReplyToWamid;
+                    const optimisticMessage = {
+                        id: 'temp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+                        conversation_id: requestedConversationId,
+                        direction: 'out',
+                        type: 'text',
+                        body: text,
+                        message_status: 'sending',
+                        created_at: new Date().toISOString(),
+                        raw: sentReplyToWamid ? { reply_to_message_id: sentReplyToWamid } : null,
+                        __temp: true,
+                    };
+                    upsertOptimisticMessage(optimisticMessage);
+                    const box = document.querySelector('.wb-messages');
+                    if (box) box.scrollTop = box.scrollHeight;
+                    const request = sendMessageAjax(text);
+                    input.value = '';
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                    request
+                        .done(function (res) {
+                            if (activeConversationId !== requestedConversationId) return;
+                            const wamid = res && res.data && res.data.messages && res.data.messages[0]
+                                ? res.data.messages[0].id : null;
+                            upsertOptimisticMessage($.extend({}, optimisticMessage, {
+                                wamid: wamid,
+                                message_status: 'sent',
+                            }));
+                            if (currentReplyToWamid === sentReplyToWamid) clearReplyToMessage();
                             markActiveConversationOnline();
                             tick();
                         })
                         .fail(function (xhr) {
+                            if (activeConversationId !== requestedConversationId) return;
+                            removeOptimisticMessage(optimisticMessage.id);
+                            if (!input.value) {
+                                input.value = text;
+                                input.dispatchEvent(new Event('input', { bubbles: true }));
+                            }
                             const msg = getAjaxErrorMessage(xhr);
                             showComposerError(msg);
                             showErrorDialog(msg);
                         })
                         .always(function () {
                             composerSending = false;
+                            if (activeConversationId !== requestedConversationId) return;
                             focusComposerIfDesktop(input);
                             // Re-pin messages after keyboard animation settles.
                             var msgBox = document.querySelector('.wb-messages');
                             if (msgBox) {
-                                setTimeout(function () { msgBox.scrollTop = msgBox.scrollHeight; }, 350);
+                                setTimeout(function () {
+                                    if (activeConversationId === requestedConversationId) msgBox.scrollTop = msgBox.scrollHeight;
+                                }, 350);
                             }
                         });
                 }
@@ -7665,6 +7885,7 @@
             }
 
             function renderMeta(meta) {
+                updateServiceWindow(meta ? meta.service_window : null);
                 const statusEl = document.getElementById('wb-status-pill');
                 const tagsWrap = document.getElementById('wb-tags-pills');
 

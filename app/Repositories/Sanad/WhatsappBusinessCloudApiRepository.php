@@ -9,6 +9,29 @@ use RuntimeException;
 
 class WhatsappBusinessCloudApiRepository implements WhatsappBusinessRepositoryInterface
 {
+    public function getMessageTemplates(string $apiVersion, string $businessAccountId, string $accessToken): array
+    {
+        $templates = [];
+        $after = null;
+        do {
+            $response = Http::withToken($accessToken)->acceptJson()->connectTimeout(5)->timeout(30)
+                ->get('https://graph.facebook.com/'.ltrim($apiVersion, '/').'/'.$businessAccountId.'/message_templates', [
+                    'fields' => 'name,status,language,category,components,parameter_format',
+                    'limit' => 100,
+                    'after' => $after,
+                ]);
+            $page = $this->parseJson($response, 'WhatsApp templates');
+            $templates = array_merge($templates, $page['data'] ?? []);
+            $next = isset($page['paging']['next']) ? ($page['paging']['cursors']['after'] ?? null) : null;
+            if ($next === $after) {
+                break;
+            }
+            $after = $next;
+        } while ($after !== null);
+
+        return $templates;
+    }
+
     public function sendMessage(string $apiVersion, string $phoneNumberId, string $accessToken, array $payload): array
     {
         return $this->postJson($apiVersion, $phoneNumberId, $accessToken, 'messages', $payload);

@@ -14,6 +14,7 @@ use App\Http\Controllers\CRM\WhatsappBusinessHoursController;
 use App\Http\Controllers\CRM\WhatsappBusinessSettingController;
 use App\Http\Controllers\CRM\WhatsappChatController;
 use App\Http\Controllers\CRM\WhatsappContactsController;
+use App\Http\Controllers\CRM\WhatsappConversationTemplateController;
 use App\Http\Controllers\CRM\WhatsappLabelsController;
 use App\Http\Controllers\CRM\WhatsappQuickRepliesController;
 use App\Http\Controllers\CRM\WhatsappWebhookController;
@@ -85,6 +86,8 @@ Route::domain(config('app.crm_domain'))->name('crm.')->middleware(SetCrmLocale::
         Route::get('/whatsapp-chat/messages/{messageId}/media', [WhatsappChatController::class, 'messageMedia'])->name('whatsapp_chat.messageMedia');
         Route::delete('/whatsapp-chat/messages/{messageId}', [WhatsappChatController::class, 'destroyMessage'])->name('whatsapp_chat.messages.delete');
         Route::get('/whatsapp-chat/conversations', [WhatsappChatController::class, 'conversations'])->name('whatsapp_chat.conversations');
+        Route::get('/whatsapp-chat/conversations/{conversationId}/templates', [WhatsappConversationTemplateController::class, 'index'])->name('whatsapp_chat.templates.index');
+        Route::post('/whatsapp-chat/conversations/{conversationId}/templates', [WhatsappConversationTemplateController::class, 'store'])->name('whatsapp_chat.templates.store');
         Route::get('/whatsapp-chat/conversations/{conversationId}/messages', [WhatsappChatController::class, 'messages'])->name('whatsapp_chat.messages');
         Route::post('/whatsapp-chat/conversations/{conversationId}/suggest-reply', [WhatsappChatController::class, 'suggestReply'])->name('whatsapp_chat.suggestReply');
         Route::get('/whatsapp-chat/conversations/{conversationId}/search', [WhatsappChatController::class, 'searchMessages'])->name('whatsapp_chat.messages.search');

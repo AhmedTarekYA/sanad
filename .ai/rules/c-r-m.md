@@ -3,6 +3,7 @@ paths:
   - app/Services/CRM/CrmAiAssistantService.php
   - app/Services/CRM/CrmSaleService.php
   - app/Services/CRM/WhatsappReplySuggestionService.php
+  - app/Services/CRM/WhatsappServiceWindowService.php
 ---
 
 # C R M
@@ -24,3 +25,6 @@ The saved ai-assistant description is the tenant-specific company prompt and rep
 
 ## AI provider failures need safe diagnostics and cached-config compatibility
 Keep a fallback reply model when gemini.reply_model is absent in older cached configuration. Log only provider status/code, exception class and model alongside tenant/conversation IDs; never raw exception messages, credentials or chat content. Return localized actionable configuration, unavailable-model, quota and connection errors.
+
+## WhatsApp reply windows and paid template consent
+Derive the rolling 24-hour reply deadline only from the latest inbound customer message for the tenant, recipient and WhatsApp business account; business sends and templates do not reset it. Gate chat text and uploads server-side. Outside the window, use an approved account-owned template with validated parameters and explicit fee/contact consent, never relabel arbitrary text as a paid opening message. Do not promise all messages inside the window are free; Meta pricing is category/market dependent. The composer supports text templates with text variables and static buttons, not media headers, authentication or dynamic buttons.

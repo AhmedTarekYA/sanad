@@ -15,6 +15,7 @@ use App\Models\CRM\WhatsappMessage;
 use App\Models\CRM\WhatsappQuickReply;
 use App\Repositories\Contracts\WhatsappBusinessRepositoryInterface;
 use App\Services\CRM\WhatsappReplySuggestionService;
+use App\Services\CRM\WhatsappServiceWindowService;
 use App\Services\MainService;
 use Gemini\Laravel\Facades\Gemini;
 use Illuminate\Database\Eloquent\Collection;
@@ -35,6 +36,7 @@ class WhatsappChatService extends MainService
         protected WhatsappBusinessRepositoryInterface $repository,
         private WhatsappQuickReplyService $quickReplyService,
         private WhatsappReplySuggestionService $replySuggestionService,
+        private WhatsappServiceWindowService $serviceWindow,
     ) {}
 
     public function resolveActiveSetting(int $crmUserId, ?int $accountId = null): WhatsappBusinessSetting
@@ -75,6 +77,7 @@ class WhatsappChatService extends MainService
     ): array {
         $toNormalized = $this->normalizeWaId($to) ?: $to;
         $settings = $this->resolveActiveSetting($crmUserId, $accountId);
+        $this->serviceWindow->assertCanSend($crmUserId, $toNormalized, $settings->id);
 
         $payload = [
             'messaging_product' => 'whatsapp',
@@ -116,12 +119,25 @@ class WhatsappChatService extends MainService
         return $result;
     }
 
+    /** @param array<string, mixed> $data */
+    public function sendConversationTemplate(CrmUser $user, int $conversationId, array $data): array
+    {
+        abort_unless($user->canAccess('whatsapp_chat'), 403);
+        $template = $this->serviceWindow->prepareTemplate($user->tenantId(), $conversationId, $data);
+
+        return $this->sendTemplateMessage($user->tenantId(), $template['to'], $template['name'], $template['language'],
+            $template['account_id'], $template['components'], $template['preview'], $user->id);
+    }
+
     public function sendTemplateMessage(
         int $crmUserId,
         string $to,
         string $templateName,
         string $languageCode = 'ar',
-        ?int $accountId = null
+        ?int $accountId = null,
+        array $components = [],
+        ?string $preview = null,
+        ?int $senderCrmUserId = null,
     ): array {
         $toNormalized = $this->normalizeWaId($to) ?: $to;
         $settings = $this->resolveActiveSetting($crmUserId, $accountId);
@@ -137,6 +153,10 @@ class WhatsappChatService extends MainService
             ],
         ];
 
+        if ($components !== []) {
+            $payload['template']['components'] = $components;
+        }
+
         $result = $this->repository->sendMessage(
             $settings->api_version,
             $settings->phone_number_id,
@@ -144,7 +164,7 @@ class WhatsappChatService extends MainService
             $payload
         );
 
-        $this->storeOutgoingMessage($crmUserId, $toNormalized, 'template', 'TEMPLATE: '.$templateName, $result, $settings);
+        $this->storeOutgoingMessage($crmUserId, $toNormalized, 'template', $preview ?? 'TEMPLATE: '.$templateName, $result, $settings, $senderCrmUserId);
 
         return $result;
     }
@@ -225,6 +245,7 @@ class WhatsappChatService extends MainService
     ): array {
         $toNormalized = $this->normalizeWaId($to) ?: $to;
         $settings = $this->resolveActiveSetting($crmUserId, $accountId);
+        $this->serviceWindow->assertCanSend($crmUserId, $toNormalized, $settings->id);
 
         $type = $this->detectMediaType($mimeType, $forceType);
         if ($type === 'audio') {
@@ -1345,6 +1366,7 @@ class WhatsappChatService extends MainService
                 'color' => $tag->color,
             ])->values(),
             'notes' => $notes,
+            'service_window' => $this->serviceWindow->forConversation($crmUserId, $conversationId),
             'contact_id' => $contact?->id,
             'contact_notes' => $contactNotes,
         ];

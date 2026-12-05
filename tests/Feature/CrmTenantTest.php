@@ -9,6 +9,7 @@ use App\Models\CRM\CrmSale;
 use App\Models\CRM\CrmUser;
 use App\Models\CRM\WhatsappBusinessSetting;
 use App\Models\CRM\WhatsappConversation;
+use App\Models\CRM\WhatsappMessage;
 use App\Models\CRM\WhatsappQuickReply;
 use App\Repositories\Contracts\WhatsappBusinessRepositoryInterface;
 use App\Services\Sanad\WhatsappContactService;
@@ -210,6 +211,8 @@ class CrmTenantTest extends TestCase
         $owner = CrmUser::factory()->create();
         $member = CrmUser::factory()->inTenant($owner)->create();
         $setting = $this->createSettings($owner);
+        $conversation = WhatsappConversation::query()->create(['crm_user_id' => $owner->id, 'wa_id' => '201000000001', 'whatsapp_business_setting_id' => $setting->id]);
+        WhatsappMessage::query()->create(['crm_user_id' => $owner->id, 'conversation_id' => $conversation->id, 'direction' => 'in', 'body' => 'Hi', 'wa_timestamp' => now()]);
         $reply = WhatsappQuickReply::query()->create(['crm_user_id' => $owner->id, 'title' => 'Reply', 'body' => 'Hello', 'is_active' => true]);
         $gateway = $this->mock(WhatsappBusinessRepositoryInterface::class);
         $gateway->shouldReceive('sendMessage')->once()->andReturn(['messages' => [['id' => 'wamid.shared-tenant']]]);
