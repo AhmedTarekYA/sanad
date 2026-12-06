@@ -1086,6 +1086,50 @@
             word-break: break-word;
         }
 
+        .wb-image-trigger {
+            display: block;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            cursor: zoom-in;
+            max-width: 100%;
+        }
+
+        .wb-image-viewer {
+            width: min(960px, calc(100vw - 32px));
+            max-height: calc(100dvh - 32px);
+            padding: 48px 16px 16px;
+            border: 0;
+            border-radius: 12px;
+            background: #fff;
+        }
+
+        .wb-image-viewer::backdrop {
+            background: rgba(0, 0, 0, 0.75);
+        }
+
+        .wb-image-viewer img {
+            display: block;
+            max-width: 100%;
+            max-height: calc(100dvh - 112px);
+            margin: auto;
+            object-fit: contain;
+        }
+
+        .wb-image-viewer-close {
+            position: absolute;
+            top: 8px;
+            inset-inline-end: 8px;
+            width: 36px;
+            height: 36px;
+            border: 0;
+            border-radius: 50%;
+            background: #f1f3f5;
+            color: #212529;
+            font-size: 24px;
+            cursor: pointer;
+        }
+
         .wb-media-img,
         .wb-media-video {
             display: block;
@@ -4231,6 +4275,91 @@
                 animation: none;
             }
         }
+
+        #whats-chat-root .wb-bubble:has(.wb-image-trigger) {
+            width: 280px;
+            max-width: 100%;
+            padding: 4px;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        #whats-chat-root .wb-bubble:has(.wb-image-trigger) .wb-media-label,
+        #whats-chat-root .wb-msg:has(.wb-image-trigger) .wb-msg-head .wb-msg-time {
+            display: none;
+        }
+
+        #whats-chat-root .wb-bubble .wb-image-trigger {
+            width: 100%;
+            border-radius: 7px;
+            overflow: hidden;
+        }
+
+        #whats-chat-root .wb-bubble .wb-media-img {
+            display: block;
+            width: 100%;
+            max-width: 100%;
+            max-height: 360px;
+            height: auto;
+            object-fit: contain;
+            border-radius: 7px;
+            margin: 0;
+        }
+
+        #whats-chat-root .wb-bubble:has(.wb-image-trigger) .wb-text {
+            padding: 6px 6px 0;
+            text-align: start;
+            overflow-wrap: anywhere;
+        }
+
+        #whats-chat-root .wb-bubble:has(.wb-image-trigger) .wb-meta {
+            padding: 0 6px 3px;
+            margin-top: 3px;
+            gap: 5px;
+            direction: ltr;
+            justify-content: flex-end;
+            font-size: 10px;
+            line-height: 1.4;
+        }
+
+        #whats-chat-root .wb-msg .wb-bubble:has(.wb-image-trigger) .wb-meta > span:first-child {
+            display: inline;
+        }
+
+        #whats-chat-root .wb-bubble:has(.wb-image-trigger) .wb-status-label {
+            display: none;
+        }
+
+        #whats-chat-root .wb-message-reply {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 30px;
+            width: 30px;
+            height: 30px;
+            padding: 0;
+            border: 0;
+            border-radius: 50%;
+            background: var(--wb-in-msg, #f1f3f5);
+            color: #64748b;
+            cursor: pointer;
+        }
+
+        #whats-chat-root .wb-message-reply:hover,
+        #whats-chat-root .wb-message-reply:focus-visible {
+            color: #4a5cff;
+            background: #e8edff;
+        }
+
+        @media (hover: hover) and (pointer: fine) {
+            #whats-chat-root .wb-message-reply {
+                opacity: 0;
+            }
+            #whats-chat-root .wb-msg:hover .wb-message-reply,
+            #whats-chat-root .wb-msg:focus-within .wb-message-reply {
+                opacity: 1;
+            }
+        }
     </style>
 @endsection
 
@@ -4673,13 +4802,25 @@
                                         <div class="wb-msg-head">
                                             <span class="wb-msg-sender">{{ $messageSender }}</span>
                                             <span class="wb-msg-time">{{ $time }}</span>
+                                            @if($msg->wamid && !$msg->deleted_at)
+                                                <button type="button" class="wb-message-reply" data-action="reply"
+                                                    data-message-id="{{ $msg->id }}" data-wamid="{{ $msg->wamid }}"
+                                                    data-message-type="{{ $messageType }}" data-message-body="{{ $msg->body }}"
+                                                    data-direction="{{ $msg->direction }}"
+                                                    title="{{ app()->getLocale() === 'ar' ? 'رد على الرسالة' : 'Reply to message' }}"
+                                                    aria-label="{{ app()->getLocale() === 'ar' ? 'رد على الرسالة' : 'Reply to message' }}">
+                                                    <i class="fal fa-reply" aria-hidden="true"></i>
+                                                </button>
+                                            @endif
                                         </div>
                                     <div class="wb-bubble">
                                         @if($mediaLabel)
                                             <div class="wb-media-label">{{ $mediaLabel }}</div>
                                         @endif
                                         @if($messageType === 'image' && $mediaContentUrl)
-                                            <img class="wb-media-img" src="{{ $mediaContentUrl }}" loading="lazy" alt="Image">
+                                            <button type="button" class="wb-image-trigger" data-action="view-image" aria-label="{{ app()->getLocale() === 'ar' ? 'فتح الصورة' : 'Open image' }}">
+                                                <img class="wb-media-img" src="{{ $mediaContentUrl }}" loading="lazy" alt="{{ app()->getLocale() === 'ar' ? 'صورة المحادثة' : 'Chat image' }}">
+                                            </button>
                                         @endif
                                         @if($messageType === 'video' && $mediaContentUrl)
                                             @php($hasVideoFile = (bool) data_get($msg->raw, 'local_public_path') || !data_get($msg->raw, 'seeded'))
@@ -4860,9 +5001,13 @@
                                 {{ isset($activeConversation) && $activeConversation ? '' : 'disabled' }}>
                                 <i class="fal fa-microphone"></i>
                             </button>
-                            <button class="wb-send-btn" type="submit" {{ isset($activeConversation) && $activeConversation ? '' : 'disabled' }}>
+                            <button class="wb-send-btn" aria-label="{{ app()->getLocale() === 'ar' ? 'إرسال الرسالة' : 'Send message' }}" type="submit" {{ isset($activeConversation) && $activeConversation ? '' : 'disabled' }}>
                                 <i class="fal fa-paper-plane"></i>
                             </button>
+                        </div>
+                        <div id="wb-upload-status" role="status" hidden>
+                            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                            {{ app()->getLocale() === 'ar' ? 'جارٍ رفع المرفق وإرساله…' : 'Uploading and sending attachment…' }}
                         </div>
                         <div class="wb-composer-error" id="wb-composer-error"></div>
                     </form>
@@ -5104,6 +5249,12 @@
                 </div>
             </div>
         </div>
+        <dialog id="wb-image-viewer" class="wb-image-viewer" aria-label="{{ app()->getLocale() === 'ar' ? 'معاينة الصورة' : 'Image preview' }}">
+            <form method="dialog">
+                <button type="submit" class="wb-image-viewer-close" autofocus aria-label="{{ app()->getLocale() === 'ar' ? 'إغلاق الصورة' : 'Close image' }}"><span aria-hidden="true">×</span></button>
+            </form>
+            <img id="wb-image-viewer-image" alt="">
+        </dialog>
         <div class="modal fade" id="wb-contact-notes-modal" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-dialog-scrollable">
                 <div class="modal-content">
@@ -5665,6 +5816,8 @@
                     icon = avatar
                         ? '<img src="' + escapeHtml(avatar.getAttribute('src')) + '" alt="">'
                         : '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M2 10s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5Z" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="10" r="2.5" stroke="currentColor" stroke-width="1.5"/></svg>';
+                } else if (state === 'uploading' || state === 'sending') {
+                    icon = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>';
                 } else if (state === 'failed') {
                     icon = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="currentColor"/><path d="M8 4.5v4M8 11h.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
                 } else {
@@ -5857,7 +6010,7 @@
                         const originalBody = msg && msg.body ? String(msg.body) : '';
                         let body = originalBody;
                         const voicePlaceholder = currentLocale.indexOf('ar') === 0 ? 'رسالة صوتية' : 'Voice message';
-                        const mediaSrc = messageMediaUrlTemplate && msg && msg.id !== undefined && msg.id !== null
+                        const mediaSrc = messageMediaUrlTemplate && msg && !msg.__temp && msg.id !== undefined && msg.id !== null
                             ? String(messageMediaUrlTemplate).replace('__ID__', String(msg.id))
                             : '';
                         if (normalizedType !== 'document' && label && looksLikeFileName(body)) {
@@ -5887,7 +6040,12 @@
                         html += '<div class="wb-msg ' + (isOut ? 'wb-msg--out' : 'wb-msg--in') + '" data-message-id="' + escapeHtml(msg.id) + '">';
                         html += '<div class="wb-msg-avatar">' + (msgAvatar ? '<img src="' + escapeHtml(msgAvatar) + '" alt="avatar">' : escapeHtml(msgSenderInitial)) + '</div>';
                         html += '<div class="wb-msg-body">';
-                        html += '<div class="wb-msg-head"><span class="wb-msg-sender">' + escapeHtml(msgSender) + '</span><span class="wb-msg-time">' + escapeHtml(time) + '</span></div>';
+                        html += '<div class="wb-msg-head"><span class="wb-msg-sender">' + escapeHtml(msgSender) + '</span><span class="wb-msg-time">' + escapeHtml(time) + '</span>';
+                        if (msg.wamid && !msg.__temp && !isDeleted) {
+                            const replyLabel = currentLocale.indexOf('ar') === 0 ? 'رد على الرسالة' : 'Reply to message';
+                            html += '<button type="button" class="wb-message-reply" data-action="reply" data-message-id="' + escapeHtml(msg.id) + '" title="' + replyLabel + '" aria-label="' + replyLabel + '"><i class="fal fa-reply" aria-hidden="true"></i></button>';
+                        }
+                        html += '</div>';
                         html += '<div class="wb-bubble">';
                         if (replyToWamid) {
                             const title = replied
@@ -5909,7 +6067,7 @@
                             html += '<div class="wb-media-label">' + escapeHtml(label) + '</div>';
                         }
                         if (normalizedType === 'image' && mediaSrc) {
-                            html += '<img class="wb-media-img" loading="lazy" src="' + escapeHtml(mediaSrc) + '" alt="Image">';
+                            html += '<button type="button" class="wb-image-trigger" data-action="view-image" aria-label="' + (currentLocale.indexOf('ar') === 0 ? 'فتح الصورة' : 'Open image') + '"><img class="wb-media-img" loading="lazy" src="' + escapeHtml(mediaSrc) + '" alt="' + (currentLocale.indexOf('ar') === 0 ? 'صورة المحادثة' : 'Chat image') + '"></button>';
                         }
                         if (normalizedType === 'video' && mediaSrc) {
                             html += '<video class="wb-media-video" controls preload="metadata" playsinline><source src="' + escapeHtml(mediaSrc) + '"></video>';
@@ -6644,6 +6802,32 @@
                 });
             }
 
+            let sendsInProgress = 0;
+
+            function setSendButtonLoading(busy) {
+                sendsInProgress = Math.max(0, sendsInProgress + (busy ? 1 : -1));
+                const button = document.querySelector('.wb-send-btn');
+                if (!button) return;
+                const loading = sendsInProgress > 0;
+                button.setAttribute('aria-busy', String(loading));
+                button.setAttribute('aria-disabled', String(loading));
+                button.setAttribute('aria-label', currentLocale.indexOf('ar') === 0
+                    ? (loading ? 'جارٍ الإرسال' : 'إرسال الرسالة')
+                    : (loading ? 'Sending' : 'Send message'));
+                button.innerHTML = loading
+                    ? '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>'
+                    : '<i class="fal fa-paper-plane" aria-hidden="true"></i>';
+            }
+
+            let mediaUploadsInProgress = 0;
+
+            function setMediaUploadStatus(busy) {
+                setSendButtonLoading(busy);
+                mediaUploadsInProgress = Math.max(0, mediaUploadsInProgress + (busy ? 1 : -1));
+                const status = document.getElementById('wb-upload-status');
+                if (status) status.hidden = mediaUploadsInProgress === 0;
+            }
+
             async function prepareOfferImage(imageUrl) {
                 const response = await fetch(imageUrl);
                 if (!response.ok) {
@@ -6946,6 +7130,16 @@
                     const target = e.target && e.target.closest ? e.target.closest('[data-action]') : null;
                     if (!target) return;
                     const action = target.getAttribute('data-action');
+                    if (action === 'view-image') {
+                        const image = target.querySelector('img');
+                        const viewer = document.getElementById('wb-image-viewer');
+                        const preview = document.getElementById('wb-image-viewer-image');
+                        if (!image || !viewer || !preview) return;
+                        preview.src = image.currentSrc || image.src;
+                        preview.alt = image.alt;
+                        viewer.showModal();
+                        return;
+                    }
                     if (action === 'play-audio') {
                         playAudioInGlobalPlayer(
                             target.getAttribute('data-message-id'),
@@ -6958,7 +7152,13 @@
                         if (target.disabled || target.hasAttribute('disabled')) return;
                         const messageId = target.getAttribute('data-message-id');
                         if (!messageId) return;
-                        const msg = (messagesCache || []).find(function (m) { return m && String(m.id) === String(messageId); });
+                        const msg = (messagesCache || []).find(function (m) { return m && String(m.id) === String(messageId); }) || (target.dataset.wamid ? {
+                            id: messageId,
+                            wamid: target.dataset.wamid,
+                            type: target.dataset.messageType,
+                            body: target.dataset.messageBody,
+                            direction: target.dataset.direction,
+                        } : null);
                         if (!msg) return;
                         setReplyToMessage(msg);
                         return;
@@ -7348,6 +7548,7 @@
                 }
 
                 function setBusy(busy) {
+                    if (uploadBusy !== !!busy) setMediaUploadStatus(busy);
                     uploadBusy = !!busy;
                     const disableInputs = uploadBusy || isRecordingAudio;
 
@@ -7447,9 +7648,10 @@
                     upsertOptimisticMessage(optimisticMessage);
 
                     sendMediaAjax(file, null, 'audio')
-                        .done(function () {
+                        .done(function (res) {
                             upsertOptimisticMessage($.extend({}, optimisticMessage, {
-                                message_status: 'sending',
+                                wamid: res?.data?.messages?.[0]?.id || null,
+                                message_status: 'sent',
                             }));
                             clearReplyToMessage();
                             tick();
@@ -7653,9 +7855,10 @@
                         setBusy(true);
                         upsertOptimisticMessage(optimisticMessage);
                         sendMediaAjax(file, caption, null)
-                            .done(function () {
+                            .done(function (res) {
                                 upsertOptimisticMessage($.extend({}, optimisticMessage, {
-                                    message_status: 'sending',
+                                    wamid: res?.data?.messages?.[0]?.id || null,
+                                    message_status: 'sent',
                                 }));
                                 if (input) input.value = '';
                                 clearReplyToMessage();
@@ -7735,9 +7938,10 @@
                 });
 
                 function submitComposer() {
-                    if (!ensureReplyWindow()) return;
+                    if (sendsInProgress > 0 || !ensureReplyWindow()) return;
                     if (pendingOffer && !composerSending) {
                         composerSending = true;
+                        setMediaUploadStatus(true);
                         const offer = pendingOffer;
                         const caption = [offer.name, offerPriceText(offer), offer.is_offer ? offer.ends_at : '', offer.description].filter(Boolean).join('\n');
                         prepareOfferImage(offer.image_url)
@@ -7756,6 +7960,7 @@
                                 showErrorDialog(msg);
                             })
                             .finally(function () {
+                                setMediaUploadStatus(false);
                                 composerSending = false;
                                 focusComposerIfDesktop(input);
                             });
@@ -7766,6 +7971,7 @@
                     showComposerError('');
                     // Use a flag instead of disabled so the keyboard stays open on mobile.
                     composerSending = true;
+                    setSendButtonLoading(true);
                     const requestedConversationId = activeConversationId;
                     const sentReplyToWamid = currentReplyToWamid;
                     const optimisticMessage = {
@@ -7810,6 +8016,7 @@
                             showErrorDialog(msg);
                         })
                         .always(function () {
+                            setSendButtonLoading(false);
                             composerSending = false;
                             if (activeConversationId !== requestedConversationId) return;
                             focusComposerIfDesktop(input);
