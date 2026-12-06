@@ -99,6 +99,55 @@
         showFileError(selectionError());
     }
 
+    function bindWorkingHours() {
+        const section = document.getElementById('ai-working-hours');
+        const modes = root.querySelectorAll('input[name="mode"]');
+        const rows = Array.from(root.querySelectorAll('[data-hours-day]'));
+        const apply = document.getElementById('ai-apply-hours');
+        if (!section || !apply) return;
+
+        function refreshHours() {
+            section.hidden = root.querySelector('input[name="mode"]:checked')?.value !== 'night_shift';
+            rows.forEach((row) => {
+                const enabled = row.querySelector('[data-day-enabled]').checked;
+                row.querySelector('.ai-day-times').hidden = !enabled;
+                row.querySelector('[data-day-off]').hidden = enabled;
+                row.querySelector('[data-work-day]').hidden = !enabled;
+            });
+            apply.disabled = !rows.some((row) => row.querySelector('[data-day-enabled]').checked);
+        }
+
+        modes.forEach((mode) => mode.addEventListener('change', refreshHours));
+        rows.forEach((row) => row.querySelector('[data-day-enabled]').addEventListener('change', refreshHours));
+        const firstWorkingDay = rows.find((row) => row.querySelector('[data-day-enabled]').checked);
+        if (firstWorkingDay) {
+            const times = firstWorkingDay.querySelectorAll('input[type="time"]');
+            document.getElementById('ai-shared-from').value = times[0].value;
+            document.getElementById('ai-shared-to').value = times[1].value;
+        }
+        apply.addEventListener('click', () => {
+            const from = document.getElementById('ai-shared-from');
+            const to = document.getElementById('ai-shared-to');
+            if (!from.value || !to.value) {
+                const empty = !from.value ? from : to;
+                empty.required = true;
+                empty.reportValidity();
+                return;
+            }
+            rows.filter((row) => row.querySelector('[data-day-enabled]').checked).forEach((row) => {
+                const times = row.querySelectorAll('input[type="time"]');
+                times[0].value = from.value;
+                times[1].value = to.value;
+            });
+            const feedback = document.getElementById('ai-hours-feedback');
+            feedback.textContent = feedback.dataset.applied;
+            markDirty();
+        });
+        refreshHours();
+    }
+
+    bindWorkingHours();
+
     root.querySelectorAll('input[name="mode"], #ai-timezone, input[name^="business_hours["]').forEach((field) => {
         field.addEventListener('change', markDirty);
     });
