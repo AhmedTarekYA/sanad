@@ -24,6 +24,9 @@ class WhatsappReplySuggestionService
 
     public function suggest(int $tenantId, int $conversationId, int $historyLimit = 30): string
     {
+        if ($this->assistantRepository->findForUser($tenantId)?->mode === 'disabled') {
+            throw new RuntimeException(__('crm_ai.assistant_disabled'));
+        }
         $context = $this->contextRepository->forConversation($tenantId, $conversationId, $historyLimit);
         if ($context['messages'] === []) {
             throw new RuntimeException(__('whatsapp_ai_suggest_failed'));

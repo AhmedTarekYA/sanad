@@ -99,6 +99,10 @@
         showFileError(selectionError());
     }
 
+    root.querySelectorAll('input[name="mode"], #ai-timezone, input[name^="business_hours["]').forEach((field) => {
+        field.addEventListener('change', markDirty);
+    });
+
     description.addEventListener('input', () => {
         markDirty();
         updateKnowledge();

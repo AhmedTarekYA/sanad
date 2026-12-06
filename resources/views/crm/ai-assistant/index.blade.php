@@ -35,6 +35,48 @@
 
     <form id="ai-knowledge-form" method="POST" action="{{ route('crm.ai_assistant.store') }}" enctype="multipart/form-data">
         @csrf
+        <section class="card mb-3" aria-labelledby="ai-mode-heading">
+            <div class="card-body">
+                <h2 class="ai-section-title" id="ai-mode-heading">{{ __('crm_ai.mode_title') }}</h2>
+                <p class="ai-muted" id="ai-mode-hint">{{ __('crm_ai.mode_hint') }}</p>
+                <div class="d-flex flex-wrap gap-3 mb-3" role="group" aria-labelledby="ai-mode-heading" aria-describedby="ai-mode-hint">
+                    @foreach(['disabled', 'suggestions', 'night_shift'] as $mode)
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="mode" id="ai-mode-{{ $mode }}" value="{{ $mode }}" @checked(old('mode', $assistant?->mode ?? 'suggestions') === $mode)>
+                            <label class="form-check-label" for="ai-mode-{{ $mode }}">{{ __('crm_ai.mode_'.$mode) }}</label>
+                        </div>
+                    @endforeach
+                </div>
+                <h3 class="h6">{{ __('crm_ai.hours_title') }}</h3>
+                <p class="ai-muted small">{{ __('crm_ai.hours_hint') }}</p>
+                <label class="form-label" for="ai-timezone">{{ __('crm_ai.timezone') }}</label>
+                <select name="timezone" id="ai-timezone" class="form-select mb-3">
+                    @foreach(\DateTimeZone::listIdentifiers() as $timezone)
+                        <option value="{{ $timezone }}" @selected(old('timezone', $assistant?->timezone ?? 'Africa/Cairo') === $timezone)>{{ $timezone }}</option>
+                    @endforeach
+                </select>
+                @foreach(['sat', 'sun', 'mon', 'tue', 'wed', 'thu', 'fri'] as $day)
+                    @php($hours = old('business_hours.'.$day, $assistant?->business_hours[$day] ?? ['enabled' => false, 'from' => '09:00', 'to' => '17:00']))
+                    <div class="row g-2 align-items-center mb-2">
+                        <div class="col-12 col-sm-4">
+                            <input type="hidden" name="business_hours[{{ $day }}][enabled]" value="0">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="ai-day-{{ $day }}" name="business_hours[{{ $day }}][enabled]" value="1" @checked($hours['enabled'] ?? false)>
+                                <label class="form-check-label" for="ai-day-{{ $day }}">{{ __('crm_ai.day_'.$day) }}</label>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-4">
+                            <label class="form-label small" for="ai-from-{{ $day }}">{{ __('crm_ai.from') }} — {{ __('crm_ai.day_'.$day) }}</label>
+                            <input class="form-control" type="time" id="ai-from-{{ $day }}" name="business_hours[{{ $day }}][from]" value="{{ $hours['from'] ?? '09:00' }}" required>
+                        </div>
+                        <div class="col-6 col-sm-4">
+                            <label class="form-label small" for="ai-to-{{ $day }}">{{ __('crm_ai.to') }} — {{ __('crm_ai.day_'.$day) }}</label>
+                            <input class="form-control" type="time" id="ai-to-{{ $day }}" name="business_hours[{{ $day }}][to]" value="{{ $hours['to'] ?? '17:00' }}" required>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </section>
         <div class="ai-workspace">
             <div class="ai-editor-column">
                 <section class="card ai-editor" aria-labelledby="ai-description-label">

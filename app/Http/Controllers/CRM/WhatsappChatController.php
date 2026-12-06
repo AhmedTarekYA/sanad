@@ -63,6 +63,7 @@ class WhatsappChatController extends Controller
         }
 
         return view('crm.whatsapp.chat', [
+            'assistantEnabled' => $service->suggestionsEnabled($user->tenantId()),
             'pageTitle' => __('whatsapp_chat'),
             'accounts' => $accounts,
             'conversations' => $conversations['items'],

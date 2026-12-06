@@ -15,6 +15,7 @@ use App\Models\CRM\WhatsappMessage;
 use App\Models\CRM\WhatsappQuickReply;
 use App\Repositories\Contracts\WhatsappBusinessRepositoryInterface;
 use App\Repositories\CRM\WhatsappMessageRepository;
+use App\Services\CRM\WhatsappAutoReplyService;
 use App\Services\CRM\WhatsappReplySuggestionService;
 use App\Services\CRM\WhatsappServiceWindowService;
 use App\Services\MainService;
@@ -39,7 +40,13 @@ class WhatsappChatService extends MainService
         private WhatsappReplySuggestionService $replySuggestionService,
         private WhatsappServiceWindowService $serviceWindow,
         private WhatsappMessageRepository $messageRepository,
+        private WhatsappAutoReplyService $autoReplies,
     ) {}
+
+    public function suggestionsEnabled(int $tenantId): bool
+    {
+        return $this->autoReplies->suggestionsEnabled($tenantId);
+    }
 
     public function resolveActiveSetting(int $crmUserId, ?int $accountId = null): WhatsappBusinessSetting
     {
@@ -567,7 +574,8 @@ class WhatsappChatService extends MainService
         }
 
         $awayReplySent = false;
-        if ($newInboundCount > 0 && $conversation) {
+        $aiReplyQueued = $this->autoReplies->enqueue($created);
+        if ($newInboundCount > 0 && $conversation && ! $aiReplyQueued) {
             $awayReplySent = $this->sendAwayReplyIfNeeded($crmUserId, $conversation, $settings);
         }
 

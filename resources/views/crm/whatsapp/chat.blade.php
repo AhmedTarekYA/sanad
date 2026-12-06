@@ -4326,6 +4326,23 @@
             color: #94a3b8;
         }
 
+        #whats-chat-root .wb-msg.wb-msg--out .wb-bubble:has(.wb-image-trigger) {
+            background: #4a5cff;
+            border-color: transparent;
+        }
+
+        [data-pc-theme="dark"] #whats-chat-root .wb-msg.wb-msg--out .wb-bubble:has(.wb-image-trigger) {
+            background: #3a6df0;
+        }
+
+        #whats-chat-root .wb-msg.wb-msg--out .wb-bubble:has(.wb-image-trigger) .wb-text {
+            color: #fff;
+        }
+
+        #whats-chat-root .wb-msg.wb-msg--out .wb-bubble:has(.wb-image-trigger) .wb-meta {
+            color: rgba(255, 255, 255, 0.75);
+        }
+
         #whats-chat-root .wb-bubble:has(.wb-image-trigger) .wb-media-label,
         #whats-chat-root .wb-msg:has(.wb-image-trigger) .wb-msg-head .wb-msg-time {
             display: none;
@@ -5016,11 +5033,13 @@
                                 {{ isset($activeConversation) && $activeConversation ? '' : 'disabled' }}>
                                 <i class="fal fa-face-smile"></i>
                             </button>
+                            @if($assistantEnabled ?? true)
                             <button class="wb-icon-btn wb-ai-btn" type="button" id="wb-ai-suggest-btn"
                                 title="{{ __('whatsapp_ai_suggest_reply') }}" aria-label="{{ __('whatsapp_ai_suggest_reply') }}"
                                 {{ isset($activeConversation) && $activeConversation ? '' : 'disabled' }}>
                                 <i class="fal fa-wand-magic-sparkles wb-ai-icon"></i>
                             </button>
+                            @endif
                             <input type="text" name="message" class="wb-composer-input" id="wb-composer-input"
                                 placeholder="{{ __('whatsapp_type_message') }}" autocomplete="off" {{ isset($activeConversation) && $activeConversation ? '' : 'disabled' }}>
                             <div class="wb-recording-indicator" id="wb-recording-indicator" style="display:none;">

@@ -21,7 +21,7 @@ class CrmAiAssistantRepository
         return $this->model->newQuery()->firstOrCreate(['crm_user_id' => $crmUserId]);
     }
 
-    /** @param array{description: ?string, documents: array<int, array{id: string, name: string, path: string, size: int, mime_type: string}>} $data */
+    /** @param array<string, mixed> $data */
     public function update(CrmAiAssistant $assistant, array $data): void
     {
         $assistant->update($data);
