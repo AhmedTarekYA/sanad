@@ -4285,9 +4285,29 @@
         }
 
         #whats-chat-root .wb-msg .wb-bubble:has(.wb-image-trigger) {
-            padding: 0;
-            background: transparent;
+            width: fit-content;
+            max-width: min(280px, 100%);
+            padding: 4px;
+            background: #fff;
+            border: 1px solid #e2e8f0;
             box-shadow: none;
+        }
+
+        #whats-chat-root .wb-msg .wb-bubble:has(.wb-image-trigger) .wb-image-trigger {
+            width: fit-content;
+            max-width: 100%;
+            margin-inline: auto;
+        }
+
+        #whats-chat-root .wb-msg .wb-bubble:has(.wb-image-trigger) .wb-media-img {
+            width: auto;
+            max-width: 100%;
+            max-height: 360px;
+        }
+
+        [data-pc-theme="dark"] #whats-chat-root .wb-msg .wb-bubble:has(.wb-image-trigger) {
+            background: #262a38;
+            border-color: #394150;
         }
 
         #whats-chat-root .wb-msg .wb-bubble:has(.wb-image-trigger) .wb-text {
