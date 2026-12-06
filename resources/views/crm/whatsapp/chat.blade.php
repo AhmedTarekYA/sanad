@@ -4284,6 +4284,28 @@
             overflow: hidden;
         }
 
+        #whats-chat-root .wb-msg .wb-bubble:has(.wb-image-trigger) {
+            padding: 0;
+            background: transparent;
+            box-shadow: none;
+        }
+
+        #whats-chat-root .wb-msg .wb-bubble:has(.wb-image-trigger) .wb-text {
+            color: #334155;
+        }
+
+        #whats-chat-root .wb-msg .wb-bubble:has(.wb-image-trigger) .wb-meta {
+            color: #64748b;
+        }
+
+        [data-pc-theme="dark"] #whats-chat-root .wb-msg .wb-bubble:has(.wb-image-trigger) .wb-text {
+            color: #e2e8f0;
+        }
+
+        [data-pc-theme="dark"] #whats-chat-root .wb-msg .wb-bubble:has(.wb-image-trigger) .wb-meta {
+            color: #94a3b8;
+        }
+
         #whats-chat-root .wb-bubble:has(.wb-image-trigger) .wb-media-label,
         #whats-chat-root .wb-msg:has(.wb-image-trigger) .wb-msg-head .wb-msg-time {
             display: none;
