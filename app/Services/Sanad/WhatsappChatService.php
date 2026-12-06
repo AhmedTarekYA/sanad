@@ -14,6 +14,7 @@ use App\Models\CRM\WhatsappConversationNote;
 use App\Models\CRM\WhatsappMessage;
 use App\Models\CRM\WhatsappQuickReply;
 use App\Repositories\Contracts\WhatsappBusinessRepositoryInterface;
+use App\Repositories\CRM\WhatsappConversationRepository;
 use App\Repositories\CRM\WhatsappMessageRepository;
 use App\Services\CRM\WhatsappAutoReplyService;
 use App\Services\CRM\WhatsappReplySuggestionService;
@@ -40,6 +41,7 @@ class WhatsappChatService extends MainService
         private WhatsappReplySuggestionService $replySuggestionService,
         private WhatsappServiceWindowService $serviceWindow,
         private WhatsappMessageRepository $messageRepository,
+        private WhatsappConversationRepository $conversationRepository,
         private WhatsappAutoReplyService $autoReplies,
     ) {}
 
@@ -1466,25 +1468,12 @@ class WhatsappChatService extends MainService
     public function findOrCreateConversationByWaId(int $crmUserId, string $waId, ?int $accountId = null): WhatsappConversation
     {
         $normalized = $this->normalizeWaId($waId) ?: trim($waId);
-        $contact = WhatsappContact::query()
-            ->where('crm_user_id', $crmUserId)
-            ->where('wa_id', $normalized)
-            ->first(['name']);
+        $name = $this->conversationRepository->contactName($crmUserId, $normalized);
+        $conversation = $this->conversationRepository->findByWaId($crmUserId, $normalized, $accountId)
+            ?? $this->conversationRepository->create($crmUserId, $normalized, $accountId, $name);
 
-        $conversation = WhatsappConversation::query()->firstOrCreate(
-            [
-                'crm_user_id' => $crmUserId,
-                'wa_id' => $normalized,
-                'whatsapp_business_setting_id' => $accountId,
-            ],
-            [
-                'display_name' => $contact?->name,
-                'last_message_at' => now(),
-            ]
-        );
-
-        if ($contact?->name && ! $conversation->display_name) {
-            $conversation->display_name = $contact->name;
+        if ($name && ! $conversation->display_name) {
+            $conversation->display_name = $name;
         }
 
         if (! $conversation->last_message_at) {
@@ -1492,7 +1481,7 @@ class WhatsappChatService extends MainService
         }
 
         if ($conversation->isDirty()) {
-            $conversation->save();
+            $this->conversationRepository->save($conversation);
         }
 
         return $conversation;
