@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'manage_business_hours' => 'Manage WhatsApp business hours',
+    'business_hours_source' => 'Night shift replies outside the hours configured on WhatsApp business hours. Enable working hours there and select your country and working days.',
     'countries' => [
         'Africa/Cairo' => 'Egypt',
         'Asia/Riyadh' => 'Saudi Arabia',
@@ -36,7 +38,7 @@ return [
     'mode_disabled' => 'Disabled',
     'mode_suggestions' => 'Suggestions only',
     'mode_night_shift' => 'Night shift',
-    'mode_hint' => 'Disabled hides the reply suggestion button in chat. Suggestions are never sent automatically. Night shift replies directly to new messages outside the working hours below.',
+    'mode_hint' => 'Disabled hides reply suggestions. Suggestions are never sent automatically. Night shift replies outside WhatsApp business hours.',
     'hours_title' => 'Team working hours',
     'hours_hint' => 'Choose when your team works. The assistant replies after closing and throughout days off.',
     'timezone' => 'Business country',

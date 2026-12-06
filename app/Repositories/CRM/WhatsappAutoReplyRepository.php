@@ -2,10 +2,16 @@
 
 namespace App\Repositories\CRM;
 
+use App\Models\CRM\WhatsappBusinessHoursSetting;
 use App\Models\CRM\WhatsappMessage;
 
 class WhatsappAutoReplyRepository
 {
+    public function businessHoursForTenant(int $tenantId): ?WhatsappBusinessHoursSetting
+    {
+        return WhatsappBusinessHoursSetting::query()->where('crm_user_id', $tenantId)->first();
+    }
+
     public function findIncoming(int $messageId): ?WhatsappMessage
     {
         return WhatsappMessage::query()->where('direction', 'in')->with('crmUser', 'conversation.whatsappBusinessSetting')->find($messageId);

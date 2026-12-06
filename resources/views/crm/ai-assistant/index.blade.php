@@ -47,56 +47,9 @@
                         </div>
                     @endforeach
                 </div>
-                <div id="ai-working-hours" @if(old('mode', $assistant?->mode ?? 'suggestions') !== 'night_shift') hidden @endif>
-                    <h3 class="h6">{{ __('crm_ai.hours_title') }}</h3>
-                    <p class="ai-muted small">{{ __('crm_ai.hours_hint') }}</p>
-                    <div class="ai-country-field">
-                        <label class="form-label" for="ai-timezone">{{ __('crm_ai.timezone') }}</label>
-                        <select name="timezone" id="ai-timezone" class="form-select" aria-describedby="ai-timezone-hint">
-                            @foreach(__('crm_ai.countries') as $timezone => $country)
-                                <option value="{{ $timezone }}" @selected(old('timezone', $assistant?->timezone ?? 'Africa/Cairo') === $timezone)>{{ $country }}</option>
-                            @endforeach
-                        </select>
-                        <p class="ai-muted small mt-2" id="ai-timezone-hint">{{ __('crm_ai.timezone_hint') }}</p>
-                    </div>
-                    <div class="ai-shared-hours">
-                        <span class="fw-semibold">{{ __('crm_ai.shared_hours') }}</span>
-                        <div>
-                            <label class="form-label small" for="ai-shared-from">{{ __('crm_ai.from') }}</label>
-                            <input type="time" id="ai-shared-from" class="form-control" value="09:00">
-                        </div>
-                        <div>
-                            <label class="form-label small" for="ai-shared-to">{{ __('crm_ai.to') }}</label>
-                            <input type="time" id="ai-shared-to" class="form-control" value="17:00">
-                        </div>
-                        <button type="button" class="btn btn-outline-primary" id="ai-apply-hours">{{ __('crm_ai.apply_hours') }}</button>
-                    </div>
-                    <p class="ai-muted small" id="ai-hours-feedback" role="status" data-applied="{{ __('crm_ai.hours_applied') }}"></p>
-                    @foreach(['sat', 'sun', 'mon', 'tue', 'wed', 'thu', 'fri'] as $day)
-                        @php($hours = old('business_hours.'.$day, $assistant?->business_hours[$day] ?? ['enabled' => false, 'from' => '09:00', 'to' => '17:00']))
-                        <div class="ai-hours-day" data-hours-day>
-                            <div>
-                                <input type="hidden" name="business_hours[{{ $day }}][enabled]" value="0">
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" data-day-enabled id="ai-day-{{ $day }}" name="business_hours[{{ $day }}][enabled]" value="1" @checked($hours['enabled'] ?? false) aria-controls="ai-day-times-{{ $day }}">
-                                    <label class="form-check-label fw-semibold" for="ai-day-{{ $day }}">{{ __('crm_ai.day_'.$day) }}</label>
-                                </div>
-                                <span class="ai-muted small" data-day-off @if($hours['enabled'] ?? false) hidden @endif>{{ __('crm_ai.day_off') }}</span>
-                                <span class="ai-muted small" data-work-day @if(!($hours['enabled'] ?? false)) hidden @endif>{{ __('crm_ai.work_day') }}</span>
-                            </div>
-                            <div class="ai-day-times" id="ai-day-times-{{ $day }}" @if(!($hours['enabled'] ?? false)) hidden @endif>
-                                <div>
-                                    <label class="form-label small" for="ai-from-{{ $day }}">{{ __('crm_ai.from') }} <span class="visually-hidden">{{ __('crm_ai.day_'.$day) }}</span></label>
-                                    <input class="form-control" type="time" id="ai-from-{{ $day }}" name="business_hours[{{ $day }}][from]" value="{{ $hours['from'] ?? '09:00' }}">
-                                </div>
-                                <div>
-                                    <label class="form-label small" for="ai-to-{{ $day }}">{{ __('crm_ai.to') }} <span class="visually-hidden">{{ __('crm_ai.day_'.$day) }}</span></label>
-                                    <input class="form-control" type="time" id="ai-to-{{ $day }}" name="business_hours[{{ $day }}][to]" value="{{ $hours['to'] ?? '17:00' }}">
-                                </div>
-                            </div>
-                        </div>
-                    @endforeach
-                    <p class="ai-muted small mt-3 mb-0">{{ __('crm_ai.overnight_hint') }}</p>
+                <div class="alert alert-info mb-0">
+                    {{ __('crm_ai.business_hours_source') }}
+                    <a href="{{ route('crm.whatsapp_business_hours') }}" class="alert-link">{{ __('crm_ai.manage_business_hours') }}</a>
                 </div>
             </div>
         </section>

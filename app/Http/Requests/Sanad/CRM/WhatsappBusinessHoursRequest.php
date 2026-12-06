@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Sanad\CRM;
 
 use App\Http\Requests\MainRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class WhatsappBusinessHoursRequest extends MainRequest
@@ -27,7 +28,7 @@ class WhatsappBusinessHoursRequest extends MainRequest
     public function rules(): array
     {
         $rules = [
-            'timezone' => ['nullable', 'string', 'max:60'],
+            'timezone' => ['required', 'string', Rule::in(array_keys(__('crm_ai.countries')))],
             'business_hours_enabled' => ['nullable', 'boolean'],
             'away_message_enabled' => ['nullable', 'boolean'],
             'away_message' => ['nullable', 'string', 'max:5000'],

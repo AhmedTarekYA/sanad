@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Jobs\SendWhatsappAiReply;
 use App\Models\CRM\CrmAiAssistant;
 use App\Models\CRM\CrmUser;
+use App\Models\CRM\WhatsappBusinessHoursSetting;
 use App\Models\CRM\WhatsappBusinessSetting;
 use App\Models\CRM\WhatsappConversation;
 use App\Models\CRM\WhatsappMessage;
@@ -74,6 +75,7 @@ class WhatsappAutoReplyTest extends TestCase
     #[TestWith(['inactive_account'])]
     #[TestWith(['wrong_tenant'])]
     #[TestWith(['unconfigured_hours'])]
+    #[TestWith(['hours_disabled'])]
     public function test_job_rechecks_eligibility_and_skips_obsolete_replies(string $reason): void
     {
         $this->travelTo(Carbon::parse('2026-12-07 08:59:00', 'Africa/Cairo'));
@@ -90,7 +92,9 @@ class WhatsappAutoReplyTest extends TestCase
         } elseif ($reason === 'wrong_tenant') {
             $message->conversation->update(['crm_user_id' => CrmUser::factory()->create()->id]);
         } elseif ($reason === 'unconfigured_hours') {
-            CrmAiAssistant::query()->where('crm_user_id', $owner->id)->update(['business_hours' => null]);
+            WhatsappBusinessHoursSetting::query()->where('crm_user_id', $owner->id)->delete();
+        } elseif ($reason === 'hours_disabled') {
+            WhatsappBusinessHoursSetting::query()->where('crm_user_id', $owner->id)->update(['business_hours_enabled' => false]);
         } elseif ($reason === 'expired') {
             $owner->update(['subscription_ends_at' => now()->subDay()]);
         } else {
@@ -126,7 +130,7 @@ class WhatsappAutoReplyTest extends TestCase
     #[TestWith(['2026-12-08 02:00:00', true])]
     public function test_overnight_hours_and_boundaries_are_evaluated_in_the_assistant_timezone(string $time, bool $outside): void
     {
-        $assistant = CrmAiAssistant::factory()->make(['timezone' => 'Africa/Cairo', 'business_hours' => [
+        $assistant = new WhatsappBusinessHoursSetting(['business_hours_enabled' => true, 'timezone' => 'Africa/Cairo', 'hours' => [
             'mon' => ['enabled' => true, 'from' => '22:00', 'to' => '02:00'],
         ]]);
 
@@ -147,14 +151,11 @@ class WhatsappAutoReplyTest extends TestCase
 
         $this->assertDatabaseHas('crm_ai_assistants', ['crm_user_id' => $owner->id, 'mode' => 'night_shift', 'timezone' => 'Africa/Cairo']);
         $this->assertSame('disabled', $other->fresh()->mode);
-        $this->get(route('crm.ai_assistant.index'))->assertSee('value="night_shift"', false)->assertSee('09:00');
+        $this->get(route('crm.ai_assistant.index'))->assertSee('value="night_shift"', false)->assertSee(__('crm_ai.manage_business_hours'));
     }
 
     #[TestWith(['mode', 'always'])]
-    #[TestWith(['timezone', 'invalid'])]
-    #[TestWith(['business_hours', []])]
     #[TestWith(['description', ''])]
-    #[TestWith(['business_hours.mon.to', '09:00'])]
     public function test_invalid_automation_settings_are_not_saved(string $field, mixed $value): void
     {
         $owner = CrmUser::factory()->create();
@@ -179,12 +180,43 @@ class WhatsappAutoReplyTest extends TestCase
         $fake->assertNothingSent();
     }
 
+    public function test_business_hours_page_has_only_arab_countries_and_rejects_other_timezones(): void
+    {
+        $owner = CrmUser::factory()->create();
+
+        $this->actingAs($owner, 'crm')->get(route('crm.whatsapp_business_hours'))
+            ->assertOk()->assertSee('<select class="form-select" id="wb-timezone"', false)
+            ->assertSee('value="Asia/Riyadh"', false)->assertDontSee('value="America/New_York"', false);
+        $this->putJson(route('crm.whatsapp_business_hours.update'), ['timezone' => 'America/New_York'])
+            ->assertUnprocessable();
+        $this->putJson(route('crm.whatsapp_business_hours.update'), ['timezone' => 'Asia/Riyadh', 'business_hours_enabled' => true,
+            'hours' => ['mon' => ['enabled' => true, 'from' => '09:00', 'to' => '17:00']]])->assertOk();
+
+        $this->assertDatabaseHas('whatsapp_business_hours_settings', ['crm_user_id' => $owner->id, 'timezone' => 'Asia/Riyadh', 'business_hours_enabled' => true]);
+    }
+
+    public function test_assistant_schedule_is_ignored_in_favour_of_whatsapp_hours(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-07 22:00:00', 'Africa/Cairo'));
+        Queue::fake([SendWhatsappAiReply::class]);
+        [$owner, $message] = $this->incoming();
+        CrmAiAssistant::query()->where('crm_user_id', $owner->id)->update(['business_hours' => null]);
+
+        app(WhatsappAutoReplyService::class)->enqueue([$message->id]);
+
+        Queue::assertPushed(SendWhatsappAiReply::class, 1);
+        $this->actingAs($owner, 'crm')->get(route('crm.ai_assistant.index'))
+            ->assertDontSee('id="ai-working-hours"', false)->assertSee(__('crm_ai.manage_business_hours'));
+    }
+
     /** @return array{CrmUser, WhatsappMessage, WhatsappBusinessSetting} */
     private function incoming(string $mode = 'night_shift'): array
     {
         $owner = CrmUser::factory()->create();
         CrmAiAssistant::factory()->create(['crm_user_id' => $owner->id, 'mode' => $mode, 'description' => 'شركة النور',
             'timezone' => 'Africa/Cairo', 'business_hours' => ['mon' => ['enabled' => true, 'from' => '09:00', 'to' => '17:00']]]);
+        WhatsappBusinessHoursSetting::query()->create(['crm_user_id' => $owner->id, 'business_hours_enabled' => true,
+            'timezone' => 'Africa/Cairo', 'hours' => ['mon' => ['enabled' => true, 'from' => '09:00', 'to' => '17:00']]]);
         $setting = WhatsappBusinessSetting::query()->create(['crm_user_id' => $owner->id, 'phone_number_id' => 'ai-phone',
             'access_token' => 'test-token', 'api_version' => 'v23.0', 'is_active' => true]);
         $conversation = WhatsappConversation::query()->create(['crm_user_id' => $owner->id, 'wa_id' => '201000000017', 'whatsapp_business_setting_id' => $setting->id]);

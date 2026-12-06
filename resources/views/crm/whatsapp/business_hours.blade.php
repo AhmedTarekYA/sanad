@@ -69,10 +69,13 @@
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label fw-bold" for="wb-timezone">{{ __('whatsapp_timezone') }}</label>
-                            <input type="text" class="form-control" id="wb-timezone" maxlength="60"
-                                   value="{{ $businessHoursSettings->timezone ?: config('app.timezone') }}">
-                            <div class="form-text">{{ __('whatsapp_timezone_example') }}</div>
+                            <label class="form-label fw-bold" for="wb-timezone">{{ __('crm_ai.timezone') }}</label>
+                            <select class="form-select" id="wb-timezone" aria-describedby="wb-timezone-hint" required>
+                                @foreach(__('crm_ai.countries') as $timezone => $country)
+                                    <option value="{{ $timezone }}" @selected(($businessHoursSettings->timezone ?: 'Africa/Cairo') === $timezone)>{{ $country }}</option>
+                                @endforeach
+                            </select>
+                            <div class="form-text" id="wb-timezone-hint">{{ __('crm_ai.timezone_hint') }}</div>
                         </div>
 
                         <div class="fw-bold mb-2">{{ __('whatsapp_working_days') }}</div>

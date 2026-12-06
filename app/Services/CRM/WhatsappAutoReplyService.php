@@ -3,7 +3,7 @@
 namespace App\Services\CRM;
 
 use App\Jobs\SendWhatsappAiReply;
-use App\Models\CRM\CrmAiAssistant;
+use App\Models\CRM\WhatsappBusinessHoursSetting;
 use App\Models\CRM\WhatsappMessage;
 use App\Repositories\CRM\CrmAiAssistantRepository;
 use App\Repositories\CRM\WhatsappAutoReplyRepository;
@@ -25,15 +25,19 @@ class WhatsappAutoReplyService
         return $this->assistants->findForUser($tenantId)?->mode !== 'disabled';
     }
 
-    public function isOutsideBusinessHours(CrmAiAssistant $assistant, Carbon $instant): bool
+    public function isOutsideBusinessHours(WhatsappBusinessHoursSetting $settings, Carbon $instant): bool
     {
-        if (! $assistant->business_hours) {
+        if (! $settings->business_hours_enabled || ! $settings->hours) {
             return false;
         }
 
-        $local = $instant->copy()->setTimezone($assistant->timezone);
+        try {
+            $local = $instant->copy()->setTimezone($settings->timezone ?: config('app.timezone', 'UTC'));
+        } catch (Throwable) {
+            return false;
+        }
         foreach ([$local->copy()->subDay(), $local->copy()] as $date) {
-            $row = $assistant->business_hours[strtolower($date->format('D'))] ?? null;
+            $row = $settings->hours[strtolower($date->format('D'))] ?? null;
             if (! is_array($row) || empty($row['enabled'])) {
                 continue;
             }
@@ -78,11 +82,15 @@ class WhatsappAutoReplyService
         if (! $assistant || $assistant->mode !== 'night_shift' || trim((string) $assistant->description) === '') {
             return false;
         }
+        $hours = $this->repository->businessHoursForTenant($message->crm_user_id);
+        if (! $hours) {
+            return false;
+        }
         $receivedAt = $message->wa_timestamp ?? $message->created_at;
 
         return $receivedAt->gt(now()->subHours(24)) && $receivedAt->lte(now()->addMinute())
-            && $this->isOutsideBusinessHours($assistant, $receivedAt)
-            && $this->isOutsideBusinessHours($assistant, now());
+            && $this->isOutsideBusinessHours($hours, $receivedAt)
+            && $this->isOutsideBusinessHours($hours, now());
     }
 
     /** @param array<int, int> $messageIds */

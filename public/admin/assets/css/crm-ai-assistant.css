@@ -104,17 +104,3 @@
     .ai-save-footer { align-items: stretch; flex-direction: column; }
 }
 @media (prefers-reduced-motion: reduce) { #crm-ai-assistant *, #crm-ai-assistant *::before { animation: none !important; transition: none !important; } }
-
-.ai-country-field { max-width: 440px; }
-.ai-shared-hours { display: flex; align-items: end; flex-wrap: wrap; gap: 16px; padding: 16px; margin-block: 20px 8px; border: 1px solid var(--crm-border); border-radius: 12px; background: var(--crm-bg); }
-.ai-shared-hours > .fw-semibold { align-self: center; margin-inline-end: auto; }
-.ai-shared-hours input, .ai-day-times input { font-variant-numeric: tabular-nums; }
-.ai-hours-day { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(280px, 1fr); align-items: center; gap: 16px; padding-block: 14px; border-bottom: 1px solid var(--crm-border); }
-.ai-hours-day .form-check { margin-bottom: 4px; }
-.ai-day-times { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-@media (max-width: 575px) {
-    .ai-hours-day { grid-template-columns: 1fr; gap: 8px; }
-    .ai-shared-hours > .fw-semibold { width: 100%; }
-    .ai-shared-hours > div { flex: 1; min-width: 0; }
-    .ai-shared-hours > button { width: 100%; }
-}

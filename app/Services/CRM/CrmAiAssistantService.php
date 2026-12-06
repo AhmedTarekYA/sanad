@@ -40,7 +40,7 @@ class CrmAiAssistantService
     }
 
     /**
-     * @param  array{description?: ?string, documents?: array<int, UploadedFile>, remove_documents?: array<int, string>, mode?: string, timezone?: ?string, business_hours?: array<string, mixed>}  $data
+     * @param  array{description?: ?string, documents?: array<int, UploadedFile>, remove_documents?: array<int, string>, mode?: string}  $data
      */
     public function saveForUser(CrmUser $user, array $data): void
     {
@@ -84,8 +84,6 @@ class CrmAiAssistantService
                     'description' => $description !== '' ? $description : null,
                     'documents' => $retained,
                     'mode' => $data['mode'] ?? $assistant->mode,
-                    'timezone' => $data['timezone'] ?? $assistant->timezone,
-                    'business_hours' => $data['business_hours'] ?? $assistant->business_hours,
                 ]);
             });
         } catch (Throwable $exception) {
