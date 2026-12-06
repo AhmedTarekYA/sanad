@@ -216,13 +216,15 @@
                     url: updateUrl,
                     type: 'PUT',
                     headers: { 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' },
-                    data: {
+                    contentType: 'application/json; charset=UTF-8',
+                    processData: false,
+                    data: JSON.stringify({
                         timezone: document.getElementById('wb-timezone').value,
                         business_hours_enabled: document.getElementById('wb-enabled').checked ? 1 : 0,
                         away_message_enabled: document.getElementById('wb-away-enabled').checked ? 1 : 0,
                         away_message: document.getElementById('wb-away-message').value,
-                        hours: JSON.stringify(collectHours()),
-                    },
+                        hours: collectHours(),
+                    }),
                     success: function () {
                         setFeedback('success', tSaved);
                     },
