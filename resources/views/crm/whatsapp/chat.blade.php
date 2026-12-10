@@ -2054,28 +2054,74 @@
         }
 
         .wb-reply-quote {
-            border-inline-start: 4px solid var(--wb-green);
-            padding-inline-start: 10px;
+            display: block;
+            border-inline-start: 3px solid var(--wb-green);
+            background: rgba(74, 92, 255, 0.08);
+            border-radius: 8px;
+            padding: 7px 10px;
             margin-bottom: 8px;
-            background: rgba(0, 0, 0, 0.03);
-            border-radius: 10px;
-            padding: 8px 10px;
             cursor: pointer;
+            transition: background .15s ease;
+        }
+
+        .wb-reply-quote:hover {
+            background: rgba(74, 92, 255, 0.15);
+        }
+
+        .wb-msg--out .wb-reply-quote {
+            background: rgba(255, 255, 255, 0.55);
+            border-inline-start-color: var(--wb-green-dark);
+        }
+
+        .wb-msg--out .wb-reply-quote:hover {
+            background: rgba(255, 255, 255, 0.78);
         }
 
         .wb-reply-quote-title {
+            display: flex;
+            align-items: center;
+            gap: 5px;
             font-size: 12px;
-            font-weight: 800;
+            font-weight: 700;
+            line-height: 1.2;
             color: var(--wb-green-dark);
-            margin-bottom: 2px;
+            margin-bottom: 3px;
+        }
+
+        .wb-reply-quote-title i {
+            font-size: 10px;
+            opacity: .75;
         }
 
         .wb-reply-quote-body {
-            font-size: 12px;
-            color: rgba(0, 0, 0, 0.75);
-            white-space: nowrap;
+            font-size: 12.5px;
+            line-height: 1.4;
+            color: rgba(0, 0, 0, 0.65);
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
             overflow: hidden;
-            text-overflow: ellipsis;
+            word-break: break-word;
+        }
+
+        [data-pc-theme="dark"] .wb-reply-quote {
+            background: rgba(255, 255, 255, 0.07);
+        }
+
+        [data-pc-theme="dark"] .wb-reply-quote-title {
+            color: #9db0ff;
+        }
+
+        [data-pc-theme="dark"] .wb-reply-quote-body {
+            color: rgba(255, 255, 255, 0.82);
+        }
+
+        [data-pc-theme="dark"] .wb-msg--out .wb-reply-quote {
+            background: rgba(255, 255, 255, 0.18);
+        }
+
+        [data-pc-theme="dark"] .wb-msg--out .wb-reply-quote-title {
+            color: #ffffff;
         }
 
         .wb-send-btn {
@@ -6198,7 +6244,7 @@
                                     : (replied.body ? String(replied.body) : ''))
                                 : (currentLocale.indexOf('ar') === 0 ? 'الرسالة الأصلية غير متاحة' : 'Original message is not available');
                             html += '<div class="wb-reply-quote" data-action="jump" data-target-wamid="' + escapeHtml(replyToWamid) + '">';
-                            html += '<div class="wb-reply-quote-title">' + escapeHtml(title) + '</div>';
+                            html += '<div class="wb-reply-quote-title"><i class="fal fa-reply" aria-hidden="true"></i><span>' + escapeHtml(title) + '</span></div>';
                             html += '<div class="wb-reply-quote-body">' + escapeHtml(preview) + '</div>';
                             html += '</div>';
                         }
