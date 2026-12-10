@@ -78,7 +78,7 @@ return [
     |
     */
 
-    'crm_domain' => env('CRM_DOMAIN', 'crm.sanadcx.com'),
+    'crm_domain' => in_array($_SERVER['HTTP_HOST'] ?? '', ['crm.sanadcx.com', 'chat.madacx.com'], true) ? $_SERVER['HTTP_HOST'] : env('CRM_DOMAIN', 'chat.madacx.com'),
 
     'locale' => "ar",
 
