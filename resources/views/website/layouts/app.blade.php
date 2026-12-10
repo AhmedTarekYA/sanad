@@ -2,7 +2,7 @@
 <html data-sanad-page="@yield('page_key', '')" lang="{{ app()->getLocale() }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}" data-theme="dark">
 @php
     $configuredWaNumber = isset($settings) ? preg_replace('/[^0-9]/', '', (string) ($settings->whatsapp ?? '')) : '';
-    $waNumber = $configuredWaNumber !== '' ? $configuredWaNumber : '201550999793';
+    $waNumber = $configuredWaNumber !== '' ? $configuredWaNumber : '201034857003';
 @endphp
 @include('website.partials.head')
 <body>

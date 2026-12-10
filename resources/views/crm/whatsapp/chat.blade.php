@@ -1124,6 +1124,62 @@
             object-fit: contain;
         }
 
+        .wb-file-confirm {
+            width: min(420px, calc(100vw - 32px));
+            max-height: calc(100dvh - 32px);
+            padding: 20px 16px 16px;
+            border: 0;
+            border-radius: 12px;
+            background: #fff;
+        }
+
+        .wb-file-confirm::backdrop {
+            background: rgba(0, 0, 0, 0.6);
+        }
+
+        .wb-file-confirm-title {
+            margin: 0 0 12px;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .wb-file-confirm-image {
+            display: block;
+            max-width: 100%;
+            max-height: 240px;
+            margin: 0 auto 12px;
+            border-radius: 8px;
+            object-fit: contain;
+        }
+
+        .wb-file-confirm-image[hidden] {
+            display: none;
+        }
+
+        .wb-file-confirm-name {
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #555;
+            word-break: break-all;
+        }
+
+        .wb-file-confirm-caption {
+            width: 100%;
+            min-height: 64px;
+            margin-bottom: 12px;
+            padding: 8px 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font: inherit;
+            resize: vertical;
+        }
+
+        .wb-file-confirm-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
         .wb-image-viewer-close {
             position: absolute;
             top: 8px;
@@ -5425,6 +5481,16 @@
             </form>
             <img id="wb-image-viewer-image" alt="">
         </dialog>
+        <dialog id="wb-file-confirm" class="wb-file-confirm" aria-labelledby="wb-file-confirm-title">
+            <h3 id="wb-file-confirm-title" class="wb-file-confirm-title">{{ app()->getLocale() === 'ar' ? 'إرسال مرفق' : 'Send attachment' }}</h3>
+            <img id="wb-file-confirm-image" class="wb-file-confirm-image" alt="" hidden>
+            <div id="wb-file-confirm-name" class="wb-file-confirm-name"></div>
+            <textarea id="wb-file-confirm-caption" class="wb-file-confirm-caption" rows="2" placeholder="{{ app()->getLocale() === 'ar' ? 'أضف تعليقاً (اختياري)' : 'Add a caption (optional)' }}"></textarea>
+            <div class="wb-file-confirm-actions">
+                <button type="button" id="wb-file-confirm-cancel" class="btn btn-secondary">{{ app()->getLocale() === 'ar' ? 'إلغاء' : 'Cancel' }}</button>
+                <button type="button" id="wb-file-confirm-send" class="btn btn-primary">{{ app()->getLocale() === 'ar' ? 'إرسال' : 'Send' }}</button>
+            </div>
+        </dialog>
         <div class="modal fade" id="wb-contact-notes-modal" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-dialog-scrollable">
                 <div class="modal-content">
@@ -8128,10 +8194,29 @@
                         fileInput.removeAttribute('accept');
                         fileInput.click();
                     });
-                    fileInput.addEventListener('change', function () {
-                        const file = fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
-                        if (!file) return;
-                        const caption = input ? String(input.value || '').trim() : '';
+                    const confirmDialog = document.getElementById('wb-file-confirm');
+                    const confirmImage = document.getElementById('wb-file-confirm-image');
+                    const confirmName = document.getElementById('wb-file-confirm-name');
+                    const confirmCaption = document.getElementById('wb-file-confirm-caption');
+                    const confirmSendBtn = document.getElementById('wb-file-confirm-send');
+                    const confirmCancelBtn = document.getElementById('wb-file-confirm-cancel');
+                    let pendingUploadFile = null;
+                    let pendingPreviewUrl = null;
+
+                    function resetPendingUpload() {
+                        if (pendingPreviewUrl) {
+                            URL.revokeObjectURL(pendingPreviewUrl);
+                            pendingPreviewUrl = null;
+                        }
+                        pendingUploadFile = null;
+                        confirmImage.removeAttribute('src');
+                        confirmImage.hidden = true;
+                        confirmName.textContent = '';
+                        confirmCaption.value = '';
+                        fileInput.value = '';
+                    }
+
+                    function sendPickedFile(file, caption) {
                         const optimisticMessage = buildOptimisticMediaMessage(file, caption, null);
                         showComposerError('');
                         setBusy(true);
@@ -8157,7 +8242,40 @@
                                 setBusy(false);
                                 focusComposerIfDesktop(input);
                             });
-                    });
+                    }
+
+                    if (confirmDialog && confirmImage && confirmName && confirmCaption && confirmSendBtn && confirmCancelBtn) {
+                        confirmDialog.addEventListener('close', resetPendingUpload);
+
+                        confirmCancelBtn.addEventListener('click', function () {
+                            confirmDialog.close();
+                        });
+
+                        confirmSendBtn.addEventListener('click', function () {
+                            const file = pendingUploadFile;
+                            if (!file) return;
+                            const caption = String(confirmCaption.value || '').trim();
+                            pendingUploadFile = null;
+                            confirmDialog.close();
+                            sendPickedFile(file, caption);
+                        });
+
+                        fileInput.addEventListener('change', function () {
+                            const file = fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+                            if (!file) return;
+                            pendingUploadFile = file;
+                            confirmCaption.value = input ? String(input.value || '') : '';
+                            confirmName.textContent = file.name;
+                            if (file.type && file.type.indexOf('image/') === 0) {
+                                pendingPreviewUrl = URL.createObjectURL(file);
+                                confirmImage.src = pendingPreviewUrl;
+                                confirmImage.hidden = false;
+                            } else {
+                                confirmImage.hidden = true;
+                            }
+                            confirmDialog.showModal();
+                        });
+                    }
                 }
 
                 if (audioBtn) {
@@ -8191,6 +8309,27 @@
                         const id = Number(item.getAttribute('data-offer-id'));
                         const offer = (offersCache || []).find(function (x) { return Number(x.id) === id; });
                         if (!offer) return;
+                        const isAr = currentLocale.indexOf('ar') === 0;
+                        const confirmTitle = isAr ? 'هل انت متأكد من الارسال؟' : 'Are you sure you want to send this?';
+                        const confirmText = offer.name || '';
+                        const confirmLabel = isAr ? 'إرسال' : 'Send';
+                        const cancelLabel = isAr ? 'إلغاء' : 'Cancel';
+                        if (typeof Swal !== 'undefined' && Swal && typeof Swal.fire === 'function') {
+                            Swal.fire({
+                                icon: 'question',
+                                title: confirmTitle,
+                                text: confirmText,
+                                showCancelButton: true,
+                                confirmButtonText: confirmLabel,
+                                cancelButtonText: cancelLabel,
+                            }).then(function (result) {
+                                if (!result.isConfirmed) return;
+                                closeOffersPanel();
+                                setPendingOffer(offer);
+                            });
+                            return;
+                        }
+                        if (!window.confirm(confirmTitle + (confirmText ? ' - ' + confirmText : ''))) return;
                         closeOffersPanel();
                         setPendingOffer(offer);
                     });

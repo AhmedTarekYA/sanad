@@ -245,7 +245,7 @@
           form.reset();
         } else throw new Error('request');
       } catch (error) {
-        status.textContent = error.message === 'csrf' ? 'تعذر تجهيز إرسال الطلب. يمكنك التواصل مع الفريق عبر info@sanadcx.com أو المحاولة مجدداً.' : 'تعذر إرسال الطلب. يرجى المحاولة مجدداً أو التواصل عبر info@sanadcx.com.';
+        status.textContent = error.message === 'csrf' ? 'تعذر تجهيز إرسال الطلب. يمكنك التواصل مع الفريق عبر info@madacx.com أو المحاولة مجدداً.' : 'تعذر إرسال الطلب. يرجى المحاولة مجدداً أو التواصل عبر info@madacx.com.';
       } finally {
         clearTimeout(timeout);
         events.signal.removeEventListener('abort', cancel);

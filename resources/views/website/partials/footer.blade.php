@@ -12,9 +12,9 @@
     ];
 @endphp
 @php
-    $footerEmail = $settings?->email ?: 'info@sanadcx.com';
+    $footerEmail = $settings?->email ?: 'info@madacx.com';
     $footerPhone = $settings?->phone ?: '920022379';
-    $footerOtherPhone = $settings?->other_phone ?: '01550999793';
+    $footerOtherPhone = $settings?->other_phone ?: '01034857003';
 @endphp
 <footer class="sanad-footer" data-site-footer>
  <div class="sanad-footer__content">

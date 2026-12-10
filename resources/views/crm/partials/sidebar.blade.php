@@ -12,9 +12,9 @@
 <nav class="pc-sidebar wb-crm-compact" id="crm-sidebar">
     <div class="navbar-wrapper">
         <div class="m-header"><a href="{{ route('crm.dashboard') }}" class="b-brand text-primary crm-sidebar-logo-badge">
-                <img src="{{ asset('brand/blue-logo.png') }}" alt="Chat Business by MadaCX"
+                <img src="{{ asset('brand/blue-trans.png') }}" alt="Chat Business by MadaCX"
                      class="crm-sidebar-logo crm-sidebar-logo-expanded">
-                <img src="{{ asset('brand/chat-icon.png') }}" alt="Chat Business by MadaCX"
+                <img src="{{ asset('brand/blue-trans.png') }}" alt="Chat Business by MadaCX"
                      class="crm-sidebar-logo crm-sidebar-logo-compact">
             </a></div>
         <div class="navbar-content">
@@ -63,12 +63,14 @@
                     </li>
                 @endif
 
-                <li class="pc-item {{ str_starts_with($currentRoute ?? '', 'crm.team') ? 'active' : '' }}">
-                    <a class="pc-link" href="{{ route('crm.team.index') }}">
-                        <span class="pc-micon"><i class="fal fa-user-friends" aria-hidden="true"></i></span>
-                        <span class="pc-mtext">{{ __('crm_team') }}</span>
-                    </a>
-                </li>
+                @if($crmUser && $crmUser->canAccess('team'))
+                    <li class="pc-item {{ str_starts_with($currentRoute ?? '', 'crm.team') ? 'active' : '' }}">
+                        <a class="pc-link" href="{{ route('crm.team.index') }}">
+                            <span class="pc-micon"><i class="fal fa-user-friends" aria-hidden="true"></i></span>
+                            <span class="pc-mtext">{{ __('crm_team') }}</span>
+                        </a>
+                    </li>
+                @endif
 
                 @if($crmUser && $crmUser->canAccess('crm_offers'))
                     <li class="pc-item {{ str_starts_with($currentRoute ?? '', 'crm.crm_offers.') ? 'active' : '' }}">

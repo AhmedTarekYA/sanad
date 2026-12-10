@@ -79,7 +79,7 @@ class CrmAccountService
         $settings = $this->repository->supportSettings();
         $whatsapp = preg_replace('/\D+/', '', (string) $settings?->whatsapp) ?? '';
         $configuredEmail = trim((string) $settings?->email);
-        $email = filter_var($configuredEmail, FILTER_VALIDATE_EMAIL) ? $configuredEmail : 'info@sanadcx.com';
+        $email = filter_var($configuredEmail, FILTER_VALIDATE_EMAIL) ? $configuredEmail : 'info@madacx.com';
         $message = __('crm_subscription.support_message', ['email' => $user->email]);
 
         return [
