@@ -67,6 +67,7 @@ return [
     'Email Address' => 'البريد الإلكتروني',
     'Phone Number' => 'رقم الهاتف',
     'by madaCX' => 'by madaCX',
+    'by' => 'by',
     'suggestions' => 'المقترحات',
     'no_results' => 'لا توجد نتائج',
     'Select a command' => 'اختر الأمر',

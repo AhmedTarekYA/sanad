@@ -68,6 +68,7 @@ return [
     'Email Address' => 'Email Address',
     'Phone Number' => 'Phone Number',
     'by madaCX' => 'by madaCX',
+    'by' => 'by',
     'suggestions' => 'Suggestions',
     'no_results' => 'no results',
     'Select a command' => 'Select a command',
