@@ -3931,7 +3931,8 @@
         }
 
         #whats-chat-root .wb-composer .wb-ai-btn {
-            color: #4a5cff;
+            background: #111318;
+            color: #fff;
         }
 
         #whats-chat-root .wb-composer .wb-ai-btn .wb-ai-icon {
@@ -3942,12 +3943,13 @@
         }
 
         #whats-chat-root .wb-composer .wb-ai-btn:hover {
-            background: #eef3ff;
-            color: #3a49d9;
+            background: #000;
+            color: #fff;
         }
 
         #whats-chat-root .wb-composer .wb-ai-btn.is-loading {
-            color: #4a5cff;
+            background: #111318;
+            color: #fff;
             cursor: progress;
         }
 

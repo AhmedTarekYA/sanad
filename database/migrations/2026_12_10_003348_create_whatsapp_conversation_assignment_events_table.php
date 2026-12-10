@@ -8,6 +8,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasTable('whatsapp_conversation_assignment_events')) {
+            return;
+        }
+
         Schema::create('whatsapp_conversation_assignment_events', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('tenant_id')->constrained('crm_users')->cascadeOnDelete();
