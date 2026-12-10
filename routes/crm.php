@@ -26,6 +26,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::domain(config('app.crm_domain'))->name('crm.')->middleware(SetCrmLocale::class)->group(function (): void {
+    Route::get('/', function () {
+        return response()->file(resource_path('views/crm/landing.html'));
+    })->name('landing');
+
     Route::get('/lang/{locale}', function (Request $request, string $locale) {
         abort_unless(array_key_exists($locale, config('laravellocalization.supportedLocales', [])), 404);
 
@@ -44,7 +48,7 @@ Route::domain(config('app.crm_domain'))->name('crm.')->middleware(SetCrmLocale::
         Route::get('/subscription-expired', [CrmSubscriptionController::class, 'expired'])->name('subscription.expired');
         Route::get('/subscription-status', [CrmSubscriptionController::class, 'status'])->name('subscription.status');
 
-        Route::get('/', [CrmDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/dashboard', [CrmDashboardController::class, 'index'])->name('dashboard');
 
         Route::get('/ai-assistant', [CrmAiAssistantController::class, 'index'])->name('ai_assistant.index');
         Route::post('/ai-assistant', [CrmAiAssistantController::class, 'store'])->name('ai_assistant.store');
