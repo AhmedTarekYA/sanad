@@ -1525,11 +1525,17 @@
         .wb-composer-input {
             flex: 1 1 auto;
             min-width: 0;
+            min-height: 44px;
             height: 44px;
+            max-height: 140px;
             border-radius: 22px;
             border: 1px solid rgba(17, 27, 33, 0.08);
             background: #fff;
-            padding: 0 16px;
+            padding: 11px 16px;
+            line-height: 1.4;
+            font-family: inherit;
+            resize: none;
+            overflow-y: auto;
             outline: none;
         }
 
@@ -3429,7 +3435,7 @@
             }
 
             .wb-composer-input {
-                padding: 0 12px;
+                padding: 6px 12px;
             }
 
             .wb-composer-tools-menu {
@@ -3958,6 +3964,7 @@
 
         #whats-chat-root .wb-composer-inner {
             gap: 10px;
+            align-items: flex-end;
         }
 
         #whats-chat-root .wb-composer .wb-icon-btn {
@@ -4009,12 +4016,17 @@
         }
 
         #whats-chat-root .wb-composer-input {
+            min-height: 48px;
             height: 48px;
+            max-height: 140px;
             border-radius: 14px;
             border: 1px solid #e2e8f2;
             background: #fff;
-            padding: 0 18px;
+            padding: 12px 18px;
+            line-height: 1.5;
             font-size: 14px;
+            resize: none;
+            overflow-y: auto;
             box-shadow: 0 4px 14px rgba(23, 32, 51, 0.04);
         }
 
@@ -4179,8 +4191,9 @@
                 height: 38px;
             }
             #whats-chat-root .wb-composer-input {
+                min-height: 42px;
                 height: 42px;
-                padding: 0 12px;
+                padding: 9px 12px;
             }
             #whats-chat-root .wb-send-btn {
                 width: 42px;
@@ -5136,8 +5149,8 @@
                                 <img src="{{ asset('brand/ai-icon.png') }}" alt="" class="wb-ai-icon">
                             </button>
                             @endif
-                            <input type="text" name="message" class="wb-composer-input" id="wb-composer-input"
-                                placeholder="{{ __('whatsapp_type_message') }}" autocomplete="off" {{ isset($activeConversation) && $activeConversation ? '' : 'disabled' }}>
+                            <textarea name="message" rows="1" class="wb-composer-input" id="wb-composer-input"
+                                placeholder="{{ __('whatsapp_type_message') }}" autocomplete="off" {{ isset($activeConversation) && $activeConversation ? '' : 'disabled' }}></textarea>
                             <div class="wb-recording-indicator" id="wb-recording-indicator" style="display:none;">
                                 <button class="wb-icon-btn wb-recording-cancel-btn" type="button"
                                     id="wb-recording-cancel-btn"
@@ -8196,8 +8209,27 @@
                 if (!form || !input) return;
                 const sendBtn = form.querySelector('.wb-send-btn') || form.querySelector('button[type="submit"]');
                 var composerSending = false;
+
+                function autoResizeComposer() {
+                    const computed = window.getComputedStyle(input);
+                    const minHeight = parseFloat(computed.minHeight) || 0;
+                    const maxHeight = parseFloat(computed.maxHeight) || 140;
+                    input.style.height = 'auto';
+                    const nextHeight = Math.max(minHeight, Math.min(input.scrollHeight, maxHeight));
+                    input.style.height = nextHeight + 'px';
+                    input.style.overflowY = input.scrollHeight > maxHeight ? 'auto' : 'hidden';
+                }
+
+                autoResizeComposer();
                 input.addEventListener('input', function () {
                     showComposerError('');
+                    autoResizeComposer();
+                });
+                input.addEventListener('keydown', function (event) {
+                    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+                        event.preventDefault();
+                        submitComposer();
+                    }
                 });
 
                 function submitComposer() {
