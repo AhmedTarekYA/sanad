@@ -76,6 +76,56 @@ class CrmTeamMembersService extends MainService
         $member = $this->findForUser($tenantId, $memberId);
         abort_if($member === null, 404);
 
+        return $this->buildSlots($member, $date, $timezone);
+    }
+
+    /**
+     * Compact team availability that the AI assistant can present and book from.
+     *
+     * @return array<int, array{team_member_id: int, name: string, specialty: string|null, bio: string|null, session_duration: int, schedules: array<int, array{day: string, day_of_week: int, from: string, to: string}>, available_slots: array<int, array{value: string, label: string, date: string}>}>
+     */
+    public function availabilityForTenant(int $tenantId, string $timezone, int $days = 7, int $maxSlots = 6): array
+    {
+        $members = $this->memberRepository->activeWithSchedulesForTenant($tenantId);
+        $start = Carbon::now($timezone)->startOfDay();
+        $dayKeys = [0 => 'day_sun', 1 => 'day_mon', 2 => 'day_tue', 3 => 'day_wed', 4 => 'day_thu', 5 => 'day_fri', 6 => 'day_sat'];
+
+        return $members->map(function (CrmTeamMember $member) use ($start, $days, $maxSlots, $timezone, $dayKeys): array {
+            $schedules = $member->schedules
+                ->where('is_active', true)
+                ->map(fn ($schedule): array => [
+                    'day' => __($dayKeys[$schedule->day_of_week] ?? 'crm_ai.day_sun'),
+                    'day_of_week' => $schedule->day_of_week,
+                    'from' => (string) $schedule->start_time,
+                    'to' => (string) $schedule->end_time,
+                ])->values()->all();
+
+            $slots = [];
+            for ($offset = 0; $offset < $days && count($slots) < $maxSlots; $offset++) {
+                $date = $start->copy()->addDays($offset)->toDateString();
+                foreach ($this->buildSlots($member, $date, $timezone) as $slot) {
+                    $slots[] = $slot + ['date' => $date];
+                    if (count($slots) >= $maxSlots) {
+                        break;
+                    }
+                }
+            }
+
+            return [
+                'team_member_id' => $member->id,
+                'name' => $member->name,
+                'specialty' => $member->specialty,
+                'bio' => $member->bio,
+                'session_duration' => $member->session_duration,
+                'schedules' => $schedules,
+                'available_slots' => $slots,
+            ];
+        })->values()->all();
+    }
+
+    /** @return array<int, array{value: string, label: string}> */
+    private function buildSlots(CrmTeamMember $member, string $date, string $timezone): array
+    {
         $dayOfWeek = Carbon::parse($date, $timezone)->dayOfWeek;
         $schedule = $member->schedules->first(fn ($schedule): bool => $schedule->is_active && $schedule->day_of_week === $dayOfWeek);
         if ($schedule === null) {

@@ -19,6 +19,17 @@ class CrmTeamMemberRepository
             ->get();
     }
 
+    /** @return Collection<int, CrmTeamMember> */
+    public function activeWithSchedulesForTenant(int $tenantId): Collection
+    {
+        return $this->model->newQuery()
+            ->where('crm_user_id', $tenantId)
+            ->where('is_active', true)
+            ->with('schedules')
+            ->orderBy('name')
+            ->get();
+    }
+
     public function findForTenant(int $tenantId, int $id): ?CrmTeamMember
     {
         return $this->model->newQuery()

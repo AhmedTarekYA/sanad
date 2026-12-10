@@ -92,6 +92,8 @@ Route::domain(config('app.crm_domain'))->name('crm.')->middleware(SetCrmLocale::
         Route::get('/whatsapp-chat/messages/{messageId}/media', [WhatsappChatController::class, 'messageMedia'])->name('whatsapp_chat.messageMedia');
         Route::delete('/whatsapp-chat/messages/{messageId}', [WhatsappChatController::class, 'destroyMessage'])->name('whatsapp_chat.messages.delete');
         Route::get('/whatsapp-chat/conversations', [WhatsappChatController::class, 'conversations'])->name('whatsapp_chat.conversations');
+        Route::get('/whatsapp-chat/conversations/{conversationId}/assignments', [WhatsappChatController::class, 'assignmentEvents'])->whereNumber('conversationId')->name('whatsapp_chat.assignments');
+        Route::put('/whatsapp-chat/conversations/{conversationId}/assignment', [WhatsappChatController::class, 'updateAssignment'])->whereNumber('conversationId')->name('whatsapp_chat.assignment.update');
         Route::get('/whatsapp-chat/conversations/{conversationId}/templates', [WhatsappConversationTemplateController::class, 'index'])->name('whatsapp_chat.templates.index');
         Route::post('/whatsapp-chat/conversations/{conversationId}/templates', [WhatsappConversationTemplateController::class, 'store'])->name('whatsapp_chat.templates.store');
         Route::get('/whatsapp-chat/conversations/{conversationId}/messages', [WhatsappChatController::class, 'messages'])->name('whatsapp_chat.messages');

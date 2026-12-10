@@ -4,6 +4,14 @@
 
 @section('style')
     <style>
+        .wb-assignee-filter { display: flex; align-items: center; gap: 8px; padding: 8px 12px; }
+        .wb-assignee-filter select, .wb-assignment-select { min-width: 0; border: 1px solid var(--wb-border); border-radius: 8px; background: var(--wb-panel); color: var(--wb-text); padding: 7px 10px; }
+        .wb-assignee-filter select { flex: 1; }
+        .wb-assignment-control { display: inline-flex; align-items: center; gap: 7px; color: var(--wb-muted); }
+        .wb-assignment-select { max-width: 190px; font-size: 12px; }
+        .wb-conv-assignee { overflow: hidden; color: var(--wb-muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+        .wb-assignment-event { width: fit-content; max-width: min(90%, 560px); margin: 8px auto; padding: 7px 12px; border: 1px solid var(--wb-border); border-radius: 12px; background: var(--wb-panel); color: var(--wb-muted); font-size: 12px; text-align: center; }
+        .wb-assignment-event time { display: block; margin-top: 2px; font-size: 10px; }
         :root {
             --wb-green: #4a5cff;
             --wb-green-dark: #3a49d9;
@@ -3926,6 +3934,13 @@
             color: #4a5cff;
         }
 
+        #whats-chat-root .wb-composer .wb-ai-btn .wb-ai-icon {
+            display: block;
+            width: 20px;
+            height: 20px;
+            object-fit: contain;
+        }
+
         #whats-chat-root .wb-composer .wb-ai-btn:hover {
             background: #eef3ff;
             color: #3a49d9;
@@ -4462,9 +4477,12 @@
         data-initial-messages-before-id="{{ $messagesNextBeforeId ?? '' }}"
         data-selected-account-id="{{ isset($selectedAccount) && $selectedAccount ? $selectedAccount->id : '' }}"
         data-current-status-filter="{{ $statusFilter ?? '' }}" data-current-tag-filter="{{ $tagFilterId ?? '' }}"
+        data-current-assignee-filter="{{ $assigneeFilter }}"
         data-locale="{{ str_replace('_', '-', app()->getLocale()) }}"
         data-chat-index-url="{{ route('crm.whatsapp_chat', [], false) }}"
         data-conversations-url="{{ route('crm.whatsapp_chat.conversations', [], false) }}"
+        data-assignment-url-template="{{ route('crm.whatsapp_chat.assignment.update', ['conversationId' => '__ID__'], false) }}"
+        data-assignment-events-url-template="{{ route('crm.whatsapp_chat.assignments', ['conversationId' => '__ID__'], false) }}"
         data-window-messages="{{ json_encode(__('whatsapp_window')) }}"
         data-templates-url-template="{{ route('crm.whatsapp_chat.templates.index', ['conversationId' => '__ID__'], false) }}"
         data-messages-url-template="{{ route('crm.whatsapp_chat.messages', ['conversationId' => '__ID__'], false) }}"
@@ -4501,6 +4519,8 @@
         data-t-resolved="{{ __('whatsapp_resolved') }}"
         data-t-snoozed="{{ __('whatsapp_snoozed') }}"
         data-t-unassigned="{{ __('whatsapp_unassigned') }}" data-t-loading="{{ __('whatsapp_loading') }}"
+        data-t-assignment-failed="{{ __('whatsapp_assignment_failed') }}"
+        data-t-assignment-assignee="{{ __('whatsapp_assignment_assignee') }}"
         data-t-no-results="{{ __('whatsapp_no_results') }}"
         data-t-search-hint="{{ __('whatsapp_search_hint') }}"
         data-t-search-no-results="{{ __('whatsapp_search_no_results') }}"
@@ -4530,7 +4550,7 @@
                         $accountAvatar = mb_strtoupper(mb_substr($accountName, 0, 2));
                     @endphp
                     <a class="wb-acc-item {{ isset($selectedAccount) && $selectedAccount && $selectedAccount->id === $account->id ? 'is-active' : '' }}"
-                        href="{{ route('crm.whatsapp_chat', array_filter(['account_id' => $account->id, 'filter' => request()->query('filter'), 'status' => $statusFilter ?? null], fn($value) => $value !== null && $value !== '')) }}"
+                        href="{{ route('crm.whatsapp_chat', array_filter(['account_id' => $account->id, 'filter' => request()->query('filter'), 'status' => $statusFilter ?? null, 'assigned_to' => $assigneeFilter ?: null], fn($value) => $value !== null && $value !== '')) }}"
                         title="{{ $accountName }}">
                         <span class="wb-acc-avatar">{{ $accountAvatar }}</span>
                         <span class="wb-acc-body">
@@ -4631,6 +4651,17 @@
                     @endif
                 </div>
 
+                <div class="wb-assignee-filter">
+                    <label for="wb-assignee-filter">{{ __('whatsapp_filter_assignee') }}</label>
+                    <select id="wb-assignee-filter" aria-label="{{ __('whatsapp_filter_assignee') }}">
+                        <option value="" @selected($assigneeFilter === '')>{{ __('whatsapp_filter_all_assignees') }}</option>
+                        <option value="unassigned" @selected($assigneeFilter === 'unassigned')>{{ __('whatsapp_assignment_unassigned') }}</option>
+                        @foreach($assignableUsers as $assignableUser)
+                            <option value="{{ $assignableUser->id }}" @selected((string) $assigneeFilter === (string) $assignableUser->id)>{{ $assignableUser->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
                 <div class="wb-conv-list">
                     @php
                         $selectedId = isset($activeConversation) && $activeConversation ? $activeConversation->id : null;
@@ -4654,7 +4685,7 @@
                                     }
                                     : ($lastBody ?: '');
                             @endphp
-                            <a href="{{ route('crm.whatsapp_chat', array_filter(['account_id' => $selectedAccount ? $selectedAccount->id : null, 'conversation_id' => $conv->id, 'filter' => request()->query('filter'), 'status' => $statusFilter ?? null], fn($value) => $value !== null && $value !== '')) }}"
+                            <a href="{{ route('crm.whatsapp_chat', array_filter(['account_id' => $selectedAccount ? $selectedAccount->id : null, 'conversation_id' => $conv->id, 'filter' => request()->query('filter'), 'status' => $statusFilter ?? null, 'assigned_to' => $assigneeFilter ?: null], fn($value) => $value !== null && $value !== '')) }}"
                                 class="wb-conv-item {{ $selectedId === $conv->id ? 'is-active' : '' }}"
                                 data-conversation-id="{{ $conv->id }}" data-wa-id="{{ $conv->wa_id }}"
                                 data-display-name="{{ $conv->display_name }}" data-profile-pic="{{ $conv->profile_pic }}">
@@ -4679,6 +4710,7 @@
                                             <div class="wb-unread">{{ $conv->unread_count }}</div>
                                         @endif
                                     </div>
+                                    <div class="wb-conv-assignee">{{ __('whatsapp_assignment_assignee') }}: {{ $conv->assignedTo?->name ?? __('whatsapp_assignment_unassigned') }}</div>
                                 </div>
                             </a>
                         @endforeach
@@ -4752,6 +4784,16 @@
                 </div>
 
                 <div class="wb-quick-actions">
+                    <label class="wb-assignment-control" for="wb-assignee-select">
+                        <i class="fal fa-user-check" aria-hidden="true"></i>
+                        <span>{{ __('whatsapp_assignment_assignee') }}</span>
+                        <select id="wb-assignee-select" class="wb-assignment-select" aria-label="{{ __('whatsapp_assignment_assignee') }}" {{ $activeConversation ? '' : 'disabled' }}>
+                            <option value="" @selected(!$activeConversation || !$activeConversation->assigned_crm_user_id)>{{ __('whatsapp_assignment_unassigned') }}</option>
+                            @foreach($assignableUsers as $assignableUser)
+                                <option value="{{ $assignableUser->id }}" @selected($activeConversation && (int) $activeConversation->assigned_crm_user_id === (int) $assignableUser->id)>{{ $assignableUser->name }}</option>
+                            @endforeach
+                        </select>
+                    </label>
                     @if (auth('crm')->user()->canAccess('whatsapp_contacts'))
                         <button class="wb-qa-btn" type="button" id="wb-save-contact-btn" hidden {{ isset($activeConversation) && $activeConversation ? '' : 'disabled' }}>
                             <i class="fal fa-user-plus" aria-hidden="true"></i>
@@ -4797,6 +4839,12 @@
 
                 <div class="wb-messages">
                     @if(isset($activeConversation) && $activeConversation)
+                        @foreach($assignmentEvents as $assignmentEvent)
+                            <div class="wb-assignment-event" data-assignment-event-id="{{ $assignmentEvent['id'] }}">
+                                <span>{{ $assignmentEvent['message'] }}</span>
+                                <time>{{ \Illuminate\Support\Carbon::parse($assignmentEvent['created_at'])->locale(app()->getLocale())->isoFormat('lll') }}</time>
+                            </div>
+                        @endforeach
                         @if(isset($messages) && $messages->count() > 0)
                             @foreach($messages as $msg)
                                 @php
@@ -5037,7 +5085,7 @@
                             <button class="wb-icon-btn wb-ai-btn" type="button" id="wb-ai-suggest-btn"
                                 title="{{ __('whatsapp_ai_suggest_reply') }}" aria-label="{{ __('whatsapp_ai_suggest_reply') }}"
                                 {{ isset($activeConversation) && $activeConversation ? '' : 'disabled' }}>
-                                <i class="fal fa-wand-magic-sparkles wb-ai-icon"></i>
+                                <img src="{{ asset('brand/ai-icon.png') }}" alt="" class="wb-ai-icon">
                             </button>
                             @endif
                             <input type="text" name="message" class="wb-composer-input" id="wb-composer-input"
@@ -5348,6 +5396,7 @@
             const selectedAccountId = root && root.dataset.selectedAccountId ? Number(root.dataset.selectedAccountId) : null;
             let currentStatusFilter = root && root.dataset.currentStatusFilter ? String(root.dataset.currentStatusFilter) : '';
             let currentTagFilter = root && root.dataset.currentTagFilter ? String(root.dataset.currentTagFilter) : '';
+            let currentAssigneeFilter = root && root.dataset.currentAssigneeFilter ? String(root.dataset.currentAssigneeFilter) : '';
             let currentConversationFilter = (function () {
                 let requested = '';
                 try {
@@ -5370,6 +5419,8 @@
             let chatIncomingAvatar = root && root.dataset.activeContactAvatar ? root.dataset.activeContactAvatar : '';
             const chatIndexUrl = root ? root.dataset.chatIndexUrl : '';
             const convUrl = root ? root.dataset.conversationsUrl : '';
+            const assignmentUrlTemplate = root ? root.dataset.assignmentUrlTemplate : '';
+            const assignmentEventsUrlTemplate = root ? root.dataset.assignmentEventsUrlTemplate : '';
             const msgUrlTemplate = root ? root.dataset.messagesUrlTemplate : '';
             const suggestReplyUrlTemplate = root ? root.dataset.suggestReplyUrlTemplate : '';
             const messageSearchUrlTemplate = root ? root.dataset.messageSearchUrlTemplate : '';
@@ -5402,6 +5453,8 @@
                 resolved: root ? root.dataset.tResolved : '',
                 snoozed: root ? root.dataset.tSnoozed : '',
                 unassigned: root ? root.dataset.tUnassigned : '',
+                assignmentFailed: root ? root.dataset.tAssignmentFailed : '',
+                assignmentAssignee: root ? root.dataset.tAssignmentAssignee : '',
                 loading: root ? root.dataset.tLoading : '',
                 noResults: root ? root.dataset.tNoResults : '',
                 searchHint: root ? root.dataset.tSearchHint : '',
@@ -5417,6 +5470,8 @@
             })();
 
             let conversationsCache = [];
+            let assignmentEventsCache = @json($assignmentEvents ?? []);
+            let assignmentEventsSignature = JSON.stringify(assignmentEventsCache);
             let conversationSearchTerm = '';
             let conversationsNextOffset = 0;
             let conversationsHasMore = true;
@@ -5488,6 +5543,14 @@
                 if (toInput) toInput.value = conversation && conversation.wa_id ? conversation.wa_id : '';
                 if (accountInput && selectedAccountId !== null) accountInput.value = String(selectedAccountId);
 
+                const assigneeSelect = document.getElementById('wb-assignee-select');
+                if (assigneeSelect) {
+                    assigneeSelect.value = conversation && conversation.assigned_crm_user_id
+                        ? String(conversation.assigned_crm_user_id)
+                        : '';
+                    assigneeSelect.disabled = !conversation || !conversation.id;
+                }
+
                 setConversationControlsEnabled(!!conversation);
             }
 
@@ -5535,6 +5598,8 @@
                 document.getElementById('wb-template-open').setAttribute('aria-expanded', 'false');
                 messagesCache = [];
                 messagesSignature = '';
+                assignmentEventsCache = [];
+                assignmentEventsSignature = JSON.stringify(assignmentEventsCache);
                 messagesHasMore = true;
                 messagesNextBeforeId = null;
                 messagesLoadingOlder = false;
@@ -5568,7 +5633,7 @@
                 }
                 if (isMobileView()) setMobileMode('chat');
 
-                $.when(loadMessages(), loadMeta(), loadConversations()).always(function () {
+                $.when(loadMessages(), loadMeta(), loadConversations(), loadAssignmentEvents()).always(function () {
                     // Each loader verifies the selected ID before rendering, so a late response
                     // from the previously opened conversation cannot replace this chat.
                 });
@@ -5640,6 +5705,9 @@
                 }
                 if (currentTagFilter) {
                     search.set('tag_id', String(currentTagFilter));
+                }
+                if (currentAssigneeFilter) {
+                    search.set('assigned_to', String(currentAssigneeFilter));
                 }
                 if (currentConversationFilter && currentConversationFilter !== 'all') {
                     search.set('filter', currentConversationFilter);
@@ -6006,6 +6074,8 @@
                             html += '<div class="wb-unread">' + escapeHtml(unread) + '</div>';
                         }
                         html += '</div>';
+                        const assignedUser = conv.assigned_to || conv.assignedTo || null;
+                        html += '<div class="wb-conv-assignee">' + escapeHtml(t.assignmentAssignee) + ': ' + escapeHtml(assignedUser && assignedUser.name ? assignedUser.name : t.unassigned) + '</div>';
                         if (conversationSearchTerm && matchedMessage) {
                             html += '<div class="wb-conv-search-match">' + highlightSearchMatch(matchedMessage) + '</div>';
                         }
@@ -6035,8 +6105,14 @@
                 }
 
                 let html = '';
+                (assignmentEventsCache || []).forEach(function (event) {
+                    html += '<div class="wb-assignment-event" data-assignment-event-id="' + escapeHtml(event.id) + '">';
+                    html += '<span>' + escapeHtml(event.message || '') + '</span>';
+                    html += '<time>' + escapeHtml(formatLocalizedDateTime(event.created_at)) + '</time>';
+                    html += '</div>';
+                });
                 if (!items || items.length === 0) {
-                    html = '<div class="wb-empty">' + (currentLocale.indexOf('ar') === 0 ? 'لا توجد رسائل' : 'No messages yet') + '</div>';
+                    html += '<div class="wb-empty">' + (currentLocale.indexOf('ar') === 0 ? 'لا توجد رسائل' : 'No messages yet') + '</div>';
                 } else {
                     const byWamid = {};
                     (items || []).forEach(function (m) {
@@ -6221,7 +6297,7 @@
                 const requestedLimit = loadMore ? 50 : Math.max(50, conversationsCache.length || 50);
                 let continueSearchLoading = false;
                 conversationsLoadingMore = true;
-                return $.get(convUrl, { limit: requestedLimit, offset: requestedOffset, account_id: selectedAccountId, conversation_id: activeConversationId || '', status: currentStatusFilter || '', tag_id: currentTagFilter || '', search: requestedSearch })
+                return $.get(convUrl, { limit: requestedLimit, offset: requestedOffset, account_id: selectedAccountId, conversation_id: activeConversationId || '', status: currentStatusFilter || '', tag_id: currentTagFilter || '', assigned_to: currentAssigneeFilter || '', search: requestedSearch })
                     .done(function (res) {
                         if (requestedSearch !== conversationSearchTerm) return;
                         if (res && res.data && res.data.items) {
@@ -6264,6 +6340,84 @@
                     if (!!a.__temp !== !!b.__temp) return a.__temp ? -1 : 1;
                     if (a.__temp && b.__temp) return new Date(b.created_at) - new Date(a.created_at);
                     return Number(b.id) - Number(a.id);
+                });
+            }
+
+            function loadAssignmentEvents() {
+                if (activeConversationId === null || !assignmentEventsUrlTemplate) {
+                    assignmentEventsCache = [];
+                    return $.Deferred().resolve().promise();
+                }
+
+                const requestedConversationId = activeConversationId;
+                const url = assignmentEventsUrlTemplate.replace('__ID__', requestedConversationId);
+                return $.get(url).done(function (res) {
+                    if (activeConversationId !== requestedConversationId) return;
+                    const nextEvents = res && res.data && Array.isArray(res.data.events) ? res.data.events : [];
+                    const nextSignature = JSON.stringify(nextEvents);
+                    if (nextSignature === assignmentEventsSignature) return;
+                    assignmentEventsCache = nextEvents;
+                    assignmentEventsSignature = nextSignature;
+                    renderMessages(messagesCache);
+                });
+            }
+
+            function bindAssignmentControls() {
+                const filter = document.getElementById('wb-assignee-filter');
+                if (filter) {
+                    filter.addEventListener('change', function () {
+                        currentAssigneeFilter = String(filter.value || '');
+                        root.dataset.currentAssigneeFilter = currentAssigneeFilter;
+                        if (chatIndexUrl && window.history && typeof window.history.replaceState === 'function') {
+                            const nextUrl = buildChatIndexUrl({ assigned_to: currentAssigneeFilter || null });
+                            window.history.replaceState(null, '', nextUrl);
+                        }
+                        loadConversations(false);
+                    });
+                }
+
+                const assignee = document.getElementById('wb-assignee-select');
+                if (!assignee) return;
+                assignee.addEventListener('change', function () {
+                    if (activeConversationId === null || !assignmentUrlTemplate) return;
+
+                    const requestedConversationId = activeConversationId;
+                    const currentConversation = conversationsCache.find(function (conversation) {
+                        return Number(conversation.id) === Number(requestedConversationId);
+                    });
+                    const previousValue = currentConversation && currentConversation.assigned_crm_user_id
+                        ? String(currentConversation.assigned_crm_user_id)
+                        : '';
+                    assignee.disabled = true;
+                    $.ajax({
+                        url: assignmentUrlTemplate.replace('__ID__', requestedConversationId),
+                        method: 'PUT',
+                        data: { assigned_crm_user_id: assignee.value || null }
+                    }).done(function (res) {
+                        if (activeConversationId !== requestedConversationId) return;
+                        const selectedOption = assignee.options[assignee.selectedIndex];
+                        const assignedUser = assignee.value
+                            ? { id: Number(assignee.value), name: selectedOption.textContent }
+                            : null;
+                        conversationsCache = conversationsCache.map(function (conversation) {
+                            if (Number(conversation.id) !== Number(requestedConversationId)) return conversation;
+                            conversation.assigned_crm_user_id = assignedUser ? assignedUser.id : null;
+                            conversation.assigned_to = assignedUser;
+                            return conversation;
+                        });
+                        assignmentEventsCache = res && res.data && Array.isArray(res.data.events) ? res.data.events : assignmentEventsCache;
+                        assignmentEventsSignature = JSON.stringify(assignmentEventsCache);
+                        renderConversations(conversationsCache, $('#wb-chat-search').val());
+                        renderMessages(messagesCache);
+                        loadConversations(false);
+                    }).fail(function () {
+                        if (activeConversationId === requestedConversationId) {
+                            assignee.value = previousValue;
+                            showErrorDialog(t.assignmentFailed);
+                        }
+                    }).always(function () {
+                        if (activeConversationId === requestedConversationId) assignee.disabled = false;
+                    });
                 });
             }
 
@@ -6327,7 +6481,7 @@
             function tick() {
                 if (isLoading) return;
                 isLoading = true;
-                $.when(loadConversations(), loadMessages(), loadMeta())
+                $.when(loadConversations(), loadMessages(), loadMeta(), loadAssignmentEvents())
                     .always(function () {
                         isLoading = false;
                     });
@@ -9046,6 +9200,7 @@
 
             setTimeout(function () {
                 bindSearch();
+                bindAssignmentControls();
                 bindConversationSelection();
                 bindConversationsPagination();
                 bindMessagesPagination();

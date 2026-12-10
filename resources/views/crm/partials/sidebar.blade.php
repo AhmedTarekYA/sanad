@@ -36,7 +36,7 @@
                             </a>
                         </li>
                     @endif
-                    @if($page === 'whatsapp_chat' && $crmUser && $crmUser->canAccess('whatsapp_chat'))
+                    @if($page === 'whatsapp_broadcasts' && $crmUser && $crmUser->canAccess('whatsapp_chat'))
                         <li class="pc-item {{ str_starts_with($currentRoute ?? '', 'crm.whatsapp_chat.templates.manage') ? 'active' : '' }}">
                             <a class="pc-link" href="{{ route('crm.whatsapp_chat.templates.manage') }}">
                                 <span class="pc-micon"><i class="fal fa-file-lines" aria-hidden="true"></i></span>
@@ -63,14 +63,12 @@
                     </li>
                 @endif
 
-                @if($crmUser && $crmUser->role === 'admin')
-                    <li class="pc-item {{ $currentRoute === 'crm.users.index' ? 'active' : '' }}">
-                        <a class="pc-link" href="{{ route('crm.users.index') }}">
-                            <span class="pc-micon"><i class="fal fa-users" aria-hidden="true"></i></span>
-                            <span class="pc-mtext">{{ __('users') }}</span>
-                        </a>
-                    </li>
-                @endif
+                <li class="pc-item {{ str_starts_with($currentRoute ?? '', 'crm.team') ? 'active' : '' }}">
+                    <a class="pc-link" href="{{ route('crm.team.index') }}">
+                        <span class="pc-micon"><i class="fal fa-user-friends" aria-hidden="true"></i></span>
+                        <span class="pc-mtext">{{ __('crm_team') }}</span>
+                    </a>
+                </li>
 
                 @if($crmUser && $crmUser->canAccess('crm_offers'))
                     <li class="pc-item {{ str_starts_with($currentRoute ?? '', 'crm.crm_offers.') ? 'active' : '' }}">
@@ -91,12 +89,14 @@
                     </li>
                 @endif
 
-                <li class="pc-item {{ str_starts_with($currentRoute ?? '', 'crm.team') ? 'active' : '' }}">
-                    <a class="pc-link" href="{{ route('crm.team.index') }}">
-                        <span class="pc-micon"><i class="fal fa-user-friends" aria-hidden="true"></i></span>
-                        <span class="pc-mtext">{{ __('crm_team') }}</span>
-                    </a>
-                </li>
+                @if($crmUser && $crmUser->role === 'admin')
+                    <li class="pc-item {{ $currentRoute === 'crm.users.index' ? 'active' : '' }}">
+                        <a class="pc-link" href="{{ route('crm.users.index') }}">
+                            <span class="pc-micon"><i class="fal fa-users" aria-hidden="true"></i></span>
+                            <span class="pc-mtext">{{ __('users') }}</span>
+                        </a>
+                    </li>
+                @endif
             </ul>
         </div>
     </div>

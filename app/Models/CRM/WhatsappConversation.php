@@ -29,6 +29,7 @@ class WhatsappConversation extends Model
 
     protected $fillable = [
         'crm_user_id',
+        'assigned_crm_user_id',
         'whatsapp_business_setting_id',
         'wa_id',
         'display_name',
@@ -82,5 +83,15 @@ class WhatsappConversation extends Model
     public function crmUser(): BelongsTo
     {
         return $this->belongsTo(CrmUser::class, 'crm_user_id');
+    }
+
+    public function assignedTo(): BelongsTo
+    {
+        return $this->belongsTo(CrmUser::class, 'assigned_crm_user_id');
+    }
+
+    public function assignmentEvents(): HasMany
+    {
+        return $this->hasMany(WhatsappConversationAssignment::class, 'conversation_id');
     }
 }

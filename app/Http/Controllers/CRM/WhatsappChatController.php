@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\CRM;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CRM\WhatsappConversationAssignmentRequest;
 use App\Http\Requests\Sanad\CRM\WhatsappChatMediaRequest;
 use App\Http\Requests\Sanad\CRM\WhatsappChatSendRequest;
 use App\Http\Requests\Sanad\CRM\WhatsappChatTagRequest;
 use App\Models\CRM\WhatsappBusinessSetting;
+use App\Services\CRM\WhatsappConversationAssignmentService;
 use App\Services\Sanad\WhatsappChatService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
@@ -19,7 +21,8 @@ class WhatsappChatController extends Controller
 {
     public function index(
         Request $request,
-        WhatsappChatService $service
+        WhatsappChatService $service,
+        WhatsappConversationAssignmentService $assignments,
     ): View {
         $user = Auth::guard('crm')->user();
 
@@ -45,6 +48,7 @@ class WhatsappChatController extends Controller
             'tag_id' => $request->query('tag_id'),
             'search' => $request->query('search'),
             'account_id' => $accountId,
+            'assigned_to' => $request->query('assigned_to'),
         ]);
 
         $activeConversation = null;
@@ -72,6 +76,9 @@ class WhatsappChatController extends Controller
             'messages' => $messages,
             'messagesHasMore' => $messagesHasMore,
             'messagesNextBeforeId' => $messagesNextBeforeId,
+            'assignableUsers' => $assignments->assignees($user),
+            'assignmentEvents' => $conversationId !== null ? $assignments->history($user, $conversationId) : [],
+            'assigneeFilter' => (string) $request->query('assigned_to', ''),
             'chatTags' => $service->listChatTags($user->tenantId()),
             'quickReplies' => $service->listQuickReplies($user->tenantId()),
             'statusFilter' => $request->query('status'),
@@ -191,9 +198,27 @@ class WhatsappChatController extends Controller
             'tag_id' => $request->query('tag_id'),
             'search' => $request->query('search'),
             'account_id' => $request->query('account_id'),
+            'assigned_to' => $request->query('assigned_to'),
         ]);
 
         return jsonSuccess($result);
+    }
+
+    public function assignmentEvents(int $conversationId, WhatsappConversationAssignmentService $service): JsonResponse
+    {
+        return jsonSuccess(['events' => $service->history(Auth::guard('crm')->user(), $conversationId)]);
+    }
+
+    public function updateAssignment(WhatsappConversationAssignmentRequest $request, int $conversationId, WhatsappConversationAssignmentService $service): JsonResponse
+    {
+        $assigneeId = $request->validated('assigned_crm_user_id');
+        $result = $service->assign(
+            Auth::guard('crm')->user(),
+            $conversationId,
+            $assigneeId !== null ? (int) $assigneeId : null,
+        );
+
+        return jsonSuccess($result, __('auth.done successfully'));
     }
 
     public function messages(Request $request, int $conversationId, WhatsappChatService $service): JsonResponse
