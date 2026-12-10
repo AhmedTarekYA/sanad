@@ -54,6 +54,6 @@ class CrmAuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->to('/login');
+        return redirect()->to('/');
     }
 }

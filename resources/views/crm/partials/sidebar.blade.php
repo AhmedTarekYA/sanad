@@ -126,10 +126,10 @@
 }
 .crm-sidebar-logo {
     display: block;
-    width: 42px;
-    height: 42px;
-    max-width: 42px;
-    max-height: 42px;
+    width: 60px;
+    height: 60px;
+    max-width: 60px;
+    max-height: 60px;
     flex: 0 0 auto;
     object-fit: contain;
     filter: none;
