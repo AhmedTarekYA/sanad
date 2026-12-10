@@ -12,9 +12,9 @@
 <nav class="pc-sidebar wb-crm-compact" id="crm-sidebar">
     <div class="navbar-wrapper">
         <div class="m-header"><a href="{{ route('crm.dashboard') }}" class="b-brand text-primary crm-sidebar-logo-badge">
-                <img src="{{ asset('brand/blue-trans.png') }}" alt="Chat Business by MadaCX"
+                <img src="{{ asset('brand/blue-trans2.png') }}" alt="Chat Business by MadaCX"
                      class="crm-sidebar-logo crm-sidebar-logo-expanded">
-                <img src="{{ asset('brand/blue-trans.png') }}" alt="Chat Business by MadaCX"
+                <img src="{{ asset('brand/blue-trans2.png') }}" alt="Chat Business by MadaCX"
                      class="crm-sidebar-logo crm-sidebar-logo-compact">
             </a></div>
         <div class="navbar-content">
