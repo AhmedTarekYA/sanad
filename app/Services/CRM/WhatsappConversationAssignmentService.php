@@ -39,6 +39,15 @@ class WhatsappConversationAssignmentService
         return ['changed' => $event !== null, 'events' => $this->history($actor, $conversationId)];
     }
 
+    public function assignToSender(int $tenantId, int $conversationId, int $senderId): void
+    {
+        $sender = $this->repository->sender($tenantId, $senderId);
+
+        if ($sender !== null && $sender->canAccess('whatsapp_chat')) {
+            $this->repository->assign($tenantId, $conversationId, $sender, $sender->id);
+        }
+    }
+
     private function authorize(CrmUser $user): void
     {
         abort_unless($user->canAccess('whatsapp_chat'), 403);

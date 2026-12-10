@@ -10,6 +10,13 @@ use Illuminate\Support\Facades\DB;
 
 class WhatsappConversationAssignmentRepository
 {
+    public function sender(int $tenantId, int $senderId): ?CrmUser
+    {
+        return CrmUser::query()->where('is_active', true)
+            ->where(fn ($query) => $query->whereKey($tenantId)->orWhere('tenant_owner_id', $tenantId))
+            ->find($senderId);
+    }
+
     /** @return Collection<int, CrmUser> */
     public function assignees(int $tenantId): Collection
     {

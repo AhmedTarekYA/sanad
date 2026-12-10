@@ -17,6 +17,7 @@ use App\Repositories\Contracts\WhatsappBusinessRepositoryInterface;
 use App\Repositories\CRM\WhatsappConversationRepository;
 use App\Repositories\CRM\WhatsappMessageRepository;
 use App\Services\CRM\WhatsappAutoReplyService;
+use App\Services\CRM\WhatsappConversationAssignmentService;
 use App\Services\CRM\WhatsappReplySuggestionService;
 use App\Services\CRM\WhatsappServiceWindowService;
 use App\Services\MainService;
@@ -43,6 +44,7 @@ class WhatsappChatService extends MainService
         private WhatsappMessageRepository $messageRepository,
         private WhatsappConversationRepository $conversationRepository,
         private WhatsappAutoReplyService $autoReplies,
+        private WhatsappConversationAssignmentService $conversationAssignments,
     ) {}
 
     public function suggestionsEnabled(int $tenantId): bool
@@ -709,6 +711,19 @@ class WhatsappChatService extends MainService
 
         $this->refreshConversationSummary($conversation);
 
+        if ($senderCrmUserId !== null) {
+            try {
+                $this->conversationAssignments->assignToSender($crmUserId, $conversation->id, $senderCrmUserId);
+            } catch (\Throwable $e) {
+                Log::warning('whatsapp.conversation_assignment_after_reply.failed', [
+                    'conversation_id' => $conversation->id,
+                    'crm_user_id' => $crmUserId,
+                    'sender_crm_user_id' => $senderCrmUserId,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
         $this->touchContact($crmUserId, $toNormalized, null, $message->wa_timestamp ?: now());
     }
 
@@ -1268,6 +1283,7 @@ class WhatsappChatService extends MainService
                 'id' => $conversation->id,
                 'wa_id' => $conversation->wa_id,
                 'profile_pic' => $contact?->profile_pic,
+                'assigned_crm_user_id' => $conversation->assigned_crm_user_id,
                 'display_name' => $conversation->display_name,
                 'whatsapp_business_setting_id' => $conversation->whatsapp_business_setting_id,
                 'status' => $conversation->status ?: 'open',

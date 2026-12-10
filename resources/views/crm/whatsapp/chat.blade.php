@@ -5533,6 +5533,7 @@
             let conversationsCache = [];
             let assignmentEventsCache = @json($assignmentEvents ?? []);
             let assignmentEventsSignature = JSON.stringify(assignmentEventsCache);
+            let assignmentSavingConversationId = null;
             let conversationSearchTerm = '';
             let conversationsNextOffset = 0;
             let conversationsHasMore = true;
@@ -5605,7 +5606,7 @@
                 if (accountInput && selectedAccountId !== null) accountInput.value = String(selectedAccountId);
 
                 const assigneeSelect = document.getElementById('wb-assignee-select');
-                if (assigneeSelect) {
+                if (assigneeSelect && assignmentSavingConversationId !== activeConversationId) {
                     assigneeSelect.value = conversation && conversation.assigned_crm_user_id
                         ? String(conversation.assigned_crm_user_id)
                         : '';
@@ -6354,13 +6355,14 @@
                 }
 
                 const requestedSearch = conversationSearchTerm;
+                const requestedAssigneeFilter = currentAssigneeFilter;
                 const requestedOffset = loadMore ? conversationsNextOffset : 0;
                 const requestedLimit = loadMore ? 50 : Math.max(50, conversationsCache.length || 50);
                 let continueSearchLoading = false;
                 conversationsLoadingMore = true;
                 return $.get(convUrl, { limit: requestedLimit, offset: requestedOffset, account_id: selectedAccountId, conversation_id: activeConversationId || '', status: currentStatusFilter || '', tag_id: currentTagFilter || '', assigned_to: currentAssigneeFilter || '', search: requestedSearch })
                     .done(function (res) {
-                        if (requestedSearch !== conversationSearchTerm) return;
+                        if (requestedSearch !== conversationSearchTerm || requestedAssigneeFilter !== currentAssigneeFilter) return;
                         if (res && res.data && res.data.items) {
                             conversationsCache = loadMore
                                 ? mergeConversations(conversationsCache, res.data.items)
@@ -6430,7 +6432,7 @@
                         currentAssigneeFilter = String(filter.value || '');
                         root.dataset.currentAssigneeFilter = currentAssigneeFilter;
                         if (chatIndexUrl && window.history && typeof window.history.replaceState === 'function') {
-                            const nextUrl = buildChatIndexUrl({ assigned_to: currentAssigneeFilter || null });
+                            const nextUrl = buildChatIndexUrl({ assigned_to: currentAssigneeFilter || null, conversation_id: activeConversationId });
                             window.history.replaceState(null, '', nextUrl);
                         }
                         loadConversations(false);
@@ -6446,14 +6448,17 @@
                     const currentConversation = conversationsCache.find(function (conversation) {
                         return Number(conversation.id) === Number(requestedConversationId);
                     });
-                    const previousValue = currentConversation && currentConversation.assigned_crm_user_id
-                        ? String(currentConversation.assigned_crm_user_id)
+                    const previousAssigneeId = currentConversation ? currentConversation.assigned_crm_user_id : metaCache && metaCache.conversation ? metaCache.conversation.assigned_crm_user_id : null;
+                    const previousValue = previousAssigneeId
+                        ? String(previousAssigneeId)
                         : '';
+                    const requestedAssigneeId = assignee.value;
+                    assignmentSavingConversationId = requestedConversationId;
                     assignee.disabled = true;
                     $.ajax({
                         url: assignmentUrlTemplate.replace('__ID__', requestedConversationId),
                         method: 'PUT',
-                        data: { assigned_crm_user_id: assignee.value || null }
+                        data: { assigned_crm_user_id: requestedAssigneeId || null }
                     }).done(function (res) {
                         if (activeConversationId !== requestedConversationId) return;
                         const selectedOption = assignee.options[assignee.selectedIndex];
@@ -6477,6 +6482,7 @@
                             showErrorDialog(t.assignmentFailed);
                         }
                     }).always(function () {
+                        if (assignmentSavingConversationId === requestedConversationId) assignmentSavingConversationId = null;
                         if (activeConversationId === requestedConversationId) assignee.disabled = false;
                     });
                 });
@@ -8805,6 +8811,8 @@
                         if (res && res.data) {
                             metaCache = res.data;
                             updateActiveConversationUi({
+                                id: metaCache.conversation ? metaCache.conversation.id : null,
+                                assigned_crm_user_id: metaCache.conversation ? metaCache.conversation.assigned_crm_user_id : null,
                                 wa_id: metaCache.conversation ? metaCache.conversation.wa_id : '',
                                 display_name: metaCache.conversation ? metaCache.conversation.display_name : '',
                                 last_activity: metaCache.conversation ? metaCache.conversation.last_activity : null,

@@ -2,14 +2,105 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\TrackVisitor;
 use App\Models\CRM\CrmUser;
+use App\Models\CRM\WhatsappBusinessSetting;
 use App\Models\CRM\WhatsappConversation;
+use App\Models\CRM\WhatsappMessage;
+use App\Repositories\Contracts\WhatsappBusinessRepositoryInterface;
+use App\Services\Sanad\WhatsappChatService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\TestWith;
+use RuntimeException;
 use Tests\TestCase;
 
 class WhatsappConversationAssignmentTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->withoutMiddleware(TrackVisitor::class);
+    }
+
+    #[TestWith(['text'])]
+    #[TestWith(['media'])]
+    public function test_successful_employee_reply_assigns_and_reassigns_the_conversation(string $type): void
+    {
+        Storage::fake('public');
+        $owner = CrmUser::factory()->create();
+        $employee = CrmUser::factory()->inTenant($owner)->create(['permissions' => ['whatsapp_chat']]);
+        $account = WhatsappBusinessSetting::query()->create([
+            'crm_user_id' => $owner->id, 'is_active' => true, 'api_version' => 'v23.0',
+            'phone_number_id' => 'phone', 'access_token' => 'test',
+        ]);
+        $conversation = WhatsappConversation::query()->create([
+            'crm_user_id' => $owner->id, 'wa_id' => '201000000007', 'whatsapp_business_setting_id' => $account->id,
+        ]);
+        WhatsappMessage::query()->create([
+            'crm_user_id' => $owner->id, 'conversation_id' => $conversation->id,
+            'direction' => 'in', 'body' => 'Hi', 'wa_timestamp' => now(),
+        ]);
+        $provider = $this->mock(WhatsappBusinessRepositoryInterface::class);
+        $provider->shouldReceive('sendMessage')->twice()->andReturn(
+            ['messages' => [['id' => 'wamid.first-reply']]],
+            ['messages' => [['id' => 'wamid.second-reply']]],
+        );
+        if ($type === 'media') {
+            $provider->shouldReceive('uploadMedia')->twice()->andReturn(['id' => 'media-id']);
+        }
+
+        foreach ([$employee, $owner] as $sender) {
+            $this->actingAs($sender, 'crm');
+            if ($type === 'media') {
+                $this->postJson(route('crm.whatsapp_chat.media'), [
+                    'account_id' => $account->id, 'to' => $conversation->wa_id,
+                    'file' => UploadedFile::fake()->create('reply.pdf', 10, 'application/pdf'),
+                ])->assertOk()->assertJsonPath('code', 201);
+            } else {
+                $this->postJson(route('crm.whatsapp_chat.store'), [
+                    'account_id' => $account->id, 'to' => $conversation->wa_id, 'message' => 'Reply',
+                ])->assertOk()->assertJsonPath('code', 201);
+            }
+            $this->assertEquals($sender->id, $conversation->fresh()->assigned_crm_user_id);
+            $this->getJson(route('crm.whatsapp_chat.meta', $conversation->id))
+                ->assertOk()->assertJsonPath('data.conversation.assigned_crm_user_id', $sender->id);
+        }
+        $this->assertDatabaseCount('whatsapp_conversation_assignment_events', 2);
+    }
+
+    public function test_failed_send_and_automated_reply_do_not_take_over_assignment(): void
+    {
+        $owner = CrmUser::factory()->create();
+        $employee = CrmUser::factory()->inTenant($owner)->create();
+        $account = WhatsappBusinessSetting::query()->create([
+            'crm_user_id' => $owner->id, 'is_active' => true, 'api_version' => 'v23.0',
+            'phone_number_id' => 'phone', 'access_token' => 'test',
+        ]);
+        $conversation = WhatsappConversation::query()->create([
+            'crm_user_id' => $owner->id, 'wa_id' => '201000000008',
+            'whatsapp_business_setting_id' => $account->id, 'assigned_crm_user_id' => $owner->id,
+        ]);
+        WhatsappMessage::query()->create([
+            'crm_user_id' => $owner->id, 'conversation_id' => $conversation->id,
+            'direction' => 'in', 'body' => 'Hi', 'wa_timestamp' => now(),
+        ]);
+        $provider = $this->mock(WhatsappBusinessRepositoryInterface::class);
+        $provider->shouldReceive('sendMessage')->once()->andThrow(new RuntimeException('Send failed'));
+        $this->actingAs($employee, 'crm')->postJson(route('crm.whatsapp_chat.store'), [
+            'account_id' => $account->id, 'to' => $conversation->wa_id, 'message' => 'Reply',
+        ])->assertUnprocessable();
+        $this->assertEquals($owner->id, $conversation->fresh()->assigned_crm_user_id);
+
+        $provider->shouldReceive('sendMessage')->once()->andReturn(['messages' => [['id' => 'wamid.automatic']]]);
+        app(WhatsappChatService::class)->sendTextMessage($owner->id, $conversation->wa_id, 'Automatic reply', $account->id);
+        $this->assertEquals($owner->id, $conversation->fresh()->assigned_crm_user_id);
+        $this->assertDatabaseCount('whatsapp_conversation_assignment_events', 0);
+    }
 
     public function test_conversation_can_be_assigned_reassigned_and_unassigned_with_audit_history(): void
     {
