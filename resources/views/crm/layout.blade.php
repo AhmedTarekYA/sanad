@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('page-title', $pageTitle ?? 'Chat Business') · Chat Business by MadaCX</title>
-    @include('sanad.layout.inc._meta')
+    @include('sanad.layout.inc._meta', ['includeFavicon' => false])
     <link rel="icon" href="{{ asset('brand/chat-icon.png') }}" type="image/png">
-    @include('sanad.layout.inc._css')
+    @include('sanad.layout.inc._css', ['includeFavicon' => false])
     {{-- Font Awesome Pro (Light/Solid/Regular/Brands) for the CRM area only --}}
     <link rel="stylesheet" href="{{ asset('admin/assets/css/fontawesome.min.css') }}">
     @yield('style')

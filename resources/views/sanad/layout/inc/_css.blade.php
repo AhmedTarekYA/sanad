@@ -1,4 +1,6 @@
+@if($includeFavicon ?? true)
 <link rel="icon" href="{{ asset('brand/logo.svg') }}" type="image/svg+xml">
+@endif
 <style>
 @font-face{font-family:'IBM Plex Sans Arabic';src:url('{{ asset('brand/fonts/IBMPlexSansArabic-Regular.ttf') }}') format('truetype');font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:'IBM Plex Sans Arabic';src:url('{{ asset('brand/fonts/IBMPlexSansArabic-Medium.ttf') }}') format('truetype');font-weight:500;font-style:normal;font-display:swap}

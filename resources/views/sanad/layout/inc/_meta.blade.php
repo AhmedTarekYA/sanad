@@ -5,5 +5,7 @@
 <meta name="keyword"
       content="LUNO, Bootstrap 5, ReactJs, Angular, Laravel, VueJs, ASP .Net, Admin Dashboard, Admin Theme, HRMS, Projects, Hospital Admin, CRM Admin, Events, Fitness, Music, Inventory, Job Portal">
 <meta name="csrf-token" content="{{ csrf_token() }}">
+@if($includeFavicon ?? true)
 <link rel="icon" href="{{(isset($settings) && isset($settings->favicon))? showFile($settings->favicon):""}}" type="image/x-icon">
+@endif
 
