@@ -21,11 +21,6 @@
     <main class="pc-container" id="main-content" tabindex="-1">
         <div class="pc-content">
             @yield('content')
-            <div class="crm-footer__content d-flex flex-column align-items-start gap-2 mt-4">
-                <h6 class="mb-0">{{ __('auth.Contact Us') }}</h6>
-                <div>{{ __('auth.Email Address') }}: <a href="mailto:info@madacx.com" dir="ltr">info@madacx.com</a></div>
-                <div>{{ __('auth.Phone Number') }}: <a href="tel:+201034857003" dir="ltr">01034857003</a></div>
-            </div>
         </div>
     </main>
     @include('crm.partials.footer')
