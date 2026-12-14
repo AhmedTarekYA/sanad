@@ -61,6 +61,7 @@ return [
     'booking_success' => 'Your appointment with :name is booked for :time. We will contact you to confirm the details.',
     'booking_failed' => 'Sorry, that time is not available right now. Please choose another available time and I will book it for you.',
     'reschedule_not_found' => 'Sorry, I could not find a booked appointment under your name to change. Would you like to book a new one?',
+    'auto_reply_fallback' => 'Sorry, our system is a bit busy right now. Someone from our team will get back to you shortly.',
     'cancel_success' => 'Your appointment has been cancelled. Would you like to book a new one?',
     'title' => 'AI Assistant',
     'eyebrow' => 'Your business knowledge',

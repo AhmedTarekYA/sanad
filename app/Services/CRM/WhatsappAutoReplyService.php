@@ -127,7 +127,7 @@ class WhatsappAutoReplyService
 
                 return;
             }
-            $reply = $this->suggestions->suggest($message->crm_user_id, $message->conversation_id);
+            $reply = $this->suggestWithRetry($message);
             if (! $this->eligible($message) || $this->repository->hasNewerMessage($message)) {
                 $this->repository->finish($message, 'skipped');
 
@@ -137,8 +137,32 @@ class WhatsappAutoReplyService
                 $message->whatsapp_business_setting_id, $message->wamid);
             $this->repository->finish($message, 'sent');
         } catch (Throwable $exception) {
-            $this->repository->finish($message, 'failed');
             Log::warning('whatsapp.ai_reply.failed', [
+                'tenant_id' => $message->crm_user_id, 'message_id' => $message->id, 'exception' => $exception::class,
+            ]);
+            $this->sendFallback($message, $chat);
+            $this->repository->finish($message, 'failed');
+        }
+    }
+
+    private function suggestWithRetry(WhatsappMessage $message): string
+    {
+        try {
+            return $this->suggestions->suggest($message->crm_user_id, $message->conversation_id);
+        } catch (Throwable) {
+            usleep(500_000);
+
+            return $this->suggestions->suggest($message->crm_user_id, $message->conversation_id);
+        }
+    }
+
+    private function sendFallback(WhatsappMessage $message, WhatsappChatService $chat): void
+    {
+        try {
+            $chat->sendTextMessage($message->crm_user_id, $message->from_wa_id, __('crm_ai.auto_reply_fallback'),
+                $message->whatsapp_business_setting_id, $message->wamid);
+        } catch (Throwable $exception) {
+            Log::warning('whatsapp.ai_reply.fallback_failed', [
                 'tenant_id' => $message->crm_user_id, 'message_id' => $message->id, 'exception' => $exception::class,
             ]);
         }
