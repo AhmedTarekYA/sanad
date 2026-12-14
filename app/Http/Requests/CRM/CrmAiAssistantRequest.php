@@ -24,8 +24,8 @@ class CrmAiAssistantRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'mode' => ['sometimes', 'required', 'in:disabled,suggestions,night_shift'],
-            'description' => ['present', 'required_if:mode,night_shift', 'nullable', 'string', 'max:100000'],
+            'mode' => ['sometimes', 'required', 'in:disabled,suggestions,night_shift,always_on'],
+            'description' => ['present', 'required_if:mode,night_shift,always_on', 'nullable', 'string', 'max:100000'],
             'documents' => ['nullable', 'array', 'max:'.CrmAiAssistantService::MAX_DOCUMENTS],
             'documents.*' => ['required', 'file', 'mimes:pdf,doc,docx,xls,xlsx', 'extensions:pdf,doc,docx,xls,xlsx', 'max:'.CrmAiAssistantService::maxFileSizeKb()],
             'remove_documents' => ['nullable', 'array', 'max:'.CrmAiAssistantService::MAX_DOCUMENTS],

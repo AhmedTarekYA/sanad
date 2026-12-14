@@ -40,7 +40,7 @@
                 <h2 class="ai-section-title" id="ai-mode-heading">{{ __('crm_ai.mode_title') }}</h2>
                 <p class="ai-muted" id="ai-mode-hint">{{ __('crm_ai.mode_hint') }}</p>
                 <div class="d-flex flex-wrap gap-3 mb-3" role="group" aria-labelledby="ai-mode-heading" aria-describedby="ai-mode-hint">
-                    @foreach(['disabled', 'suggestions', 'night_shift'] as $mode)
+                    @foreach(['disabled', 'suggestions', 'night_shift', 'always_on'] as $mode)
                         <div class="form-check">
                             <input class="form-check-input" type="radio" name="mode" id="ai-mode-{{ $mode }}" value="{{ $mode }}" @checked(old('mode', $assistant?->mode ?? 'suggestions') === $mode)>
                             <label class="form-check-label" for="ai-mode-{{ $mode }}">{{ __('crm_ai.mode_'.$mode) }}</label>

@@ -79,17 +79,23 @@ class WhatsappAutoReplyService
             return false;
         }
         $assistant = $this->assistants->findForUser($message->crm_user_id);
-        if (! $assistant || $assistant->mode !== 'night_shift' || trim((string) $assistant->description) === '') {
+        if (! $assistant || ! in_array($assistant->mode, ['night_shift', 'always_on'], true)
+            || trim((string) $assistant->description) === '') {
             return false;
+        }
+        $receivedAt = $message->wa_timestamp ?? $message->created_at;
+        if (! $receivedAt->gt(now()->subHours(24)) || ! $receivedAt->lte(now()->addMinute())) {
+            return false;
+        }
+        if ($assistant->mode === 'always_on') {
+            return true;
         }
         $hours = $this->repository->businessHoursForTenant($message->crm_user_id);
         if (! $hours) {
             return false;
         }
-        $receivedAt = $message->wa_timestamp ?? $message->created_at;
 
-        return $receivedAt->gt(now()->subHours(24)) && $receivedAt->lte(now()->addMinute())
-            && $this->isOutsideBusinessHours($hours, $receivedAt)
+        return $this->isOutsideBusinessHours($hours, $receivedAt)
             && $this->isOutsideBusinessHours($hours, now());
     }
 
