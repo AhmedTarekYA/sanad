@@ -10,5 +10,5 @@ Artisan::command('inspire', function () {
 
 Schedule::command('whatsapp:send-due-broadcasts')->everyMinute()->withoutOverlapping();
 
-Schedule::command('queue:work database --queue=whatsapp-ai --stop-when-empty --max-time=50 --tries=1 --timeout=120')
+Schedule::command('queue:work database --queue=whatsapp-ai --max-time=55 --sleep=1 --tries=1 --timeout=120')
     ->everyMinute()->withoutOverlapping(5);
