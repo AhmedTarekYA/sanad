@@ -32,6 +32,8 @@ return [
     'body_placeholder_en' => 'Hello {{1}}, thank you for contacting Al Noor. Would you like our team to help you choose the right service?',
     'example_placeholder_ar' => 'مثال: أحمد أو رقم الطلب 12345',
     'example_placeholder_en' => 'Example: Ahmed or order number 12345',
+    'default_template_body' => 'Hello {{1}}, thanks for reaching out to us. How can we help you?',
+    'default_template_example' => 'Ahmed',
     'manage_title' => 'WhatsApp template management',
     'manage_hint' => 'Create a reusable message for the selected WhatsApp account and submit it for Meta review. After approval, choose it from chat. Creating a template does not send a customer message.',
     'account' => 'WhatsApp account',

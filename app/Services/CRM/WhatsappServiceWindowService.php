@@ -6,11 +6,15 @@ use App\Models\CRM\WhatsappBusinessSetting;
 use App\Repositories\Contracts\WhatsappBusinessRepositoryInterface;
 use App\Repositories\CRM\WhatsappServiceWindowRepository;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
+use Throwable;
 
 class WhatsappServiceWindowService
 {
+    private const DEFAULT_TEMPLATE_NAME = 'start_conversation';
+
     public function __construct(
         private WhatsappServiceWindowRepository $repository,
         private WhatsappBusinessRepositoryInterface $gateway,
@@ -55,6 +59,38 @@ class WhatsappServiceWindowService
     public function accounts(int $tenantId): Collection
     {
         return $this->repository->accounts($tenantId);
+    }
+
+    public function ensureDefaultTemplates(int $tenantId): void
+    {
+        foreach ($this->accounts($tenantId) as $account) {
+            try {
+                $this->ensureDefaultTemplateForAccount($tenantId, $account->id);
+            } catch (Throwable $exception) {
+                Log::warning('whatsapp.default_template.failed', [
+                    'tenant_id' => $tenantId,
+                    'account_id' => $account->id,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
+        }
+    }
+
+    private function ensureDefaultTemplateForAccount(int $tenantId, int $accountId): void
+    {
+        foreach ($this->templatesForAccount($tenantId, $accountId) as $template) {
+            if (($template['name'] ?? null) === self::DEFAULT_TEMPLATE_NAME) {
+                return;
+            }
+        }
+
+        $this->createTemplate($tenantId, $accountId, [
+            'name' => self::DEFAULT_TEMPLATE_NAME,
+            'language' => app()->getLocale() === 'ar' ? 'ar' : 'en_US',
+            'category' => 'UTILITY',
+            'body' => __('whatsapp_window.default_template_body'),
+            'examples' => [__('whatsapp_window.default_template_example')],
+        ]);
     }
 
     /** @return array{items: array<int, array<string, mixed>>, statuses: array<int, array<string, string>>} */

@@ -32,6 +32,8 @@ return [
     'body_placeholder_en' => 'Hello {{1}}, thank you for contacting Al Noor. Would you like our team to help you choose the right service?',
     'example_placeholder_ar' => 'مثال: أحمد أو رقم الطلب 12345',
     'example_placeholder_en' => 'Example: Ahmed or order number 12345',
+    'default_template_body' => 'مرحبًا {{1}}، شكرًا لتواصلك معنا. كيف يمكننا مساعدتك؟',
+    'default_template_example' => 'أحمد',
     'manage_title' => 'إدارة قوالب واتساب',
     'manage_hint' => 'أنشئ رسالة جاهزة لحساب واتساب المحدد، ثم أرسلها لمراجعة ميتا. بعد اعتمادها يمكنك اختيارها من الشات. إنشاء القالب لا يرسل رسالة لأي عميل.',
     'account' => 'حساب واتساب',

@@ -17,6 +17,7 @@ class WhatsappTemplateCreationTest extends TestCase
     public function test_management_page_has_sidebar_link_and_creation_controls_while_chat_only_sends_templates(): void
     {
         [$owner, $conversation] = $this->fixture();
+        Http::fake(['graph.facebook.com/*' => Http::response(['data' => []])]);
 
         $this->actingAs($owner, 'crm')->get(route('crm.whatsapp_chat.templates.manage'))
             ->assertOk()->assertSee('id="wb-template-create-form"', false)
@@ -136,7 +137,7 @@ class WhatsappTemplateCreationTest extends TestCase
         $this->getJson(route('crm.whatsapp_chat.templates.manage.catalog', ['account_id' => $private->id]))->assertNotFound();
         $this->postJson(route('crm.whatsapp_chat.templates.manage.store'), $this->payload($accountId))->assertOk();
 
-        Http::assertSentCount(2);
+        Http::assertSentCount(4);
     }
 
     public function test_management_requires_chat_permission_and_handles_no_accounts(): void

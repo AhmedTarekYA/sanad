@@ -19,9 +19,12 @@ class WhatsappTemplatesController extends Controller
     {
         abort_unless($request->user('crm')->canAccess('whatsapp_chat'), 403);
 
+        $tenantId = $request->user('crm')->tenantId();
+        $this->service->ensureDefaultTemplates($tenantId);
+
         return view('crm.whatsapp.templates', [
             'pageTitle' => __('whatsapp_window.manage_title'),
-            'accounts' => $this->service->accounts($request->user('crm')->tenantId()),
+            'accounts' => $this->service->accounts($tenantId),
         ]);
     }
 
