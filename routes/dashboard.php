@@ -9,6 +9,7 @@ use App\Http\Controllers\Sanad\ClientReview\ClientReviewController;
 use App\Http\Controllers\Sanad\Command\CommandController;
 use App\Http\Controllers\Sanad\Command\TerminalController;
 use App\Http\Controllers\Sanad\Command\UpdateController;
+use App\Http\Controllers\Sanad\Command\WhatsappAiHealthController;
 use App\Http\Controllers\Sanad\Consultation\ConsultationController as ConsultationDashboardController;
 use App\Http\Controllers\Sanad\CRM\CrmUserController;
 use App\Http\Controllers\Sanad\DashboardController;
@@ -68,6 +69,7 @@ Route::group(
                 // ---------------------------------------------------
                 Route::resource('commands', CommandController::class);
                 Route::resource('terminal', TerminalController::class);
+                Route::get('whatsapp-ai-health', [WhatsappAiHealthController::class, 'index'])->name('whatsapp-ai-health.index');
 
                 // ------------------------------------
                 Route::resource('permissions', PermissionController::class);

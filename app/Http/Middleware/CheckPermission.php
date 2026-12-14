@@ -48,6 +48,7 @@ class CheckPermission
                 'env',
                 'terminal',
                 'commands',
+                'whatsapp-ai-health',
             ])) {
             return $next($request);
         }
