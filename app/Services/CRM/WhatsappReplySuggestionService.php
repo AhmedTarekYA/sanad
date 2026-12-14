@@ -28,7 +28,7 @@ class WhatsappReplySuggestionService
         private AssistantKnowledgeService $knowledge,
     ) {}
 
-    public function suggest(int $tenantId, int $conversationId, int $historyLimit = 30): string
+    public function suggest(int $tenantId, int $conversationId, int $historyLimit = 15): string
     {
         if ($this->assistantRepository->findForUser($tenantId)?->mode === 'disabled') {
             throw new RuntimeException(__('crm_ai.assistant_disabled'));

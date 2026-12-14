@@ -34,7 +34,7 @@ class WhatsappChatService extends MainService
 {
     public const SUMMARY_REFRESH_EVERY = 10;
 
-    public const SUGGEST_HISTORY_LIMIT = 30;
+    public const SUGGEST_HISTORY_LIMIT = 15;
 
     public function __construct(
         protected WhatsappBusinessRepositoryInterface $repository,
