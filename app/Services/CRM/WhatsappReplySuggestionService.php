@@ -51,8 +51,9 @@ class WhatsappReplySuggestionService
         Match the customer's language and dialect, including Egyptian Arabic when appropriate.
         Keep EVERY reply very short and concise: at most 2-3 short sentences (about 40 words). No long paragraphs, no unnecessary lists, no repetition.
         Recommend a relevant active team member by name and specialty only when helpful. Do not disclose private staff contact details.
-        Use the active_team data, including each member's schedules and available_slots, to answer questions about the team and available appointment times. Offer only the real times listed there.
+        Use the active_team data, including each member's schedules and available_slots, to answer questions about the team and available appointment times. Offer only the real times listed there — these are already filtered to exclude times that have already passed, relative to current_datetime. Never offer or invent a time that is before current_datetime.
         Only when the customer clearly confirms a specific team member and one of the listed available times, call book_appointment with the exact slot value. Never claim a booking, handoff, payment or other action unless the book_appointment tool confirms it.
+        If the customer already has a confirmed appointment and asks to change, reschedule or cancel it, call reschedule_appointment with the exact new slot value from available_slots (or is_cancel true to cancel). Never claim a reschedule or cancellation unless the tool confirms it.
         Never invent prices, discounts, availability, appointments, company facts or actions.
         When information is missing, ask a focused question or say it needs confirmation from the team.
         Use available company reference websites and attached company documents to answer questions about the company, services and policies.
@@ -86,6 +87,7 @@ class WhatsappReplySuggestionService
             'conversation_summary' => $context['conversation']->ai_summary,
             'recent_messages_oldest_first' => $context['messages'],
             'timezone' => $timezone,
+            'current_datetime' => now($timezone)->toIso8601String(),
             'active_team' => $this->teamService->availabilityForTenant($tenantId, $timezone),
         ];
 
@@ -100,9 +102,12 @@ class WhatsappReplySuggestionService
                     $knowledge['attachments'],
                 ));
 
-            $booking = $this->bookingCall($result);
-            if ($booking !== null) {
-                return $this->confirmBooking($tenantId, $context, $booking, $timezone);
+            $call = $this->functionCall($result);
+            if ($call !== null) {
+                return match ($call['name']) {
+                    'reschedule_appointment' => $this->confirmReschedule($tenantId, $context, $call['args'], $timezone),
+                    default => $this->confirmBooking($tenantId, $context, $call['args'], $timezone),
+                };
             }
 
             $reply = trim($result->text());
@@ -154,11 +159,23 @@ class WhatsappReplySuggestionService
                     required: ['team_member_id', 'appointment_at'],
                 ),
             ),
+            new FunctionDeclaration(
+                name: 'reschedule_appointment',
+                description: "Change or cancel the customer's existing upcoming appointment. Call only after the customer clearly confirms the change (a new exact available_slots value) or clearly asks to cancel.",
+                parameters: new Schema(
+                    type: DataType::OBJECT,
+                    properties: [
+                        'team_member_id' => new Schema(type: DataType::INTEGER, description: 'The team_member_id for the new slot, from active_team. Required unless cancelling.'),
+                        'appointment_at' => new Schema(type: DataType::STRING, description: 'The exact ISO 8601 value copied from active_team.available_slots.value for the new time. Required unless cancelling.'),
+                        'is_cancel' => new Schema(type: DataType::BOOLEAN, description: 'True only when the customer explicitly asks to cancel the appointment instead of moving it.'),
+                    ],
+                ),
+            ),
         ]);
     }
 
-    /** @return array<string, mixed>|null */
-    private function bookingCall($result): ?array
+    /** @return array{name: string, args: array<string, mixed>}|null */
+    private function functionCall($result): ?array
     {
         try {
             $parts = $result->parts();
@@ -167,8 +184,8 @@ class WhatsappReplySuggestionService
         }
 
         foreach ($parts as $part) {
-            if ($part->functionCall !== null && $part->functionCall->name === 'book_appointment') {
-                return $part->functionCall->args;
+            if ($part->functionCall !== null && in_array($part->functionCall->name, ['book_appointment', 'reschedule_appointment'], true)) {
+                return ['name' => $part->functionCall->name, 'args' => $part->functionCall->args];
             }
         }
 
@@ -215,6 +232,56 @@ class WhatsappReplySuggestionService
         return __('crm_ai.booking_success', [
             'name' => $member->name,
             'time' => $sale->appointment_at?->copy()->setTimezone($timezone)->format('Y-m-d H:i'),
+        ]);
+    }
+
+    /**
+     * @param  array{conversation: WhatsappConversation, customer: array<string, mixed>, messages: array<int, array<string, mixed>>}  $context
+     * @param  array<string, mixed>  $args
+     */
+    private function confirmReschedule(int $tenantId, array $context, array $args, string $timezone): string
+    {
+        $phone = $context['conversation']->wa_id;
+        $sale = $this->sales->findLatestUpcomingForPhone($tenantId, $phone);
+        if ($sale === null) {
+            return __('crm_ai.reschedule_not_found');
+        }
+
+        $isCancel = (bool) ($args['is_cancel'] ?? false);
+
+        try {
+            if ($isCancel) {
+                $this->sales->deleteForTenant($tenantId, $sale->id);
+
+                return __('crm_ai.cancel_success');
+            }
+
+            $memberId = (int) ($args['team_member_id'] ?? $sale->team_member_id);
+            $appointment = trim((string) ($args['appointment_at'] ?? ''));
+            $member = $memberId > 0 ? $this->teamService->findForUser($tenantId, $memberId) : null;
+
+            if ($member === null || $appointment === '') {
+                return __('crm_ai.booking_failed');
+            }
+
+            $updated = $this->sales->updateForTenant($tenantId, $sale->id, [
+                'team_member_id' => $member->id,
+                'appointment_at' => $appointment,
+                'timezone' => $timezone,
+            ]);
+        } catch (Throwable $exception) {
+            Log::warning('WhatsApp AI reschedule failed', [
+                'tenant_id' => $tenantId,
+                'sale_id' => $sale->id,
+                'exception' => $exception::class,
+            ]);
+
+            return __('crm_ai.booking_failed');
+        }
+
+        return __('crm_ai.booking_success', [
+            'name' => $updated->teamMember?->name,
+            'time' => $updated->appointment_at?->copy()->setTimezone($timezone)->format('Y-m-d H:i'),
         ]);
     }
 }

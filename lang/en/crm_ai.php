@@ -60,6 +60,8 @@ return [
     'reply_provider_unavailable' => 'The AI service is temporarily unavailable. Please try again later.',
     'booking_success' => 'Your appointment with :name is booked for :time. We will contact you to confirm the details.',
     'booking_failed' => 'Sorry, that time is not available right now. Please choose another available time and I will book it for you.',
+    'reschedule_not_found' => 'Sorry, I could not find a booked appointment under your name to change. Would you like to book a new one?',
+    'cancel_success' => 'Your appointment has been cancelled. Would you like to book a new one?',
     'title' => 'AI Assistant',
     'eyebrow' => 'Your business knowledge',
     'intro' => 'Every detail brings your assistant closer to your business. Introduce yourself, one step at a time.',

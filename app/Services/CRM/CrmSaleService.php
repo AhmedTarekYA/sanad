@@ -97,6 +97,11 @@ class CrmSaleService extends MainService
         return $this->repository->findForTenant($tenantId, $id);
     }
 
+    public function findLatestUpcomingForPhone(int $tenantId, string $phone): ?CrmSale
+    {
+        return $this->repository->findLatestUpcomingForPhone($tenantId, $phone);
+    }
+
     /** @param array<string, mixed> $data */
     public function storeForUser(int $crmUserId, int $tenantId, array $data): CrmSale
     {

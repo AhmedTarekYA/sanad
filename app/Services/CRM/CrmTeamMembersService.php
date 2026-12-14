@@ -134,13 +134,16 @@ class CrmTeamMembersService extends MainService
 
         $slot = Carbon::parse($date.' '.$schedule->start_time, $timezone);
         $end = Carbon::parse($date.' '.$schedule->end_time, $timezone);
+        $now = Carbon::now($timezone);
         $slots = [];
 
         while ($slot->copy()->addMinutes($member->session_duration)->lte($end)) {
-            $slots[] = [
-                'value' => $slot->copy()->utc()->toIso8601String(),
-                'label' => $slot->format('H:i'),
-            ];
+            if ($slot->gt($now)) {
+                $slots[] = [
+                    'value' => $slot->copy()->utc()->toIso8601String(),
+                    'label' => $slot->format('H:i'),
+                ];
+            }
             $slot->addMinutes($member->session_duration);
         }
 

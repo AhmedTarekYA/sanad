@@ -57,6 +57,16 @@ class CrmSaleRepository
         return $this->forTenant($tenantId)->findOrFail($id);
     }
 
+    public function findLatestUpcomingForPhone(int $tenantId, string $phone): ?CrmSale
+    {
+        return $this->forTenant($tenantId)
+            ->where('phone', $phone)
+            ->whereNotNull('appointment_at')
+            ->where('appointment_at', '>=', now())
+            ->orderBy('appointment_at')
+            ->first();
+    }
+
     /** @param array<string, mixed> $data */
     public function create(array $data): CrmSale
     {
