@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#203df4">
+    <title>لا يوجد اتصال · Chat Business</title>
+    <style>
+        :root {
+            --brand: #203df4;
+            --ink: #0b0c10;
+            --muted: #6b7080;
+            --bg: #f6f7fb;
+            --card: #ffffff;
+            --border: #e7e8ee;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background: var(--bg);
+            color: var(--ink);
+            font-family: "Thmanya", "IBM Plex Sans Arabic", -apple-system, "Segoe UI", sans-serif;
+        }
+        .card {
+            width: 100%;
+            max-width: 420px;
+            padding: 32px 28px;
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            background: var(--card);
+            text-align: center;
+        }
+        .mark {
+            width: 72px;
+            height: 72px;
+            margin: 0 auto 20px;
+            display: block;
+            border-radius: 18px;
+        }
+        h1 { font-size: 1.35rem; margin: 0 0 10px; font-weight: 800; letter-spacing: -.01em; }
+        p { margin: 0 0 22px; color: var(--muted); font-size: .98rem; line-height: 1.7; }
+        .en { display: block; direction: ltr; margin-top: 6px; font-size: .88rem; }
+        button {
+            font: inherit;
+            font-weight: 600;
+            padding: 12px 22px;
+            border: 0;
+            border-radius: 14px;
+            background: var(--brand);
+            color: #fff;
+            cursor: pointer;
+        }
+        button:active { transform: translateY(1px); }
+    </style>
+</head>
+<body>
+    <main class="card">
+        <img class="mark" src="/crm/icons/icon-192.png" alt="Chat Business" width="72" height="72">
+        <h1>مفيش اتصال بالإنترنت</h1>
+        <p>
+            افتح النت وجرّب تاني، وكل حاجة هتشتغل عادي.
+            <span class="en">You are offline. Reconnect and try again.</span>
+        </p>
+        <button type="button" onclick="window.location.reload()">حاول تاني</button>
+    </main>
+</body>
+</html>

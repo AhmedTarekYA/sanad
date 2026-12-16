@@ -7,6 +7,7 @@
     <title>@yield('page-title', $pageTitle ?? 'Chat Business') · Chat Business by MadaCX</title>
     @include('sanad.layout.inc._meta', ['includeFavicon' => false])
     <link rel="icon" href="{{ asset('brand/chat-icon.png') }}" type="image/png">
+    @include('crm.partials.pwa')
     @include('sanad.layout.inc._css', ['includeFavicon' => false])
     {{-- Font Awesome Pro (Light/Solid/Regular/Brands) for the CRM area only --}}
     <link rel="stylesheet" href="{{ asset('admin/assets/css/fontawesome.min.css') }}">
