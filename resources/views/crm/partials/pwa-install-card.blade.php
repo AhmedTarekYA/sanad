@@ -5,7 +5,7 @@
 
     $pwaCard = $pwaCardIsArabic
         ? [
-            'title' => 'تثبيت Chat Business على جهازك',
+            'title' => 'تثبيت التطبيق على جهازك',
             'lead' => 'يعمل كتطبيق مستقل، دون شريط المتصفح، ويفتح لوحة التحكم مباشرة.',
             'install_button' => 'تثبيت التطبيق',
             'android_hint' => 'اضغط الزر لتظهر أيقونة Chat Business على شاشتك الرئيسية.',
