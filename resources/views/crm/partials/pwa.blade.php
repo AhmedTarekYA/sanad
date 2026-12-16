@@ -92,8 +92,8 @@
         cursor: pointer;
     }
 </style>
-<script>
-    window.crmPwaStrings = @json([
+@php
+    $crmPwaStrings = [
         'install' => $crmPwaIsArabic ? 'تثبيت التطبيق' : 'Install app',
         'dismiss' => $crmPwaIsArabic ? 'إخفاء' : 'Dismiss',
         'iosTitle' => $crmPwaIsArabic ? 'أضف Chat Business للشاشة الرئيسية' : 'Add Chat Business to your home screen',
@@ -101,6 +101,9 @@
             ? 'من سفاري: دوس زر المشاركة (المربع اللي فيه سهم لفوق)، بعدين «إضافة إلى الشاشة الرئيسية»، بعدين «إضافة».'
             : 'In Safari: tap Share (the square with the up arrow), choose "Add to Home Screen", then tap "Add".',
         'gotIt' => $crmPwaIsArabic ? 'تمام' : 'Got it',
-    ]);
+    ];
+@endphp
+<script>
+    window.crmPwaStrings = {!! json_encode($crmPwaStrings, JSON_UNESCAPED_UNICODE) !!};
 </script>
 <script src="{{ asset('crm/pwa.js') }}" defer></script>
