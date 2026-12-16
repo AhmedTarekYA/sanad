@@ -2,7 +2,6 @@
      Included by resources/views/crm/layout.blade.php only, so the marketing website is untouched.
      Files it points at: public/crm/manifest.webmanifest, public/crm/pwa.js, public/sw.js,
      public/crm/offline.html and public/crm/icons/*. --}}
-@php($crmPwaIsArabic = app()->getLocale() === 'ar')
 <link rel="manifest" href="{{ asset('crm/manifest.webmanifest') }}">
 <meta name="theme-color" content="#203df4">
 <meta name="application-name" content="Chat Business">
@@ -93,6 +92,8 @@
     }
 </style>
 @php
+    $crmPwaIsArabic = app()->getLocale() === 'ar';
+
     $crmPwaStrings = [
         'install' => $crmPwaIsArabic ? 'تثبيت التطبيق' : 'Install app',
         'dismiss' => $crmPwaIsArabic ? 'إخفاء' : 'Dismiss',
