@@ -7,6 +7,8 @@
 @endsection
 
 @section('content')
+    @include('crm.partials.pwa-install-card')
+
     <div id="whatsapp-analytics-root" class="wa-rp"
          data-url="{{ route('crm.whatsapp_analytics') }}"
          data-current-url="{{ request()->url() }}"

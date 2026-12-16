@@ -1,18 +1,17 @@
 /*
- * Chat Business CRM — service worker registration and install prompt.
+ * Chat Business CRM — service worker registration and the dashboard install card.
  *
- * Loaded from resources/views/crm/partials/pwa.blade.php, which is included by the
- * CRM layout only. UI strings come from window.crmPwaStrings (set by that partial).
+ * Loaded from resources/views/crm/partials/pwa.blade.php (CRM pages only). The card markup
+ * lives in resources/views/crm/partials/pwa-install-card.blade.php and carries all copy, so
+ * this file only decides which of its blocks to show.
  */
 (function () {
     'use strict';
 
-    var strings = window.crmPwaStrings || {};
     var DISMISS_KEY = 'crm-pwa-install-dismissed';
     var DISMISS_DAYS = 30;
+    var card = document.querySelector('[data-crm-pwa-card]');
     var installEvent = null;
-    var root = null;
-    var sheet = null;
 
     function isStandalone() {
         if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) {
@@ -22,12 +21,20 @@
         return window.navigator.standalone === true;
     }
 
+    function isIos() {
+        var ua = window.navigator.userAgent || '';
+
+        return /iPad|iPhone|iPod/.test(ua) || (ua.indexOf('Macintosh') > -1 && 'ontouchend' in document);
+    }
+
     function isIosSafari() {
         var ua = window.navigator.userAgent || '';
-        var isIos = /iPad|iPhone|iPod/.test(ua) || (ua.indexOf('Macintosh') > -1 && 'ontouchend' in document);
-        var isSafari = /WebKit/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
 
-        return isIos && isSafari;
+        return /WebKit/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+    }
+
+    function isAndroid() {
+        return /Android/i.test(window.navigator.userAgent || '');
     }
 
     function recentlyDismissed() {
@@ -44,125 +51,86 @@
         try {
             window.localStorage.setItem(DISMISS_KEY, String(Date.now()));
         } catch (error) {
-            /* private mode: the prompt simply comes back next visit */
+            /* private mode: the card simply comes back next visit */
         }
     }
 
-    function hidePrompt() {
-        if (root) {
-            root.hidden = true;
-        }
-    }
-
-    function showIosSheet() {
-        if (!sheet) {
-            sheet = document.createElement('div');
-            sheet.className = 'crm-pwa-sheet';
-
-            var card = document.createElement('div');
-            card.className = 'crm-pwa-sheet__card';
-            card.setAttribute('role', 'dialog');
-            card.setAttribute('aria-modal', 'true');
-
-            var title = document.createElement('h2');
-            title.className = 'crm-pwa-sheet__title';
-            title.textContent = strings.iosTitle || 'Add to Home Screen';
-
-            var body = document.createElement('p');
-            body.className = 'crm-pwa-sheet__body';
-            body.textContent = strings.iosBody || '';
-
-            var ok = document.createElement('button');
-            ok.type = 'button';
-            ok.className = 'crm-pwa-sheet__ok';
-            ok.textContent = strings.gotIt || 'OK';
-            ok.addEventListener('click', function () {
-                sheet.hidden = true;
-            });
-
-            card.appendChild(title);
-            card.appendChild(body);
-            card.appendChild(ok);
-            sheet.appendChild(card);
-            sheet.addEventListener('click', function (event) {
-                if (event.target === sheet) {
-                    sheet.hidden = true;
-                }
-            });
-
-            document.body.appendChild(sheet);
-        }
-
-        sheet.hidden = false;
-    }
-
-    function onInstallClick() {
+    /* android / desktop only when the browser has actually offered an install prompt. */
+    function currentState() {
         if (installEvent) {
+            return isAndroid() ? 'android' : 'desktop';
+        }
+
+        if (isIos()) {
+            return 'ios';
+        }
+
+        return 'generic';
+    }
+
+    function render() {
+        if (!card) {
+            return;
+        }
+
+        if (isStandalone() || recentlyDismissed()) {
+            card.hidden = true;
+
+            return;
+        }
+
+        card.setAttribute('data-state', currentState());
+
+        var safariNote = card.querySelector('[data-crm-pwa-safari-note]');
+        if (safariNote) {
+            safariNote.hidden = !(isIos() && !isIosSafari());
+        }
+
+        card.hidden = false;
+    }
+
+    function hideCard() {
+        if (card) {
+            card.hidden = true;
+        }
+    }
+
+    document.addEventListener('click', function (event) {
+        var target = event.target;
+        if (!target || !target.closest) {
+            return;
+        }
+
+        if (target.closest('[data-crm-pwa-install]')) {
+            if (!installEvent) {
+                return;
+            }
+
             installEvent.prompt();
             installEvent.userChoice.then(function () {
                 installEvent = null;
-                hidePrompt();
+                hideCard();
             });
 
             return;
         }
 
-        if (isIosSafari()) {
-            showIosSheet();
-        }
-    }
-
-    function buildPrompt() {
-        if (root) {
-            return root;
-        }
-
-        root = document.createElement('div');
-        root.className = 'crm-pwa-install';
-        root.hidden = true;
-
-        var button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'crm-pwa-install__button';
-        button.textContent = strings.install || 'Install app';
-        button.addEventListener('click', onInstallClick);
-
-        var close = document.createElement('button');
-        close.type = 'button';
-        close.className = 'crm-pwa-install__close';
-        close.setAttribute('aria-label', strings.dismiss || 'Dismiss');
-        close.textContent = '\u00d7';
-        close.addEventListener('click', function () {
+        if (target.closest('[data-crm-pwa-dismiss]')) {
             rememberDismissal();
-            hidePrompt();
-        });
-
-        root.appendChild(button);
-        root.appendChild(close);
-        document.body.appendChild(root);
-
-        return root;
-    }
-
-    function showPrompt() {
-        if (isStandalone() || recentlyDismissed()) {
-            return;
+            hideCard();
         }
+    });
 
-        buildPrompt().hidden = false;
-    }
-
-    /* Chrome / Edge / Android: the browser offers an installable app. */
     window.addEventListener('beforeinstallprompt', function (event) {
         event.preventDefault();
         installEvent = event;
-        showPrompt();
+        render();
     });
 
     window.addEventListener('appinstalled', function () {
         installEvent = null;
         rememberDismissal();
-        hidePrompt();
+        hideCard();
     });
 
     function start() {
@@ -174,14 +142,7 @@
             });
         }
 
-        if (isStandalone()) {
-            return;
-        }
-
-        /* Safari on iOS never fires beforeinstallprompt, so offer the manual steps. */
-        if (isIosSafari()) {
-            showPrompt();
-        }
+        render();
     }
 
     if (document.readyState === 'loading') {
