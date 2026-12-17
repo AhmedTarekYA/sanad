@@ -4574,6 +4574,39 @@
         body.wb-chat-keyboard-open .crm-footer {
             display: none !important;
         }
+
+        /* Keyboard open on a phone: the chat shell is pinned to the visual
+           viewport. Its height is what is actually visible and its top is where
+           that visible area starts, so the composer lands on the keyboard instead
+           of floating over the page footer. Measuring the page is what iOS gets
+           wrong while it lifts the keyboard. */
+        @media (max-width: 768px) {
+            body.wb-chat-keyboard-open #whats-chat-root .wb-inbox {
+                position: fixed;
+                inset-inline: 0;
+                top: var(--wb-vv-top, 0px);
+                height: var(--wb-vv-height, 100dvh);
+                width: 100%;
+                max-width: none;
+                margin: 0;
+                border: 0;
+                border-radius: 0;
+                z-index: 1040;
+            }
+
+            body.wb-chat-keyboard-open #whats-chat-root .wb-chat {
+                height: 100%;
+                min-height: 0;
+            }
+
+            body.wb-chat-keyboard-open #whats-chat-root .wb-messages {
+                flex: 1 1 auto;
+                min-height: 0;
+                overflow-y: auto;
+                overscroll-behavior: contain;
+                -webkit-overflow-scrolling: touch;
+            }
+        }
     </style>
 @endsection
 
@@ -5896,6 +5929,8 @@
 
                 function updateMobileInboxHeight() {
                     if (!isCompactView() || !inbox) {
+                        root.style.removeProperty('--wb-vv-height');
+                        root.style.removeProperty('--wb-vv-top');
                         root.style.removeProperty('--wb-mobile-viewport-height');
                         root.style.removeProperty('--wb-mobile-inbox-top');
                         root.style.removeProperty('--wb-mobile-bottom-clearance');
@@ -5904,13 +5939,22 @@
                     }
 
                     const visualViewport = window.visualViewport || null;
-                    const viewportHeight = visualViewport ? visualViewport.height : window.innerHeight;
-                    const viewportOffsetTop = visualViewport ? visualViewport.offsetTop : 0;
-                    // iOS can scroll the page while it lifts the keyboard, which makes the
-                    // measured top meaningless and can collapse the inbox to nothing. Keep
-                    // it at a usable height either way.
-                    const rawInboxTop = inbox.getBoundingClientRect().top - viewportOffsetTop;
-                    const inboxTop = Math.max(0, Math.min(rawInboxTop, Math.max(0, viewportHeight - 220)));
+                    const viewportHeight = Math.round(visualViewport ? visualViewport.height : window.innerHeight);
+                    const viewportOffsetTop = Math.round(visualViewport ? visualViewport.offsetTop : 0);
+                    const keyboardHeight = Math.max(0, Math.round(window.innerHeight - viewportHeight - viewportOffsetTop));
+                    const keyboardOpen = isChatTextField(document.activeElement) || keyboardHeight > 120;
+
+                    root.style.setProperty('--wb-vv-height', viewportHeight + 'px');
+                    root.style.setProperty('--wb-vv-top', viewportOffsetTop + 'px');
+                    document.body.classList.toggle('wb-chat-keyboard-open', keyboardOpen);
+
+                    if (keyboardOpen) {
+                        // The shell is pinned to the visual viewport while the keyboard is
+                        // up; the in-flow height below would fight it.
+                        return;
+                    }
+
+                    const inboxTop = Math.max(0, Math.min(inbox.getBoundingClientRect().top - viewportOffsetTop, Math.max(0, viewportHeight - 220)));
                     let bottomClearance = 0;
 
                     if (bottomNavigation && window.getComputedStyle(bottomNavigation).display !== 'none') {
@@ -5918,7 +5962,7 @@
                         bottomClearance = Math.max(0, viewportHeight - navTop + 4);
                     }
 
-                    root.style.setProperty('--wb-mobile-viewport-height', Math.round(viewportHeight) + 'px');
+                    root.style.setProperty('--wb-mobile-viewport-height', viewportHeight + 'px');
                     root.style.setProperty('--wb-mobile-inbox-top', Math.round(inboxTop) + 'px');
                     if (bottomClearance > 0) {
                         root.style.setProperty('--wb-mobile-bottom-clearance', Math.round(bottomClearance) + 'px');
