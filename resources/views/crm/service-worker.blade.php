@@ -1,8 +1,10 @@
 /*
  * Chat Business CRM service worker.
  *
- * Registered only from the CRM layout (resources/views/crm/partials/pwa.blade.php),
- * so it never runs on the marketing website.
+ * Served by the app (route crm.service_worker) instead of a file in public/, because the
+ * public files are cached by the host CDN for a week and an old worker on one domain
+ * silently drops every push notification. Registered from resources/views/crm/partials/pwa.blade.php
+ * through public/crm/pwa.js, so it never runs on the marketing website.
  *
  * Caching policy: static, non-personal files only. HTML pages, dashboard data,
  * API responses and every non-GET request always go straight to the network.
@@ -23,14 +25,17 @@ const STATIC_PREFIXES = ['/build/', '/brand/', '/crm/icons/', '/admin/assets/', 
 /* ---------------------------------------------------------------------------
  * Push notifications (Firebase Cloud Messaging).
  *
- * The CRM page registers this same worker for the installed app and asks it for a
- * device token (public/crm/push.js). When Firebase is configured, the server serves
- * /firebase-sw-config.js with the public web app config, the messaging SDK takes over
- * showing notifications that arrive while the app is closed or in the background, and
- * tapping one opens the conversation the server put in its web push link.
+ * The CRM page asks this worker for a device token (public/crm/push.js). When
+ * Firebase is configured the server serves /firebase-sw-config.js with the public
+ * web app config, the messaging SDK takes over showing notifications that arrive
+ * while the app is closed or in the background, and tapping one opens the
+ * conversation the server put in its web push link.
  *
- * Without Firebase this whole block does nothing and the app keeps working as before.
+ * If the SDK cannot load, a plain push listener below still shows the notification
+ * and opens the conversation, so a CDN problem can never make pushes disappear.
  * ------------------------------------------------------------------------- */
+self.CRM_PUSH_FALLBACK = false;
+
 try {
     importScripts('/firebase-sw-config.js');
 
@@ -42,9 +47,58 @@ try {
 
         firebase.initializeApp(self.FIREBASE_WEB_CONFIG);
         firebase.messaging();
+    } else {
+        self.CRM_PUSH_FALLBACK = true;
     }
 } catch (error) {
-    /* no push on this deploy, or the CDN is unreachable: the app keeps working */
+    self.CRM_PUSH_FALLBACK = true;
+}
+
+if (self.CRM_PUSH_FALLBACK) {
+    const pushPayload = (event) => {
+        try {
+            return event.data ? event.data.json() : {};
+        } catch (error) {
+            return {};
+        }
+    };
+
+    self.addEventListener('push', (event) => {
+        const payload = pushPayload(event);
+        const notification = payload.notification || {};
+        const data = payload.data || {};
+        const url = data.url || '/dashboard';
+
+        event.waitUntil(
+            self.registration.showNotification(notification.title || 'Chat Business', {
+                body: notification.body || '',
+                icon: '/crm/icons/icon-192.png',
+                badge: '/crm/icons/icon-192.png',
+                tag: data.conversation_id ? 'wa-conversation-' + data.conversation_id : 'crm-push',
+                renotify: true,
+                data: { url: url },
+            })
+        );
+    });
+
+    self.addEventListener('notificationclick', (event) => {
+        event.notification.close();
+
+        const target = (event.notification.data && event.notification.data.url) || '/dashboard';
+        const base = target.split('?')[0];
+
+        event.waitUntil(
+            self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+                for (const client of list) {
+                    if (client.url.indexOf(base) === 0) {
+                        return client.focus();
+                    }
+                }
+
+                return self.clients.openWindow(target);
+            })
+        );
+    });
 }
 
 self.addEventListener('install', (event) => {

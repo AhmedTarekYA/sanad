@@ -92,12 +92,16 @@
         cursor: pointer;
     }
     .crm-push-prompt__later:hover { color: #24305c; text-decoration: underline; }
+    .crm-push-prompt__refresh { margin: 12px auto 0; max-width: 340px; font-size: .78rem; line-height: 1.7; color: #7b8794; }
     .crm-push-prompt__error { margin: 12px 0 0; font-size: .82rem; color: #d64545; }
     .crm-push-prompt__error[hidden], .crm-push-prompt__steps[hidden], .crm-push-prompt__later[hidden] { display: none; }
     .crm-push-prompt[data-mode="blocked"] .crm-push-prompt__primary,
     .crm-push-prompt[data-mode="ios"] .crm-push-prompt__primary,
     .crm-push-prompt[data-mode="unsupported"] .crm-push-prompt__primary { display: none; }
     .crm-push-prompt[data-mode="ask"] .crm-push-prompt__steps { display: none; }
+    .crm-push-prompt[data-mode="blocked"] .crm-push-prompt__refresh,
+    .crm-push-prompt[data-mode="ios"] .crm-push-prompt__refresh,
+    .crm-push-prompt[data-mode="unsupported"] .crm-push-prompt__refresh { display: none; }
     body.crm-app[data-pc-theme="dark"] .crm-push-prompt__card { background: #151824; }
     body.crm-app[data-pc-theme="dark"] .crm-push-prompt__title { color: #f3f5ff; }
     body.crm-app[data-pc-theme="dark"] .crm-push-prompt__body { color: #a8b3c4; }
@@ -119,6 +123,7 @@
      data-copy-unsupported-title="{{ $copy['unsupported_title'] }}"
      data-copy-unsupported-body="{{ $copy['unsupported_body'] }}"
      data-copy-failed="{{ $copy['failed'] }}"
+     data-copy-refresh-hint="{{ $copy['refresh_hint'] }}"
      hidden>
     <div class="crm-push-prompt__card" role="dialog" aria-modal="true" aria-labelledby="crm-push-prompt-title">
         <svg class="crm-push-prompt__art" viewBox="0 0 260 150" role="img" aria-label="{{ $copy['art_alt'] }}">
@@ -159,6 +164,8 @@
             <i class="far fa-bell" aria-hidden="true"></i>
             <span>{{ $copy['enable'] }}</span>
         </button>
+
+        <p class="crm-push-prompt__refresh" data-crm-push-prompt-refresh>{{ $copy['refresh_hint'] }}</p>
 
         <p class="crm-push-prompt__error" data-crm-push-prompt-error hidden></p>
 

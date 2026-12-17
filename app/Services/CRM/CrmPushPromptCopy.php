@@ -27,6 +27,7 @@ class CrmPushPromptCopy
                 'unsupported_title' => 'هذا المتصفح لا يدعم الإشعارات',
                 'unsupported_body' => 'افتح الـ CRM من كروم أو سفاري على جهاز آخر، أو من التطبيق المثبَّت على الهاتف.',
                 'failed' => 'حدثت مشكلة ولم يتم تفعيل الإشعارات. حاول مرة أخرى.',
+                'refresh_hint' => 'بعد التفعيل ستُحدَّث الصفحة تلقائيًا مرة واحدة حتى يعمل الإشعار. وإن لم يظهر الإشعار، أعد تحميل الصفحة يدويًا.',
                 'art_alt' => 'إشعار واتساب جديد في Chat Business',
             ];
         }
@@ -46,6 +47,7 @@ class CrmPushPromptCopy
             'unsupported_title' => 'This browser does not support notifications',
             'unsupported_body' => 'Open the CRM in Chrome or Safari on another device, or from the installed app on your phone.',
             'failed' => 'Something went wrong and notifications stayed off. Try again.',
+            'refresh_hint' => 'After you enable it the page reloads once so notifications start working. If nothing arrives, reload the page yourself.',
             'art_alt' => 'A new WhatsApp notification in Chat Business',
         ];
     }

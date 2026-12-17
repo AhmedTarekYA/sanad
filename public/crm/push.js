@@ -168,11 +168,41 @@
 
     function currentToken() {
         return navigator.serviceWorker.ready.then(function (registration) {
-            return firebaseMessaging().getToken({
-                vapidKey: cfg.vapidKey,
-                serviceWorkerRegistration: registration
+            /* Look for a newer worker first, so the token binds to the worker that is
+               actually running and not to an older one still controlling the page. */
+            var updated = typeof registration.update === 'function'
+                ? registration.update().catch(function () {})
+                : Promise.resolve();
+
+            return updated.then(function () {
+                return firebaseMessaging().getToken({
+                    vapidKey: cfg.vapidKey,
+                    serviceWorkerRegistration: registration
+                });
             });
         });
+    }
+
+    /* A worker that has just been installed does not control the open page until the next
+       navigation, so take that navigation once here: it is what makes the first
+       notification arrive without the client reloading by hand. */
+    function reloadForNewWorker() {
+        try {
+            if (!('serviceWorker' in navigator)) {
+                return;
+            }
+
+            var controller = navigator.serviceWorker.controller;
+            if (controller && controller.scriptURL && controller.scriptURL.indexOf('/service-worker.js') !== -1) {
+                return;
+            }
+
+            window.setTimeout(function () {
+                window.location.reload();
+            }, 900);
+        } catch (error) {
+            /* the card already tells them to reload the page themselves */
+        }
     }
 
     /* Ask for the token again and re-send it, so a token the browser rotated is replaced. */
@@ -243,6 +273,7 @@
                         rememberToken(token);
                         setState('on');
                         closeMenu();
+                        reloadForNewWorker();
                         finish(true);
                     });
                 });
@@ -277,7 +308,24 @@
         setStatus(copy('sending', 'Sending...'));
 
         request(cfg.urls.test, 'POST', {})
-            .then(function () {
+            .then(function (response) {
+                return response.json().catch(function () {
+                    return {};
+                });
+            })
+            .then(function (result) {
+                if (result && result.devices === 0) {
+                    setStatus(copy('no_devices', 'No device is registered for notifications yet.'));
+
+                    return;
+                }
+
+                if (result && result.sent === 0) {
+                    setStatus(copy('failed', 'Could not enable notifications. Try again.'));
+
+                    return;
+                }
+
                 setStatus(copy('sent', 'Test notification sent.'));
             })
             .catch(function () {

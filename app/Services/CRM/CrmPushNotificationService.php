@@ -88,11 +88,17 @@ class CrmPushNotificationService
         }
     }
 
-    /** Send one notification to every device the user registered. */
-    public function sendToUser(int $crmUserId, string $title, string $body, array $data = []): void
+    /**
+     * Send one notification to every device the user registered.
+     *
+     * @return array{devices: int, sent: int, failed: int}
+     */
+    public function sendToUser(int $crmUserId, string $title, string $body, array $data = []): array
     {
+        $result = ['devices' => 0, 'sent' => 0, 'failed' => 0];
+
         if (! $this->configured()) {
-            return;
+            return $result;
         }
 
         $tokens = CrmPushToken::query()
@@ -101,18 +107,28 @@ class CrmPushNotificationService
             ->filter()
             ->unique();
 
+        $result['devices'] = $tokens->count();
+
         if ($tokens->isEmpty()) {
-            return;
+            return $result;
         }
 
         $accessToken = $this->accessToken();
         if ($accessToken === null) {
-            return;
+            $result['failed'] = $tokens->count();
+
+            return $result;
         }
 
         foreach ($tokens as $token) {
-            $this->sendToToken((string) $token, $title, $body, $data, $accessToken);
+            if ($this->sendToToken((string) $token, $title, $body, $data, $accessToken)) {
+                $result['sent']++;
+            } else {
+                $result['failed']++;
+            }
         }
+
+        return $result;
     }
 
     /** @return array<int, int> */
@@ -168,7 +184,7 @@ class CrmPushNotificationService
             : rtrim((string) config('app.url'), '/');
     }
 
-    private function sendToToken(string $token, string $title, string $body, array $data, string $accessToken): void
+    private function sendToToken(string $token, string $title, string $body, array $data, string $accessToken): bool
     {
         $project = (string) config('firebase.project_id');
         $icon = $this->baseUrl().'/crm/icons/icon-192.png';
@@ -203,11 +219,11 @@ class CrmPushNotificationService
         } catch (Throwable $exception) {
             Log::warning('crm.push.send_failed', ['error' => $exception->getMessage()]);
 
-            return;
+            return false;
         }
 
         if ($response->successful()) {
-            return;
+            return true;
         }
 
         $error = $response->json();
@@ -216,13 +232,15 @@ class CrmPushNotificationService
         if ($this->isDeadToken(is_array($error) ? $error : null)) {
             CrmPushToken::query()->where('token', $token)->delete();
 
-            return;
+            return false;
         }
 
         Log::warning('crm.push.rejected', [
             'status' => $response->status(),
             'body' => mb_substr($response->body(), 0, 500),
         ]);
+
+        return false;
     }
 
     private function isDeadToken(?array $error): bool

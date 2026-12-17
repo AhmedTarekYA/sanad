@@ -1401,5 +1401,6 @@
     "This browser does not support notifications.": "هذا المتصفح لا يدعم الإشعارات.",
     "Could not enable notifications. Try again.": "لم نتمكن من تفعيل الإشعارات. حاول مرة أخرى.",
     "Sending...": "جارٍ الإرسال...",
-    "Test notification sent.": "تم إرسال الإشعار التجريبي."
+    "Test notification sent.": "تم إرسال الإشعار التجريبي.",
+    "No device is registered for notifications yet.": "لا يوجد جهاز مسجّل للإشعارات حتى الآن."
 }

@@ -59,14 +59,19 @@ class CrmPushTokenController extends Controller
         $user = Auth::guard('crm')->user();
         $arabic = app()->getLocale() === 'ar';
 
-        $push->sendToUser(
+        $result = $push->sendToUser(
             (int) $user->id,
             $arabic ? 'إشعار تجريبي' : 'Test notification',
             $arabic ? 'الإشعارات تعمل على هذا الجهاز.' : 'Notifications are working on this device.',
             ['url' => $this->chatUrl(), 'type' => 'test']
         );
 
-        return response()->json(['status' => 'ok']);
+        return response()->json([
+            'status' => 'ok',
+            'devices' => $result['devices'],
+            'sent' => $result['sent'],
+            'failed' => $result['failed'],
+        ]);
     }
 
     /**
@@ -87,6 +92,19 @@ class CrmPushTokenController extends Controller
                 'Cache-Control' => 'no-cache, must-revalidate',
             ]
         );
+    }
+
+    /**
+     * The service worker, served by the app rather than from public/, because the host
+     * caches public files for a week and an old worker on one domain drops every push.
+     */
+    public function serviceWorker(): Response
+    {
+        return response(view('crm.service-worker')->render(), 200, [
+            'Content-Type' => 'application/javascript; charset=utf-8',
+            'Cache-Control' => 'no-cache, no-store, must-revalidate',
+            'Service-Worker-Allowed' => '/',
+        ]);
     }
 
     private function chatUrl(): string

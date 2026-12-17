@@ -139,7 +139,9 @@
             var hadController = !!navigator.serviceWorker.controller;
 
             window.addEventListener('load', function () {
-                navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).then(function (registration) {
+                /* Served by the app (route crm.service_worker), not from public/: the host
+                   caches public files for a week, and an old worker silently drops pushes. */
+                navigator.serviceWorker.register('/service-worker.js', { scope: '/', updateViaCache: 'none' }).then(function (registration) {
                     /* An installed app can sit suspended for days, so look for a new
                        deploy on every launch and whenever it comes back to the front. */
                     registration.update();

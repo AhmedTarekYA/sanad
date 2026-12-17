@@ -155,6 +155,10 @@ Route::domain(config('app.crm_domain'))->name('crm.')->middleware(SetCrmLocale::
        script to learn the public Firebase web config; it holds no secrets. */
     Route::get('/firebase-sw-config.js', [CrmPushTokenController::class, 'serviceWorkerConfig'])->name('firebase_sw_config');
 
+    /* The service worker itself, served by the app so every domain gets the current copy
+       (public files are cached by the host for a week). */
+    Route::get('/service-worker.js', [CrmPushTokenController::class, 'serviceWorker'])->name('service_worker');
+
     /* Device registration for the push notifications. Not behind the page permissions:
        every signed-in CRM user may receive notifications for their own conversations. */
     Route::middleware(['auth:crm', EnsureCrmSubscriptionIsActive::class])->group(function (): void {

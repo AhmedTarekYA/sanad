@@ -1400,5 +1400,6 @@
     "This browser does not support notifications.": "This browser does not support notifications.",
     "Could not enable notifications. Try again.": "Could not enable notifications. Try again.",
     "Sending...": "Sending...",
-    "Test notification sent.": "Test notification sent."
+    "Test notification sent.": "Test notification sent.",
+    "No device is registered for notifications yet.": "No device is registered for notifications yet."
 }
