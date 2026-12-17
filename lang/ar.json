@@ -1392,7 +1392,7 @@
     "crm_team_schedule_end_after": "يجب أن يكون :attribute بعد وقت البدء.",
     "crm_team_name_exists": "يوجد عضو في الفريق بهذا الاسم بالفعل. يرجى استخدام اسم مختلف.",
     "Enable notifications": "تفعيل الإشعارات",
-    "Notifications are off": "الإشعارات متوقفة",
+    "Notifications are off": "الإشعارات غير مفعّلة",
     "Notifications are on": "الإشعارات مفعّلة",
     "Send test notification": "إرسال إشعار تجريبي",
     "Turn off notifications": "إيقاف الإشعارات",

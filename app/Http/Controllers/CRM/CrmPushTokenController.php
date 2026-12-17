@@ -62,7 +62,7 @@ class CrmPushTokenController extends Controller
         $push->sendToUser(
             (int) $user->id,
             $arabic ? 'إشعار تجريبي' : 'Test notification',
-            $arabic ? 'الإشعارات شغالة على الجهاز ده.' : 'Notifications are working on this device.',
+            $arabic ? 'الإشعارات تعمل على هذا الجهاز.' : 'Notifications are working on this device.',
             ['url' => $this->chatUrl(), 'type' => 'test']
         );
 
