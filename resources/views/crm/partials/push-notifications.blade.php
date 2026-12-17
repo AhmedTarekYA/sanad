@@ -8,14 +8,22 @@
 @endphp
 @if($crmPush->available())
     <style>
-        .pc-header .crm-push-item { position: relative; }
+        /* No position on .crm-push-item itself: the header stylesheet switches .pc-h-item to
+           static on narrow screens so the menu can span the viewport, and a relative item here
+           would trap the menu inside the 40px bell slot. */
         .pc-header .crm-push-item .pc-head-link { position: relative; }
+        @media (max-width: 575.98px) {
+            /* Keep the menu inside the viewport whatever the item is anchored to. */
+            .pc-header .crm-push-item .crm-push-menu { max-height: calc(100vh - 80px); overflow-y: auto; }
+            .pc-header .crm-push-menu .dropdown-item { white-space: normal; }
+            .pc-header .crm-push-menu .crm-push-status { white-space: normal; }
+        }
         .pc-header .crm-push-dot { position: absolute; top: 6px; inset-inline-end: 7px; width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 2px rgba(11, 12, 16, .9); }
         body.crm-app[data-pc-theme="light"] .pc-header .crm-push-dot { box-shadow: 0 0 0 2px #203df4; }
         /* The header stylesheet already anchors .pc-h-dropdown (and makes it full width
            on small screens), so only the contents are styled here. */
-        .pc-header .crm-push-menu { padding: 8px 0; }
-        .pc-header .crm-push-menu .crm-push-status { margin: 0; padding: 4px 16px 8px; font-size: 12px; line-height: 1.5; color: var(--bs-secondary-color); }
+        .pc-header .crm-push-menu { padding: 8px 0; text-align: start; }
+        .pc-header .crm-push-menu .crm-push-status { margin: 0; padding: 4px 16px 8px; font-size: 12px; line-height: 1.5; color: var(--bs-secondary-color); text-align: start; }
         .pc-header .crm-push-menu .dropdown-item { display: flex; align-items: center; justify-content: flex-start; gap: 8px; padding: 8px 16px; text-align: start; }
         .pc-header .crm-push-menu .dropdown-item[hidden] { display: none; }
 
