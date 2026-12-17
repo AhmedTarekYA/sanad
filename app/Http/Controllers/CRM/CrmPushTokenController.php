@@ -71,6 +71,7 @@ class CrmPushTokenController extends Controller
             'devices' => $result['devices'],
             'sent' => $result['sent'],
             'failed' => $result['failed'],
+            'errors' => $result['errors'] ?? [],
         ]);
     }
 

@@ -30,6 +30,62 @@
     var gate = document.querySelector('[data-crm-push-prompt]');
     var messaging = null;
 
+    /* Temporary debug trail. Silent unless the page is opened with ?pushdebug=1 or the
+       client sets localStorage crm_push_debug = '1' (window.crmPushDebug(true) does that).
+       Never logs a full device token. */
+    var DEBUG = (function () {
+        try {
+            if (window.localStorage && window.localStorage.getItem('crm_push_debug') === '1') {
+                return true;
+            }
+        } catch (error) {
+            /* private mode */
+        }
+
+        return String(window.location.search || '').indexOf('pushdebug=1') !== -1;
+    })();
+
+    function debug() {
+        if (!DEBUG) {
+            return;
+        }
+
+        try {
+            var args = Array.prototype.slice.call(arguments);
+            args.unshift('[crm-push]');
+            console.log.apply(console, args);
+        } catch (error) {
+            /* console unavailable */
+        }
+    }
+
+    function debugFailure() {
+        if (!DEBUG) {
+            return;
+        }
+
+        try {
+            var args = Array.prototype.slice.call(arguments);
+            args.unshift('[crm-push]');
+            console.error.apply(console, args);
+        } catch (error) {
+            /* console unavailable */
+        }
+    }
+
+    window.crmPushDebug = function (on) {
+        try {
+            window.localStorage.setItem('crm_push_debug', on === false ? '0' : '1');
+            console.log('[crm-push] debug ' + (on === false ? 'off' : 'on') + ', reload the page to apply');
+        } catch (error) {
+            /* private mode */
+        }
+    };
+
+    function shortToken(token) {
+        return token ? String(token).slice(0, 12) + '... (length ' + String(token).length + ')' : 'none';
+    }
+
     function copy(key, fallback) {
         return (cfg.copy && cfg.copy[key]) || fallback;
     }
@@ -51,11 +107,27 @@
             },
             body: JSON.stringify(body || {})
         }).then(function (response) {
-            if (!response.ok) {
-                throw new Error('HTTP ' + response.status);
-            }
+            return response.text().then(function (text) {
+                var parsed = null;
 
-            return response;
+                try {
+                    parsed = text ? JSON.parse(text) : null;
+                } catch (error) {
+                    parsed = null;
+                }
+
+                debug(method + ' ' + url + ' -> HTTP ' + response.status, parsed === null ? text : parsed);
+
+                if (!response.ok) {
+                    var failure = new Error('HTTP ' + response.status);
+                    failure.status = response.status;
+                    failure.body = parsed === null ? text : parsed;
+
+                    throw failure;
+                }
+
+                return parsed || {};
+            });
         });
     }
 
@@ -262,6 +334,8 @@
                 }
 
                 return currentToken().then(function (token) {
+                    debug('fcm token', shortToken(token));
+
                     if (!token) {
                         setStatus(copy('failed', 'Could not enable notifications. Try again.'));
                         finish(false);
@@ -278,7 +352,8 @@
                     });
                 });
             })
-            .catch(function () {
+            .catch(function (error) {
+                debugFailure('enable failed', error && error.message, error && error.body);
                 setStatus(copy('failed', 'Could not enable notifications. Try again.'));
                 finish(false);
             });
@@ -308,12 +383,11 @@
         setStatus(copy('sending', 'Sending...'));
 
         request(cfg.urls.test, 'POST', {})
-            .then(function (response) {
-                return response.json().catch(function () {
-                    return {};
-                });
-            })
             .then(function (result) {
+                if (result && result.errors && result.errors.length) {
+                    debugFailure('fcm rejected the test notification', result.errors);
+                }
+
                 if (result && result.devices === 0) {
                     setStatus(copy('no_devices', 'No device is registered for notifications yet.'));
 
@@ -328,7 +402,8 @@
 
                 setStatus(copy('sent', 'Test notification sent.'));
             })
-            .catch(function () {
+            .catch(function (error) {
+                debugFailure('test send failed', error && error.message, error && error.body);
                 setStatus(copy('failed', 'Could not enable notifications. Try again.'));
             });
     }
@@ -483,7 +558,43 @@
         document.body.classList.remove('crm-push-gate');
     }
 
+    function logEnvironment() {
+        if (!DEBUG) {
+            return;
+        }
+
+        debug('debug trail on. Turn it off with window.crmPushDebug(false)');
+        debug('secure context', window.isSecureContext,
+            '| Notification supported', 'Notification' in window,
+            '| permission', window.Notification ? window.Notification.permission : 'n/a',
+            '| PushManager', !!window.PushManager,
+            '| serviceWorker', 'serviceWorker' in navigator,
+            '| firebase sdk', !!(window.firebase && window.firebase.messaging),
+            '| ios', isIos(), '| installed', isInstalled());
+        debug('page controller', navigator.serviceWorker && navigator.serviceWorker.controller
+            ? navigator.serviceWorker.controller.scriptURL
+            : 'none (this page is not controlled by a worker yet)');
+
+        if (!('serviceWorker' in navigator)) {
+            return;
+        }
+
+        navigator.serviceWorker.ready.then(function (registration) {
+            var active = registration.active ? registration.active.scriptURL : null;
+
+            debug('registration scope', registration.scope,
+                '| active', active,
+                '| waiting', registration.waiting ? registration.waiting.scriptURL : null,
+                '| installing', registration.installing ? registration.installing.scriptURL : null);
+            debug('active worker is the app-served one', !!(active && active.indexOf('/service-worker.js') !== -1));
+        }).catch(function (error) {
+            debugFailure('registration lookup failed', error && error.message);
+        });
+    }
+
     function initGate() {
+        logEnvironment();
+
         if (!gate) {
             return;
         }

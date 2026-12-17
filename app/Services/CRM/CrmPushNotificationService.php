@@ -91,11 +91,11 @@ class CrmPushNotificationService
     /**
      * Send one notification to every device the user registered.
      *
-     * @return array{devices: int, sent: int, failed: int}
+     * @return array{devices: int, sent: int, failed: int, errors?: array<int, array<string, mixed>>}
      */
     public function sendToUser(int $crmUserId, string $title, string $body, array $data = []): array
     {
-        $result = ['devices' => 0, 'sent' => 0, 'failed' => 0];
+        $result = ['devices' => 0, 'sent' => 0, 'failed' => 0, 'errors' => []];
 
         if (! $this->configured()) {
             return $result;
@@ -116,15 +116,29 @@ class CrmPushNotificationService
         $accessToken = $this->accessToken();
         if ($accessToken === null) {
             $result['failed'] = $tokens->count();
+            $result['errors'][] = [
+                'status' => 0,
+                'code' => 'no_access_token',
+                'message' => 'Could not get a Firebase access token. Check FIREBASE_PROJECT_ID and FIREBASE_CREDENTIALS.',
+            ];
 
             return $result;
         }
 
+        $result['errors'] = [];
+
         foreach ($tokens as $token) {
-            if ($this->sendToToken((string) $token, $title, $body, $data, $accessToken)) {
+            $outcome = $this->sendToToken((string) $token, $title, $body, $data, $accessToken);
+
+            if ($outcome['ok']) {
                 $result['sent']++;
             } else {
                 $result['failed']++;
+                $result['errors'][] = [
+                    'status' => $outcome['status'],
+                    'code' => $outcome['code'],
+                    'message' => $outcome['message'],
+                ];
             }
         }
 
@@ -184,8 +198,14 @@ class CrmPushNotificationService
             : rtrim((string) config('app.url'), '/');
     }
 
-    private function sendToToken(string $token, string $title, string $body, array $data, string $accessToken): bool
+    /**
+     * @return array{ok: bool, status: int, code: string, message: string}
+     */
+    private function sendToToken(string $token, string $title, string $body, array $data, string $accessToken): array
     {
+        $failure = static fn (int $status, string $code, string $message): array => [
+            'ok' => false, 'status' => $status, 'code' => $code, 'message' => $message,
+        ];
         $project = (string) config('firebase.project_id');
         $icon = $this->baseUrl().'/crm/icons/icon-192.png';
         $link = (string) ($data['url'] ?? $this->baseUrl().route('crm.whatsapp_chat', [], false));
@@ -219,11 +239,11 @@ class CrmPushNotificationService
         } catch (Throwable $exception) {
             Log::warning('crm.push.send_failed', ['error' => $exception->getMessage()]);
 
-            return false;
+            return $failure(0, 'transport', $exception->getMessage());
         }
 
         if ($response->successful()) {
-            return true;
+            return ['ok' => true, 'status' => $response->status(), 'code' => '', 'message' => ''];
         }
 
         $error = $response->json();
@@ -232,7 +252,11 @@ class CrmPushNotificationService
         if ($this->isDeadToken(is_array($error) ? $error : null)) {
             CrmPushToken::query()->where('token', $token)->delete();
 
-            return false;
+            return $failure(
+                $response->status(),
+                (string) ($error['error']['status'] ?? 'UNREGISTERED'),
+                (string) ($error['error']['message'] ?? 'FCM no longer knows this device')
+            );
         }
 
         Log::warning('crm.push.rejected', [
@@ -240,7 +264,11 @@ class CrmPushNotificationService
             'body' => mb_substr($response->body(), 0, 500),
         ]);
 
-        return false;
+        return $failure(
+            $response->status(),
+            (string) ($error['error']['status'] ?? 'rejected'),
+            mb_substr((string) ($error['error']['message'] ?? $response->body()), 0, 300)
+        );
     }
 
     private function isDeadToken(?array $error): bool

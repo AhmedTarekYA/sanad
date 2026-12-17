@@ -44,5 +44,5 @@
     </script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" defer></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js" defer></script>
-    <script src="{{ asset('crm/push.js') }}?v=2" defer></script>
+    <script src="{{ asset('crm/push.js') }}?v=3" defer></script>
 @endif
