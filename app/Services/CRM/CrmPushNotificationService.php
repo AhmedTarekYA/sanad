@@ -381,11 +381,27 @@ class CrmPushNotificationService
 
         $when = $this->whenText($sale->appointment_at, $timezone);
 
-        $lines = array_values(array_filter((array) __('crm_ai.booking_push'), static fn ($line) => is_string($line) && trim($line) !== ''));
-        $line = $lines === [] ? ':name، :date، :time' : $lines[array_rand($lines)];
+        /* The sentences come in four forms so a booking with no date, no time or neither still
+           reads as a sentence instead of leaving «يوم» or «الساعة» hanging. */
+        if ($when['date'] !== null && $when['time'] !== null) {
+            $group = 'crm_ai.booking_push';
+            $replace = [':name' => $name, ':date' => $when['date'], ':time' => $when['time']];
+        } elseif ($when['date'] !== null) {
+            $group = 'crm_ai.booking_push_date';
+            $replace = [':name' => $name, ':date' => $when['date']];
+        } elseif ($when['time'] !== null) {
+            $group = 'crm_ai.booking_push_time';
+            $replace = [':name' => $name, ':time' => $when['time']];
+        } else {
+            $group = 'crm_ai.booking_push_bare';
+            $replace = [':name' => $name];
+        }
+
+        $lines = array_values(array_filter((array) __($group), static fn ($line) => is_string($line) && trim($line) !== ''));
+        $line = $lines === [] ? ':name' : $lines[array_rand($lines)];
 
         $title = (string) __('crm_ai.booking_push_title');
-        $body = str_replace([':name', ':date', ':time'], [$name, $when['date'], $when['time']], $line);
+        $body = strtr($line, $replace);
 
         $tag = 'ai-booking-'.$sale->id;
         $icon = $this->baseUrl().'/crm/icons/assistant-192.png';
@@ -420,6 +436,7 @@ class CrmPushNotificationService
             'timezone' => $timezone,
             'title' => $title,
             'body' => $body,
+            'variant' => $group,
             'tag' => $tag,
             'target_user_ids' => $targets,
             'token_counts' => $this->tokenCounts($targets),
@@ -436,14 +453,26 @@ class CrmPushNotificationService
      * The date and the time of a booking, written the way they are read: Arabic day and month
      * names with a 12 hour clock, or the plain local form in any other language.
      *
-     * @return array{date: string, time: string}
+     * Either half can be null, and the sentence adapts: no appointment at all gives neither,
+     * and a booking stored at exactly midnight is a date without a time of day, which is how a
+     * date-only entry lands in a datetime column.
+     *
+     * @return array{date: string|null, time: string|null}
      */
     private function whenText(?Carbon $at, string $timezone): array
     {
-        $moment = $at ? $at->copy()->setTimezone($timezone) : now($timezone);
+        if (! $at) {
+            return ['date' => null, 'time' => null];
+        }
+
+        $moment = $at->copy()->setTimezone($timezone);
+        $hasTime = $moment->format('H:i') !== '00:00';
 
         if (app()->getLocale() !== 'ar') {
-            return ['date' => $moment->format('D j F'), 'time' => $moment->format('g:i A')];
+            return [
+                'date' => $moment->format('D j F'),
+                'time' => $hasTime ? $moment->format('g:i A') : null,
+            ];
         }
 
         $days = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -454,7 +483,7 @@ class CrmPushNotificationService
 
         return [
             'date' => $days[(int) $moment->format('w')].' '.$moment->format('j').' '.$months[(int) $moment->format('n') - 1],
-            'time' => $hour12.':'.$moment->format('i').' '.($hour < 12 ? 'ص' : 'م'),
+            'time' => $hasTime ? $hour12.':'.$moment->format('i').' '.($hour < 12 ? 'ص' : 'م') : null,
         ];
     }
 
