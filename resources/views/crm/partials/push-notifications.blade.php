@@ -3,7 +3,9 @@
      renders nothing unless Firebase is configured in .env, so the CRM behaves exactly
      as before until then. The bell button itself is in crm/partials/header.blade.php
      and the browser logic is public/crm/push.js. --}}
-@php($crmPush = app(\App\Services\CRM\CrmPushNotificationService::class))
+@php
+    $crmPush = app(\App\Services\CRM\CrmPushNotificationService::class);
+@endphp
 @if($crmPush->available())
     <style>
         .pc-header .crm-push-item { position: relative; }
