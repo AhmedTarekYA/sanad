@@ -51,9 +51,13 @@ class CrmPushNotificationService
      * Notify the people who should see new inbound WhatsApp messages.
      *
      * @param  array<int, int>  $messageIds  ids of the messages just stored
+     * @return array{notified_ids: array<int, int>, skipped: string|null}
      */
-    public function notifyIncomingMessages(array $messageIds): void
+    public function notifyIncomingMessages(array $messageIds): array
     {
+        $notifiedIds = [];
+        $skipped = null;
+
         $messageIds = array_values(array_filter(array_map('intval', $messageIds)));
         $credentials = trim((string) config('firebase.credentials'));
 
@@ -69,7 +73,7 @@ class CrmPushNotificationService
         if ($messageIds === []) {
             self::trace('crm.push.notify_skipped', ['reason' => 'no_message_ids']);
 
-            return;
+            return ['notified_ids' => [], 'skipped' => 'no_message_ids'];
         }
 
         if (! $this->configured()) {
@@ -80,7 +84,7 @@ class CrmPushNotificationService
                 'credentials_file_missing' => $credentials !== '' && ! is_file($credentials),
             ]);
 
-            return;
+            return ['notified_ids' => [], 'skipped' => 'not_configured'];
         }
 
         $messages = WhatsappMessage::query()
@@ -100,7 +104,7 @@ class CrmPushNotificationService
         if ($messages->isEmpty()) {
             self::trace('crm.push.notify_skipped', ['reason' => 'no_inbound_rows_for_ids']);
 
-            return;
+            return ['notified_ids' => [], 'skipped' => 'no_inbound_rows_for_ids'];
         }
 
         foreach ($messages->groupBy('conversation_id') as $conversationId => $group) {
@@ -110,6 +114,8 @@ class CrmPushNotificationService
                     'reason' => 'conversation_missing',
                     'conversation_id' => $conversationId,
                 ]);
+
+                $skipped = 'conversation_missing';
 
                 continue;
             }
@@ -151,7 +157,18 @@ class CrmPushNotificationService
                 'failed' => array_sum(array_map(static fn ($result) => $result['failed'], $perUser)),
                 'per_user' => $perUser,
             ]);
+
+            /* Handled when a device actually took it, or when there was no device to try: a
+               batch that failed on every device stays unnotified, so a later delivery retries it. */
+            $sent = array_sum(array_map(static fn ($result) => $result['sent'], $perUser));
+            $devices = array_sum(array_map(static fn ($result) => $result['devices'], $perUser));
+
+            if ($sent > 0 || $devices === 0) {
+                $notifiedIds = array_merge($notifiedIds, $group->pluck('id')->map(static fn ($id) => (int) $id)->all());
+            }
         }
+
+        return ['notified_ids' => array_values(array_unique($notifiedIds)), 'skipped' => $skipped];
     }
 
     /**

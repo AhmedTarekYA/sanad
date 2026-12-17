@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $message_status
  * @property string|null $body
  * @property Carbon|null $wa_timestamp
+ * @property Carbon|null $notified_at
  * @property array|null $raw
  */
 class WhatsappMessage extends Model
@@ -39,11 +40,13 @@ class WhatsappMessage extends Model
         'message_status',
         'body',
         'wa_timestamp',
+        'notified_at',
         'raw',
     ];
 
     protected $casts = [
         'wa_timestamp' => 'datetime',
+        'notified_at' => 'datetime',
         'raw' => 'array',
     ];
 

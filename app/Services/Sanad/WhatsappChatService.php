@@ -586,16 +586,6 @@ class WhatsappChatService extends MainService
             }
         }
 
-        if ($conversation && ! empty($created)) {
-            $this->refreshConversationSummary($conversation);
-        }
-
-        $awayReplySent = false;
-        $aiReplyQueued = $this->autoReplies->enqueue($created);
-        if ($newInboundCount > 0 && $conversation && ! $aiReplyQueued) {
-            $awayReplySent = $this->sendAwayReplyIfNeeded($crmUserId, $conversation, $settings);
-        }
-
         $createdIds = array_values(array_unique($created));
 
         CrmPushNotificationService::trace('crm.push.webhook_stored', [
@@ -607,22 +597,19 @@ class WhatsappChatService extends MainService
             'new_inbound_count' => $newInboundCount,
         ]);
 
-        /* Tell the CRM users about the new messages. Called straight away rather than
-           deferred: a webhook request does not always reach its after-response callbacks,
-           and a missed push is invisible to everyone. */
-        if ($createdIds === []) {
-            CrmPushNotificationService::trace('crm.push.notify_skipped', [
-                'reason' => 'webhook_stored_no_new_messages',
-            ]);
-        } else {
-            try {
-                app(CrmPushNotificationService::class)->notifyIncomingMessages($createdIds);
-            } catch (\Throwable $exception) {
-                CrmPushNotificationService::trace('crm.push.notify_failed', [
-                    'error' => $exception->getMessage(),
-                    'exception' => $exception::class,
-                ]);
-            }
+        /* The push goes out here, before the summary and the auto reply below. Those two can
+           outlast Meta's webhook timeout, and a request killed mid-flight used to lose the push
+           for good: the retry finds the message already stored and skips it. */
+        $this->notifyStoredMessages($conversation, array_merge($createdIds, $updated));
+
+        $awayReplySent = false;
+        $aiReplyQueued = $this->autoReplies->enqueue($created);
+        if ($newInboundCount > 0 && $conversation && ! $aiReplyQueued) {
+            $awayReplySent = $this->sendAwayReplyIfNeeded($crmUserId, $conversation, $settings);
+        }
+
+        if ($conversation && ! empty($created)) {
+            $this->refreshConversationSummary($conversation);
         }
 
         return [
@@ -635,6 +622,92 @@ class WhatsappChatService extends MainService
             'message_ids' => array_values(array_unique(array_merge($updatedFromStatuses['message_ids'], $stored))),
             'away_reply_sent' => $awayReplySent,
         ];
+    }
+
+    /**
+     * Push a notification for the messages this delivery stored.
+     *
+     * Runs before any slow work, and it is safe to repeat: only an inbound message whose
+     * notified_at is still null is sent, so a retried webhook never notifies twice and a
+     * delivery that was cut off before it got here is picked up by the next one.
+     *
+     * @param  array<int, int>  $messageIds  the messages of this delivery, created or updated
+     */
+    private function notifyStoredMessages(?WhatsappConversation $conversation, array $messageIds): void
+    {
+        $candidates = array_values(array_filter(array_map('intval', $messageIds)));
+
+        if ($conversation) {
+            /* Messages of this conversation stored in the last half hour that were never
+               notified: the request that stored them died before it reached this point. */
+            $recent = WhatsappMessage::query()
+                ->where('conversation_id', $conversation->id)
+                ->where('direction', 'in')
+                ->whereNull('notified_at')
+                ->where('created_at', '>=', now()->subMinutes(30))
+                ->orderByDesc('id')
+                ->limit(20)
+                ->pluck('id')
+                ->all();
+
+            $candidates = array_merge($candidates, $recent);
+        }
+
+        $candidates = array_values(array_unique($candidates));
+
+        if ($candidates === []) {
+            CrmPushNotificationService::trace('crm.push.notify_skipped', ['reason' => 'nothing_to_notify']);
+
+            return;
+        }
+
+        $pending = WhatsappMessage::query()
+            ->whereIn('id', $candidates)
+            ->where('direction', 'in')
+            ->whereNull('notified_at')
+            ->orderBy('id')
+            ->pluck('id')
+            ->map(static fn ($id) => (int) $id)
+            ->all();
+
+        if ($pending === []) {
+            CrmPushNotificationService::trace('crm.push.notify_skipped', [
+                'reason' => 'already_notified',
+                'candidate_ids' => $candidates,
+            ]);
+
+            return;
+        }
+
+        try {
+            $result = app(CrmPushNotificationService::class)->notifyIncomingMessages($pending);
+        } catch (\Throwable $exception) {
+            CrmPushNotificationService::trace('crm.push.notify_failed', [
+                'error' => $exception->getMessage(),
+                'exception' => $exception::class,
+                'message_ids' => $pending,
+            ]);
+
+            return;
+        }
+
+        $handled = array_values(array_intersect($pending, $result['notified_ids'] ?? []));
+
+        if ($handled === []) {
+            CrmPushNotificationService::trace('crm.push.notify_unhandled', [
+                'message_ids' => $pending,
+                'skipped' => $result['skipped'] ?? null,
+            ]);
+
+            return;
+        }
+
+        WhatsappMessage::query()
+            ->whereIn('id', $handled)
+            ->whereNull('notified_at')
+            ->update(['notified_at' => now()]);
+
+        CrmPushNotificationService::trace('crm.push.notified_marked', ['message_ids' => $handled]);
     }
 
     protected function emptyWebhookResult(): array
