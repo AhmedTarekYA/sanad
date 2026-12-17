@@ -29,6 +29,7 @@ class WhatsappChatSendRequest extends MainRequest
                     ->where(fn ($query) => $query->where('crm_user_id', $userId)->where('is_active', true)),
             ],
             'reply_to_wamid' => ['nullable', 'string', 'max:255'],
+            'client_id' => ['nullable', 'string', 'max:64'],
         ];
     }
 }

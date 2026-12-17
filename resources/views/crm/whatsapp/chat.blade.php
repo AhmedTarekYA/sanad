@@ -6453,6 +6453,13 @@
                     });
             }
 
+            function messageClientId(item) {
+                if (!item) return '';
+                const raw = item.raw;
+                if (raw && typeof raw === 'object' && raw.client_id) return String(raw.client_id);
+                return item.client_id ? String(item.client_id) : '';
+            }
+
             function mergeMessages(existing, incoming) {
                 const byId = {};
                 (existing || []).concat(incoming || []).forEach(function (item) {
@@ -6463,8 +6470,16 @@
                 const confirmedWamids = new Set(items.filter(function (item) {
                     return !item.__temp && item.wamid;
                 }).map(function (item) { return String(item.wamid); }));
+                // The server keeps the client id we sent with the message, so a message
+                // it has already saved replaces the optimistic copy even when the send
+                // response is still in flight (the 3s poll can beat it).
+                const confirmedClientIds = new Set(items.filter(function (item) {
+                    return !item.__temp;
+                }).map(messageClientId).filter(Boolean));
                 return items.filter(function (item) {
-                    return !(item.__temp && item.wamid && confirmedWamids.has(String(item.wamid)));
+                    if (item.__temp && item.wamid && confirmedWamids.has(String(item.wamid))) return false;
+                    if (item.__temp && item.client_id && confirmedClientIds.has(String(item.client_id))) return false;
+                    return true;
                 }).sort(function (a, b) {
                     if (!!a.__temp !== !!b.__temp) return a.__temp ? -1 : 1;
                     if (a.__temp && b.__temp) return new Date(b.created_at) - new Date(a.created_at);
@@ -7134,7 +7149,7 @@
             });
             window.setInterval(renderServiceWindow, 1000);
 
-            function sendMessageAjax(text, quickReplyId = null) {
+            function sendMessageAjax(text, quickReplyId = null, clientId = null) {
                 if (!ensureReplyWindow()) return $.Deferred().reject({ responseJSON: { message: serviceWindow ? windowText.closed_error : windowText.checking } }).promise();
                 if (!sendMessageUrl || activeConversationId === null) return $.Deferred().reject().promise();
                 const toInput = document.querySelector('form.wb-composer-form input[name="to"]');
@@ -7146,7 +7161,7 @@
                 return $.ajax({
                     url: sendMessageUrl,
                     type: 'POST',
-                    data: { account_id: selectedAccountId, to: to, message: body, reply_to_wamid: replyTo, quick_reply_id: quickReplyId }
+                    data: { account_id: selectedAccountId, to: to, message: body, reply_to_wamid: replyTo, quick_reply_id: quickReplyId, client_id: clientId || undefined }
                 });
             }
 
@@ -8414,8 +8429,10 @@
                     setSendButtonLoading(true);
                     const requestedConversationId = activeConversationId;
                     const sentReplyToWamid = currentReplyToWamid;
+                    const clientId = 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
                     const optimisticMessage = {
                         id: 'temp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+                        client_id: clientId,
                         conversation_id: requestedConversationId,
                         direction: 'out',
                         type: 'text',
@@ -8428,7 +8445,7 @@
                     upsertOptimisticMessage(optimisticMessage);
                     const box = document.querySelector('.wb-messages');
                     if (box) box.scrollTop = box.scrollHeight;
-                    const request = sendMessageAjax(text);
+                    const request = sendMessageAjax(text, null, clientId);
                     input.value = '';
                     input.dispatchEvent(new Event('input', { bubbles: true }));
                     request

@@ -93,6 +93,7 @@ class WhatsappChatController extends Controller
         $validated = $request->validated();
 
         $replyToWamid = trim((string) ($validated['reply_to_wamid'] ?? '')) ?: null;
+        $clientId = trim((string) ($validated['client_id'] ?? '')) ?: null;
 
         try {
             $result = $service->sendTextMessage(
@@ -103,6 +104,7 @@ class WhatsappChatController extends Controller
                 $replyToWamid,
                 isset($validated['quick_reply_id']) ? (int) $validated['quick_reply_id'] : null,
                 $user->id,
+                $clientId,
             );
         } catch (\Throwable $e) {
             return jsonValid(['message' => [$e->getMessage()]], $e->getMessage());

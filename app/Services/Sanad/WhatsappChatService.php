@@ -87,6 +87,7 @@ class WhatsappChatService extends MainService
         ?string $replyToWamid = null,
         ?int $quickReplyId = null,
         ?int $senderCrmUserId = null,
+        ?string $clientId = null,
     ): array {
         $toNormalized = $this->normalizeWaId($to) ?: $to;
         $settings = $this->resolveActiveSetting($crmUserId, $accountId);
@@ -118,7 +119,7 @@ class WhatsappChatService extends MainService
             $result['reply_to_message_id'] = $replyToWamid;
         }
 
-        $this->storeOutgoingMessage($crmUserId, $toNormalized, 'text', $body, $result, $settings, $senderCrmUserId);
+        $this->storeOutgoingMessage($crmUserId, $toNormalized, 'text', $body, $result, $settings, $senderCrmUserId, $clientId);
 
         if ($quickReplyId !== null) {
             $this->quickReplyService->recordUsage($crmUserId, $quickReplyId);
@@ -671,6 +672,7 @@ class WhatsappChatService extends MainService
         array $apiResult,
         WhatsappBusinessSetting $settings,
         ?int $senderCrmUserId = null,
+        ?string $clientId = null,
     ): void {
         $toNormalized = $this->normalizeWaId($to) ?: $to;
 
@@ -681,6 +683,10 @@ class WhatsappChatService extends MainService
         ]);
 
         $wamid = Arr::get($apiResult, 'messages.0.id');
+
+        if ($clientId !== null && $clientId !== '') {
+            $apiResult['client_id'] = $clientId;
+        }
 
         $attributes = [
             'conversation_id' => $conversation->id,
