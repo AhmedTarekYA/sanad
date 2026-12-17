@@ -2115,50 +2115,52 @@
             background: rgba(0, 0, 0, 0.06);
         }
 
+        /* Quoted reply inside a bubble, WhatsApp style: a coloured bar on the
+           leading edge, the sender name in that colour on one line, then up to two
+           lines of the quoted content. The block takes the bubble's own tint, a
+           shade darker. */
         .wb-reply-quote {
+            position: relative;
             display: block;
-            border-inline-start: 3px solid var(--wb-green);
-            background: rgba(74, 92, 255, 0.08);
-            border-radius: 8px;
-            padding: 7px 10px;
-            margin-bottom: 8px;
+            max-width: 100%;
+            margin-bottom: 6px;
+            padding-block: 5px;
+            padding-inline: 12px 9px;
+            border-radius: 6px;
+            background: rgba(17, 27, 33, 0.07);
             cursor: pointer;
+            overflow: hidden;
+            text-align: start;
             transition: background .15s ease;
         }
 
+        .wb-reply-quote::before {
+            content: '';
+            position: absolute;
+            inset-block: 0;
+            inset-inline-start: 0;
+            width: 4px;
+            background: var(--wb-quote-accent, #4a5cff);
+        }
+
         .wb-reply-quote:hover {
-            background: rgba(74, 92, 255, 0.15);
-        }
-
-        .wb-msg--out .wb-reply-quote {
-            background: rgba(255, 255, 255, 0.55);
-            border-inline-start-color: var(--wb-green-dark);
-        }
-
-        .wb-msg--out .wb-reply-quote:hover {
-            background: rgba(255, 255, 255, 0.78);
+            background: rgba(17, 27, 33, 0.11);
         }
 
         .wb-reply-quote-title {
-            display: flex;
-            align-items: center;
-            gap: 5px;
             font-size: 12px;
             font-weight: 700;
-            line-height: 1.2;
-            color: var(--wb-green-dark);
-            margin-bottom: 3px;
-        }
-
-        .wb-reply-quote-title i {
-            font-size: 10px;
-            opacity: .75;
+            line-height: 1.3;
+            color: var(--wb-quote-accent, #4a5cff);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         .wb-reply-quote-body {
             font-size: 12.5px;
-            line-height: 1.4;
-            color: rgba(0, 0, 0, 0.65);
+            line-height: 1.35;
+            color: rgba(0, 0, 0, 0.62);
             display: -webkit-box;
             -webkit-line-clamp: 2;
             -webkit-box-orient: vertical;
@@ -2166,24 +2168,38 @@
             word-break: break-word;
         }
 
+        .wb-reply-quote-body.is-deleted {
+            font-style: italic;
+        }
+
+        .wb-msg--out .wb-reply-quote {
+            --wb-quote-accent: #e2e6ff;
+            background: rgba(0, 0, 0, 0.16);
+        }
+
+        .wb-msg--out .wb-reply-quote:hover {
+            background: rgba(0, 0, 0, 0.22);
+        }
+
+        .wb-msg--out .wb-reply-quote-body {
+            color: rgba(255, 255, 255, 0.86);
+        }
+
         [data-pc-theme="dark"] .wb-reply-quote {
-            background: rgba(255, 255, 255, 0.07);
+            background: rgba(255, 255, 255, 0.08);
         }
 
         [data-pc-theme="dark"] .wb-reply-quote-title {
-            color: #9db0ff;
+            color: var(--wb-quote-accent, #9db0ff);
         }
 
         [data-pc-theme="dark"] .wb-reply-quote-body {
-            color: rgba(255, 255, 255, 0.82);
+            color: rgba(255, 255, 255, 0.78);
         }
 
         [data-pc-theme="dark"] .wb-msg--out .wb-reply-quote {
+            --wb-quote-accent: #eef1ff;
             background: rgba(255, 255, 255, 0.18);
-        }
-
-        [data-pc-theme="dark"] .wb-msg--out .wb-reply-quote-title {
-            color: #ffffff;
         }
 
         .wb-send-btn {
@@ -6181,6 +6197,23 @@
                 return '<span class="' + className + '" title="' + escapeHtml(label) + '"><span class="wb-status-icon" aria-hidden="true">' + icon + '</span><span class="wb-status-label">' + escapeHtml(label) + '</span></span>';
             }
 
+            // What the quoted block shows for the original: its text, a media label or
+            // caption, or the deleted marker.
+            function replyPreviewText(msg) {
+                const ar = currentLocale.indexOf('ar') === 0;
+                if (!msg) return ar ? 'الرسالة الأصلية غير متاحة' : 'Original message is not available';
+                const status = msg.message_status ? String(msg.message_status).trim().toLowerCase() : '';
+                if (status === 'deleted') return ar ? 'تم حذف هذه الرسالة' : 'This message was deleted';
+                const type = msg.type ? String(msg.type).trim().toLowerCase() : 'text';
+                const body = msg.body ? String(msg.body).trim() : '';
+                if (type === 'text' || type === '') return body || (ar ? 'رسالة' : 'Message');
+                return body || mediaPreviewLabel(type);
+            }
+
+            function isDeletedMessage(msg) {
+                return !!msg && msg.message_status && String(msg.message_status).trim().toLowerCase() === 'deleted';
+            }
+
             function mediaPreviewLabel(type) {
                 const v = type ? String(type).trim().toLowerCase() : 'text';
                 if (v === 'image') return currentLocale.indexOf('ar') === 0 ? 'صورة' : 'Image';
@@ -6412,14 +6445,10 @@
                                     ? (currentLocale.indexOf('ar') === 0 ? 'أنت' : 'You')
                                     : (currentLocale.indexOf('ar') === 0 ? 'العميل' : 'Customer'))
                                 : (currentLocale.indexOf('ar') === 0 ? 'رسالة' : 'Message');
-                            const preview = replied
-                                ? (replied.type && String(replied.type).trim().toLowerCase() !== 'text'
-                                    ? mediaPreviewLabel(replied.type)
-                                    : (replied.body ? String(replied.body) : ''))
-                                : (currentLocale.indexOf('ar') === 0 ? 'الرسالة الأصلية غير متاحة' : 'Original message is not available');
-                            html += '<div class="wb-reply-quote" data-action="jump" data-target-wamid="' + escapeHtml(replyToWamid) + '">';
-                            html += '<div class="wb-reply-quote-title"><i class="fal fa-reply" aria-hidden="true"></i><span>' + escapeHtml(title) + '</span></div>';
-                            html += '<div class="wb-reply-quote-body">' + escapeHtml(preview) + '</div>';
+                            const preview = replyPreviewText(replied);
+                            html += '<div class="wb-reply-quote" data-action="jump" data-target-wamid="' + escapeHtml(replyToWamid) + '" role="button" tabindex="0">';
+                            html += '<div class="wb-reply-quote-title">' + escapeHtml(title) + '</div>';
+                            html += '<div class="wb-reply-quote-body' + (isDeletedMessage(replied) ? ' is-deleted' : '') + '">' + escapeHtml(preview) + '</div>';
                             html += '</div>';
                         }
                         if (label) {
@@ -7739,6 +7768,16 @@
                                 showErrorDialog(msg);
                             });
                     }
+                });
+
+                // The quoted block is a div, so give it the keyboard behaviour a
+                // button would have.
+                box.addEventListener('keydown', function (e) {
+                    if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+                    const target = e.target && e.target.closest ? e.target.closest('[data-action="jump"]') : null;
+                    if (!target) return;
+                    e.preventDefault();
+                    target.click();
                 });
             }
 
