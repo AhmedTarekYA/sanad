@@ -3943,7 +3943,8 @@
             align-items: center;
             gap: 8px;
             padding: 0 6px 6px;
-            flex-wrap: wrap;
+            flex-wrap: nowrap;
+            max-width: 100%;
         }
 
         #whats-chat-root .wb-msg--out .wb-msg-head {
@@ -3952,6 +3953,10 @@
 
         #whats-chat-root .wb-msg-sender {
             max-width: none;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
             font-size: 13px;
             font-weight: 700;
             color: #1f2a3d;
@@ -4565,6 +4570,17 @@
             #whats-chat-root .wb-msg:hover .wb-message-reply,
             #whats-chat-root .wb-msg:focus-within .wb-message-reply {
                 opacity: 1;
+            }
+        }
+
+        /* Touch screens: the reply control is not in the layout at all until the
+           message is long-pressed, so it can never push a message row open. */
+        @media (hover: none), (pointer: coarse) {
+            #whats-chat-root .wb-message-reply {
+                display: none;
+            }
+            #whats-chat-root .wb-msg.is-actions-open .wb-message-reply {
+                display: inline-flex;
             }
         }
 
@@ -7658,7 +7674,10 @@
                 if (!box) return;
                 box.addEventListener('click', function (e) {
                     const target = e.target && e.target.closest ? e.target.closest('[data-action]') : null;
-                    if (!target) return;
+                    if (!target) {
+                        closeMessageActions();
+                        return;
+                    }
                     const action = target.getAttribute('data-action');
                     if (action === 'view-image') {
                         const image = target.querySelector('img');
@@ -7691,6 +7710,7 @@
                         } : null);
                         if (!msg) return;
                         setReplyToMessage(msg);
+                        closeMessageActions();
                         return;
                     }
                     if (action === 'share') {
@@ -7779,6 +7799,43 @@
                     e.preventDefault();
                     target.click();
                 });
+
+                // Touch: a long press reveals that message's reply control. It is out
+                // of the layout until then, so no message row is ever pushed open.
+                let longPressTimer = null;
+                let longPressRow = null;
+
+                function closeMessageActions() {
+                    const open = box.querySelectorAll('.wb-msg.is-actions-open');
+                    for (let i = 0; i < open.length; i++) open[i].classList.remove('is-actions-open');
+                }
+
+                function cancelLongPress() {
+                    if (longPressTimer) {
+                        window.clearTimeout(longPressTimer);
+                        longPressTimer = null;
+                    }
+                    longPressRow = null;
+                }
+
+                box.addEventListener('touchstart', function (e) {
+                    const row = e.target && e.target.closest ? e.target.closest('.wb-msg') : null;
+                    if (!row) return;
+                    cancelLongPress();
+                    closeMessageActions();
+                    longPressRow = row;
+                    longPressTimer = window.setTimeout(function () {
+                        longPressTimer = null;
+                        if (longPressRow === row) row.classList.add('is-actions-open');
+                    }, 420);
+                }, { passive: true });
+
+                box.addEventListener('touchmove', cancelLongPress, { passive: true });
+                box.addEventListener('touchcancel', cancelLongPress, { passive: true });
+                box.addEventListener('touchend', function () {
+                    // A short tap cancels; a press that already opened the control keeps it.
+                    if (longPressTimer) cancelLongPress();
+                }, { passive: true });
             }
 
             function upsertOptimisticMessage(message) {

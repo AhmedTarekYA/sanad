@@ -135,10 +135,32 @@
 
     function start() {
         if ('serviceWorker' in navigator) {
+            var reloadingForNewWorker = false;
+            var hadController = !!navigator.serviceWorker.controller;
+
             window.addEventListener('load', function () {
-                navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {
+                navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).then(function (registration) {
+                    /* An installed app can sit suspended for days, so look for a new
+                       deploy on every launch and whenever it comes back to the front. */
+                    registration.update();
+                    document.addEventListener('visibilitychange', function () {
+                        if (document.visibilityState === 'visible') {
+                            registration.update();
+                        }
+                    });
+                }).catch(function () {
                     /* older browsers and private mode: the CRM keeps working without it */
                 });
+            });
+
+            /* A new worker took over: reload once so the page, its inline styles and
+               its scripts all come from the new deploy instead of the old document. */
+            navigator.serviceWorker.addEventListener('controllerchange', function () {
+                if (!hadController || reloadingForNewWorker) {
+                    return;
+                }
+                reloadingForNewWorker = true;
+                window.location.reload();
             });
         }
 

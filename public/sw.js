@@ -8,7 +8,7 @@
  * API responses and every non-GET request always go straight to the network.
  * A navigation that fails offline gets the offline page instead of a cached copy.
  */
-const CACHE_VERSION = 'crm-static-v1';
+const CACHE_VERSION = 'crm-static-v2';
 const OFFLINE_URL = '/crm/offline.html';
 const PRECACHE_URLS = [
     OFFLINE_URL,
@@ -59,10 +59,10 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    /* Pages: network only, with the offline page as the fallback. */
+    /* Pages: always revalidated with the server, with the offline page as the fallback. */
     if (request.mode === 'navigate') {
         event.respondWith(
-            fetch(request).catch(() =>
+            fetch(request, { cache: 'no-cache' }).catch(() =>
                 caches.match(OFFLINE_URL).then((cached) => cached || Response.error())
             )
         );
@@ -73,20 +73,23 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
+    /* Static assets: serve the cached copy and refresh it in the background, so a
+       new deploy lands on the next load instead of being cached forever. */
     event.respondWith(
-        caches.match(request).then((cached) => {
-            if (cached) {
-                return cached;
-            }
+        caches.open(CACHE_VERSION).then((cache) =>
+            cache.match(request).then((cached) => {
+                const network = fetch(request)
+                    .then((response) => {
+                        if (response && response.ok && response.type === 'basic') {
+                            cache.put(request, response.clone());
+                        }
 
-            return fetch(request).then((response) => {
-                if (response && response.ok && response.type === 'basic') {
-                    const copy = response.clone();
-                    caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
-                }
+                        return response;
+                    })
+                    .catch(() => cached || Response.error());
 
-                return response;
-            });
-        })
+                return cached || network;
+            })
+        )
     );
 });
