@@ -50,6 +50,24 @@ class CrmPushTokenController extends Controller
         return response()->json(['status' => 'ok']);
     }
 
+    /** What the self-check needs to know about this user's registered devices. */
+    public function status(CrmPushNotificationService $push): JsonResponse
+    {
+        $user = Auth::guard('crm')->user();
+
+        $tokens = CrmPushToken::query()
+            ->where('crm_user_id', $user->id)
+            ->get(['id', 'created_at']);
+
+        $newest = $tokens->sortByDesc('created_at')->first();
+
+        return response()->json([
+            'devices' => $tokens->count(),
+            'registered_at' => $newest && $newest->created_at ? $newest->created_at->toIso8601String() : null,
+            'configured' => $push->available(),
+        ]);
+    }
+
     public function test(CrmPushNotificationService $push): JsonResponse
     {
         if (! $push->available()) {

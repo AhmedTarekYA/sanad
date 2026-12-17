@@ -29,6 +29,7 @@
     var disableItem = menu.querySelector('[data-crm-push-disable]');
     var dot = button.querySelector('[data-crm-push-dot]');
     var gate = document.querySelector('[data-crm-push-prompt]');
+    var check = document.querySelector('[data-crm-push-check]');
     var messaging = null;
 
     /* Temporary debug trail. Silent unless the page is opened with ?pushdebug=1 or the
@@ -106,7 +107,7 @@
                 Accept: 'application/json',
                 'X-CSRF-TOKEN': csrfToken()
             },
-            body: JSON.stringify(body || {})
+            body: method === 'GET' ? undefined : JSON.stringify(body || {})
         }).then(function (response) {
             return response.text().then(function (text) {
                 var parsed = null;
@@ -144,8 +145,10 @@
         try {
             if (token) {
                 window.localStorage.setItem(STORAGE_KEY, token);
+                window.localStorage.setItem(STORAGE_KEY + '-at', new Date().toISOString());
             } else {
                 window.localStorage.removeItem(STORAGE_KEY);
+                window.localStorage.removeItem(STORAGE_KEY + '-at');
             }
         } catch (error) {
             /* private mode: the token still works for this visit */
@@ -559,6 +562,181 @@
         document.body.classList.remove('crm-push-gate');
     }
 
+    function yesNo(value) {
+        return value ? copy('yes', 'yes') : copy('no', 'no');
+    }
+
+    function checkRow(key) {
+        return check ? check.querySelector('[data-check-row="' + key + '"]') : null;
+    }
+
+    function setCheckRow(key, state, value) {
+        var row = checkRow(key);
+
+        if (!row) {
+            return;
+        }
+
+        row.setAttribute('data-state', state);
+
+        var mark = row.querySelector('[data-check-mark]');
+        if (mark) {
+            mark.textContent = state === 'pass' ? '\u2713' : state === 'fail' ? '\u2717' : state === 'warn' ? '!' : '\u2026';
+        }
+
+        var text = row.querySelector('[data-check-value]');
+        if (text) {
+            text.textContent = value;
+        }
+    }
+
+    function storedAt() {
+        try {
+            var at = window.localStorage.getItem(STORAGE_KEY + '-at');
+
+            return at ? new Date(at).toLocaleString() : '';
+        } catch (error) {
+            return '';
+        }
+    }
+
+    /* The seven checks behind «تحقق من الإشعارات». Each row gets a mark and one factual line,
+       so a screenshot of the dialog says exactly which step fails on that device. */
+    function runChecks() {
+        if (!check) {
+            return;
+        }
+
+        debug('running the self check');
+
+        var installed = isInstalled();
+        if (installed) {
+            setCheckRow('installed', 'pass', copy('installed', 'Installed'));
+        } else if (isIos()) {
+            setCheckRow('installed', 'fail', copy('not_installed', 'Not installed'));
+        } else {
+            setCheckRow('installed', 'warn', copy('not_required', 'Not required on this browser'));
+        }
+
+        var hasNotification = 'Notification' in window;
+        var hasPush = !!window.PushManager;
+        var hasWorker = 'serviceWorker' in navigator;
+        setCheckRow('support', hasNotification && hasPush && hasWorker ? 'pass' : 'fail',
+            'Notification: ' + yesNo(hasNotification) + ' | Push: ' + yesNo(hasPush) + ' | Service Worker: ' + yesNo(hasWorker));
+
+        var permission = hasNotification ? window.Notification.permission : 'none';
+        var permissionText = permission === 'granted'
+            ? copy('granted', 'granted')
+            : permission === 'denied'
+                ? copy('denied', 'denied')
+                : copy('not_asked', 'not asked yet');
+        setCheckRow('permission', permission === 'granted' ? 'pass' : 'fail', permissionText);
+
+        if (hasWorker && typeof navigator.serviceWorker.getRegistration === 'function') {
+            navigator.serviceWorker.getRegistration().then(function (registration) {
+                var worker = registration ? (registration.active || registration.waiting || registration.installing) : null;
+
+                if (!worker || !worker.scriptURL) {
+                    setCheckRow('worker', 'fail', copy('no', 'No'));
+
+                    return;
+                }
+
+                var isNewWorker = worker.scriptURL.indexOf('/service-worker.js') !== -1;
+                var controller = navigator.serviceWorker.controller;
+                var controls = !!(controller && controller.scriptURL === worker.scriptURL);
+
+                setCheckRow('worker', isNewWorker && controls ? 'pass' : isNewWorker ? 'warn' : 'fail',
+                    worker.scriptURL + ' - ' + (controls
+                        ? copy('worker_controls', 'and it controls this page')
+                        : copy('worker_not_controls', 'but it does not control this page yet')));
+            }).catch(function (error) {
+                setCheckRow('worker', 'fail', (error && error.message) || copy('no', 'No'));
+            });
+        } else {
+            setCheckRow('worker', 'fail', copy('no', 'No'));
+        }
+
+        var token = storedToken();
+        setCheckRow('token', token ? 'pass' : 'fail', token
+            ? shortToken(token) + (storedAt() ? ' - ' + storedAt() : '')
+            : copy('no_token', 'no token on this device'));
+
+        request(cfg.urls.status, 'GET')
+            .then(function (result) {
+                var devices = result && typeof result.devices === 'number' ? result.devices : 0;
+
+                setCheckRow('devices', devices > 0 ? 'pass' : 'fail', devices > 0
+                    ? String(devices) + (result.registered_at ? ' - ' + result.registered_at : '')
+                    : copy('no_devices_registered', 'no device is registered'));
+            })
+            .catch(function (error) {
+                setCheckRow('devices', 'fail', (error && error.message) || '');
+            });
+
+        setCheckRow('test', 'pending', copy('not_tried', 'not tried yet'));
+
+        var raw = check.querySelector('[data-crm-push-check-raw]');
+        if (raw) {
+            raw.hidden = true;
+            raw.textContent = '';
+        }
+    }
+
+    function runCheckTest() {
+        if (!check) {
+            return;
+        }
+
+        var raw = check.querySelector('[data-crm-push-check-raw]');
+        setCheckRow('test', 'pending', copy('sending', 'sending...'));
+
+        request(cfg.urls.test, 'POST', {})
+            .then(function (result) {
+                var devices = result && typeof result.devices === 'number' ? result.devices : 0;
+                var sent = result && typeof result.sent === 'number' ? result.sent : 0;
+                var failed = result && typeof result.failed === 'number' ? result.failed : 0;
+                var state = sent > 0 && failed === 0 ? 'pass' : sent > 0 ? 'warn' : 'fail';
+                var line = 'devices: ' + devices + ' | sent: ' + sent + ' | failed: ' + failed;
+
+                if (result && result.errors && result.errors.length) {
+                    line += ' | ' + result.errors.map(function (error) {
+                        return (error.code || '') + ': ' + (error.message || '');
+                    }).join(' ; ');
+                }
+
+                setCheckRow('test', state, line);
+
+                if (raw) {
+                    raw.hidden = false;
+                    raw.textContent = JSON.stringify(result, null, 2);
+                }
+            })
+            .catch(function (error) {
+                setCheckRow('test', 'fail', (error && error.message) || '');
+
+                if (raw) {
+                    raw.hidden = false;
+                    raw.textContent = JSON.stringify(error && error.body ? error.body : { message: error && error.message }, null, 2);
+                }
+            });
+    }
+
+    function openCheck() {
+        if (!check) {
+            return;
+        }
+
+        check.hidden = false;
+        runChecks();
+    }
+
+    function closeCheck() {
+        if (check) {
+            check.hidden = true;
+        }
+    }
+
     function logEnvironment() {
         if (!DEBUG) {
             return;
@@ -647,6 +825,38 @@
                 event.preventDefault();
                 hideGate();
             });
+        }
+    }
+
+    document.addEventListener('click', function (event) {
+        var target = event.target;
+
+        if (target && target.closest && target.closest('[data-crm-push-check-open]')) {
+            event.preventDefault();
+            openCheck();
+        }
+    });
+
+    if (check) {
+        check.addEventListener('click', function (event) {
+            if (event.target === check) {
+                closeCheck();
+            }
+        });
+
+        var checkClose = check.querySelector('[data-crm-push-check-close]');
+        if (checkClose) {
+            checkClose.addEventListener('click', closeCheck);
+        }
+
+        var checkTest = check.querySelector('[data-crm-push-check-test]');
+        if (checkTest) {
+            checkTest.addEventListener('click', runCheckTest);
+        }
+
+        var checkRerun = check.querySelector('[data-crm-push-check-rerun]');
+        if (checkRerun) {
+            checkRerun.addEventListener('click', runChecks);
         }
     }
 

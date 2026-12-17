@@ -171,6 +171,7 @@ Route::domain(config('app.crm_domain'))->name('crm.')->middleware(SetCrmLocale::
         Route::post('/push-tokens', [CrmPushTokenController::class, 'store'])->name('push_tokens.store');
         Route::delete('/push-tokens', [CrmPushTokenController::class, 'destroy'])->name('push_tokens.destroy');
         Route::post('/push-tokens/test', [CrmPushTokenController::class, 'test'])->name('push_tokens.test');
+        Route::get('/push-tokens/status', [CrmPushTokenController::class, 'status'])->name('push_tokens.status');
     });
 
     Route::get('/whatsapp/webhook', [WhatsappWebhookController::class, 'verify'])->name('whatsapp.webhook.verify');

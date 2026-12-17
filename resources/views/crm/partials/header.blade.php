@@ -49,6 +49,7 @@
                             <button type="button" class="dropdown-item border-0 bg-transparent w-100 text-start" data-crm-push-enable><i class="far fa-bell" aria-hidden="true"></i>{{ __('Enable notifications') }}</button>
                             <button type="button" class="dropdown-item border-0 bg-transparent w-100 text-start" data-crm-push-test hidden><i class="far fa-paper-plane" aria-hidden="true"></i>{{ __('Send test notification') }}</button>
                             <button type="button" class="dropdown-item border-0 bg-transparent w-100 text-start text-danger" data-crm-push-disable hidden><i class="fas fa-bell-slash" aria-hidden="true"></i>{{ __('Turn off notifications') }}</button>
+                            <button type="button" class="dropdown-item border-0 bg-transparent w-100 text-start" data-crm-push-check-open><i class="fas fa-check-circle" aria-hidden="true"></i>{{ __('Verify notifications') }}</button>
                         </div>
                     </li>
                 @endif
