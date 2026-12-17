@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CRM\CrmAiAssistantController;
+use App\Http\Controllers\CRM\CrmAppScriptController;
 use App\Http\Controllers\CRM\CrmAuthController;
 use App\Http\Controllers\CRM\CrmDashboardController;
 use App\Http\Controllers\CRM\CrmOffersController;
@@ -153,6 +154,11 @@ Route::domain(config('app.crm_domain'))->name('crm.')->middleware(SetCrmLocale::
 
     /* Push notifications (Firebase Cloud Messaging). The service worker imports this
        script to learn the public Firebase web config; it holds no secrets. */
+    /* The CRM scripts, served from resources/crm/ with no-store: the host CDN caches
+       public files for a week and ignores query strings, so a public copy can go stale. */
+    Route::get('/crm-pwa.js', [CrmAppScriptController::class, 'pwa'])->name('app_pwa_script');
+    Route::get('/crm-push.js', [CrmAppScriptController::class, 'push'])->name('app_push_script');
+
     Route::get('/firebase-sw-config.js', [CrmPushTokenController::class, 'serviceWorkerConfig'])->name('firebase_sw_config');
 
     /* The service worker itself, served by the app so every domain gets the current copy

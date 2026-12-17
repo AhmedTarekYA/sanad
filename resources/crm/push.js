@@ -7,8 +7,9 @@
  *
  * The bell in the header asks the browser for permission, gets an FCM device token for
  * this browser or installed app, and hands it to the server. The server sends the
- * notification when a new WhatsApp message arrives; the service worker (public/sw.js)
- * shows it, and tapping it opens that conversation.
+ * notification when a new WhatsApp message arrives; the service worker
+ * (resources/views/crm/service-worker.blade.php, served at /service-worker.js) shows it,
+ * and tapping it opens that conversation.
  */
 (function () {
     'use strict';

@@ -133,6 +133,50 @@
         hideCard();
     });
 
+    var PUSH_TOKEN_KEY = 'crm-push-token';
+
+    /* Earlier versions registered /sw.js, and the host CDN kept browsers on that old worker
+       for a week. Any registration still pointing at /sw.js is removed before the new one is
+       registered; its push subscription goes with it, so the stored token is cleared and the
+       dashboard asks for notifications again. */
+    function dropStaleWorker() {
+        if (typeof navigator.serviceWorker.getRegistrations !== 'function') {
+            return Promise.resolve();
+        }
+
+        return navigator.serviceWorker.getRegistrations().then(function (registrations) {
+            var stale = registrations.filter(function (registration) {
+                var worker = registration.active || registration.waiting || registration.installing;
+
+                if (!worker || !worker.scriptURL) {
+                    return false;
+                }
+
+                try {
+                    return new URL(worker.scriptURL).pathname === '/sw.js';
+                } catch (error) {
+                    return worker.scriptURL.indexOf('/sw.js') !== -1;
+                }
+            });
+
+            if (!stale.length) {
+                return null;
+            }
+
+            return Promise.all(stale.map(function (registration) {
+                return registration.unregister();
+            })).then(function () {
+                try {
+                    window.localStorage.removeItem(PUSH_TOKEN_KEY);
+                } catch (error) {
+                    /* private mode: the token is dead anyway, the gate will ask again */
+                }
+            });
+        }).catch(function () {
+            /* nothing to clean up */
+        });
+    }
+
     function start() {
         if ('serviceWorker' in navigator) {
             var reloadingForNewWorker = false;
@@ -141,7 +185,9 @@
             window.addEventListener('load', function () {
                 /* Served by the app (route crm.service_worker), not from public/: the host
                    caches public files for a week, and an old worker silently drops pushes. */
-                navigator.serviceWorker.register('/service-worker.js', { scope: '/', updateViaCache: 'none' }).then(function (registration) {
+                dropStaleWorker().then(function () {
+                    return navigator.serviceWorker.register('/service-worker.js', { scope: '/', updateViaCache: 'none' });
+                }).then(function (registration) {
                     /* An installed app can sit suspended for days, so look for a new
                        deploy on every launch and whenever it comes back to the front. */
                     registration.update();
