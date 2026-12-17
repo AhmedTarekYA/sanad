@@ -11,6 +11,7 @@
     @include('sanad.layout.inc._css', ['includeFavicon' => false])
     {{-- Font Awesome Pro (Light/Solid/Regular/Brands) for the CRM area only --}}
     <link rel="stylesheet" href="{{ asset('admin/assets/css/fontawesome.min.css') }}">
+    @include('crm.partials.push-notifications')
     @yield('style')
     @include('crm.partials.theme')
     <link rel="stylesheet" href="{{ asset('brand/madacx.css') }}">

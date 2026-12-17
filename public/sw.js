@@ -20,6 +20,33 @@ const PRECACHE_URLS = [
 /* Same-origin path prefixes that only ever hold static assets. */
 const STATIC_PREFIXES = ['/build/', '/brand/', '/crm/icons/', '/admin/assets/', '/light-able/assets/'];
 
+/* ---------------------------------------------------------------------------
+ * Push notifications (Firebase Cloud Messaging).
+ *
+ * The CRM page registers this same worker for the installed app and asks it for a
+ * device token (public/crm/push.js). When Firebase is configured, the server serves
+ * /firebase-sw-config.js with the public web app config, the messaging SDK takes over
+ * showing notifications that arrive while the app is closed or in the background, and
+ * tapping one opens the conversation the server put in its web push link.
+ *
+ * Without Firebase this whole block does nothing and the app keeps working as before.
+ * ------------------------------------------------------------------------- */
+try {
+    importScripts('/firebase-sw-config.js');
+
+    if (self.FIREBASE_WEB_CONFIG && self.FIREBASE_WEB_CONFIG.apiKey) {
+        importScripts(
+            'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js',
+            'https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js'
+        );
+
+        firebase.initializeApp(self.FIREBASE_WEB_CONFIG);
+        firebase.messaging();
+    }
+} catch (error) {
+    /* no push on this deploy, or the CDN is unreachable: the app keeps working */
+}
+
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches

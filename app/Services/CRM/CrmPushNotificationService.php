@@ -1,0 +1,306 @@
+<?php
+
+namespace App\Services\CRM;
+
+use App\Models\CRM\CrmPushToken;
+use App\Models\CRM\CrmUser;
+use App\Models\CRM\WhatsappConversation;
+use App\Models\CRM\WhatsappMessage;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Throwable;
+
+/**
+ * Push notifications for the CRM and the installed app (PWA), through Firebase
+ * Cloud Messaging.
+ *
+ * The browser registers a device token (see public/crm/push.js), the token is stored
+ * per CRM user, and this service sends the FCM HTTP v1 message: a notification, a data
+ * payload, and a web push link to the conversation, so tapping the notification opens
+ * that conversation.
+ *
+ * Everything is optional: when Firebase is not configured, nothing is sent and the
+ * notification button stays hidden.
+ */
+class CrmPushNotificationService
+{
+    private const SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
+
+    private const TOKEN_URL = 'https://oauth2.googleapis.com/token';
+
+    /** True when the server has everything it needs to send. */
+    public function configured(): bool
+    {
+        $credentials = trim((string) config('firebase.credentials'));
+
+        return trim((string) config('firebase.project_id')) !== ''
+            && $credentials !== ''
+            && is_file($credentials);
+    }
+
+    /** True when the browser side also has what it needs, so the button can show. */
+    public function available(): bool
+    {
+        return $this->configured()
+            && trim((string) config('firebase.vapid_key')) !== ''
+            && trim((string) config('firebase.web.apiKey')) !== '';
+    }
+
+    /**
+     * Notify the people who should see new inbound WhatsApp messages.
+     *
+     * @param  array<int, int>  $messageIds  ids of the messages just stored
+     */
+    public function notifyIncomingMessages(array $messageIds): void
+    {
+        if (! $this->configured() || $messageIds === []) {
+            return;
+        }
+
+        $messages = WhatsappMessage::query()
+            ->whereIn('id', $messageIds)
+            ->where('direction', 'in')
+            ->orderBy('id')
+            ->get();
+
+        if ($messages->isEmpty()) {
+            return;
+        }
+
+        foreach ($messages->groupBy('conversation_id') as $conversationId => $group) {
+            $conversation = WhatsappConversation::query()->find($conversationId);
+            if (! $conversation) {
+                continue;
+            }
+
+            $name = trim((string) ($conversation->display_name ?: $conversation->wa_id));
+            $title = $name !== '' ? $name : 'WhatsApp';
+            $body = $this->preview($group->last());
+
+            foreach ($this->targetUserIds($conversation) as $userId) {
+                $this->sendToUser($userId, $title, $body, [
+                    'conversation_id' => (string) $conversation->id,
+                    'url' => $this->conversationUrl($conversation),
+                    'type' => 'whatsapp_message',
+                ]);
+            }
+        }
+    }
+
+    /** Send one notification to every device the user registered. */
+    public function sendToUser(int $crmUserId, string $title, string $body, array $data = []): void
+    {
+        if (! $this->configured()) {
+            return;
+        }
+
+        $tokens = CrmPushToken::query()
+            ->where('crm_user_id', $crmUserId)
+            ->pluck('token')
+            ->filter()
+            ->unique();
+
+        if ($tokens->isEmpty()) {
+            return;
+        }
+
+        $accessToken = $this->accessToken();
+        if ($accessToken === null) {
+            return;
+        }
+
+        foreach ($tokens as $token) {
+            $this->sendToToken((string) $token, $title, $body, $data, $accessToken);
+        }
+    }
+
+    /** @return array<int, int> */
+    private function targetUserIds(WhatsappConversation $conversation): array
+    {
+        $ids = array_values(array_unique(array_filter([
+            (int) ($conversation->assigned_crm_user_id ?? 0),
+            (int) $conversation->crm_user_id,
+        ])));
+
+        if ($ids === []) {
+            return [];
+        }
+
+        return CrmUser::query()
+            ->whereIn('id', $ids)
+            ->where('is_active', true)
+            ->pluck('id')
+            ->map(static fn ($id) => (int) $id)
+            ->all();
+    }
+
+    private function preview(?WhatsappMessage $message): string
+    {
+        if (! $message) {
+            return '';
+        }
+
+        $body = trim((string) $message->body);
+        if ($body !== '') {
+            return mb_strlen($body) > 120 ? mb_substr($body, 0, 117).'...' : $body;
+        }
+
+        $arabic = app()->getLocale() === 'ar';
+        $labels = $arabic
+            ? ['image' => 'صورة', 'video' => 'فيديو', 'audio' => 'رسالة صوتية', 'document' => 'ملف', 'sticker' => 'ملصق']
+            : ['image' => 'Photo', 'video' => 'Video', 'audio' => 'Voice message', 'document' => 'File', 'sticker' => 'Sticker'];
+
+        return $labels[strtolower((string) $message->type)] ?? ($arabic ? 'رسالة جديدة' : 'New message');
+    }
+
+    private function conversationUrl(WhatsappConversation $conversation): string
+    {
+        return $this->baseUrl().route('crm.whatsapp_chat', [], false).'?conversation_id='.$conversation->id;
+    }
+
+    private function baseUrl(): string
+    {
+        $domain = trim((string) config('app.crm_domain'));
+
+        return $domain !== ''
+            ? 'https://'.preg_replace('#^https?://#', '', $domain)
+            : rtrim((string) config('app.url'), '/');
+    }
+
+    private function sendToToken(string $token, string $title, string $body, array $data, string $accessToken): void
+    {
+        $project = (string) config('firebase.project_id');
+        $icon = $this->baseUrl().'/crm/icons/icon-192.png';
+        $link = (string) ($data['url'] ?? $this->baseUrl().route('crm.whatsapp_chat', [], false));
+
+        $payload = [
+            'message' => [
+                'token' => $token,
+                'notification' => [
+                    'title' => $title,
+                    'body' => $body,
+                ],
+                'data' => array_map(static fn ($value) => (string) $value, $data),
+                'webpush' => [
+                    'headers' => ['Urgency' => 'high', 'TTL' => '3600'],
+                    'notification' => [
+                        'icon' => $icon,
+                        'badge' => $icon,
+                        'tag' => 'wa-conversation-'.($data['conversation_id'] ?? ''),
+                        'renotify' => true,
+                    ],
+                    'fcm_options' => ['link' => $link],
+                ],
+            ],
+        ];
+
+        try {
+            $response = Http::withToken($accessToken)
+                ->acceptJson()
+                ->timeout(10)
+                ->post("https://fcm.googleapis.com/v1/projects/{$project}/messages:send", $payload);
+        } catch (Throwable $exception) {
+            Log::warning('crm.push.send_failed', ['error' => $exception->getMessage()]);
+
+            return;
+        }
+
+        if ($response->successful()) {
+            return;
+        }
+
+        $error = $response->json();
+
+        /* A token FCM no longer knows (app removed, permission revoked) is normal: drop it. */
+        if ($this->isDeadToken(is_array($error) ? $error : null)) {
+            CrmPushToken::query()->where('token', $token)->delete();
+
+            return;
+        }
+
+        Log::warning('crm.push.rejected', [
+            'status' => $response->status(),
+            'body' => mb_substr($response->body(), 0, 500),
+        ]);
+    }
+
+    private function isDeadToken(?array $error): bool
+    {
+        $status = $error['error']['status'] ?? null;
+
+        if (in_array($status, ['UNREGISTERED', 'NOT_FOUND'], true)) {
+            return true;
+        }
+
+        return collect($error['error']['details'] ?? [])
+            ->flatMap(static fn ($detail) => $detail['fieldViolations'] ?? [])
+            ->contains(static fn ($violation) => ($violation['field'] ?? '') === 'message.token');
+    }
+
+    private function accessToken(): ?string
+    {
+        $cacheKey = 'crm-push-access-token-'.md5((string) config('firebase.project_id').'|'.(string) config('firebase.credentials'));
+
+        $cached = Cache::get($cacheKey);
+        if (is_string($cached) && $cached !== '') {
+            return $cached;
+        }
+
+        $credentials = json_decode((string) @file_get_contents((string) config('firebase.credentials')), true);
+        if (! is_array($credentials) || empty($credentials['client_email']) || empty($credentials['private_key'])) {
+            Log::warning('crm.push.credentials_invalid', ['path' => config('firebase.credentials')]);
+
+            return null;
+        }
+
+        $issuedAt = time();
+        $header = $this->base64Url((string) json_encode(['alg' => 'RS256', 'typ' => 'JWT']));
+        $claims = $this->base64Url((string) json_encode([
+            'iss' => $credentials['client_email'],
+            'scope' => self::SCOPE,
+            'aud' => self::TOKEN_URL,
+            'iat' => $issuedAt,
+            'exp' => $issuedAt + 3600,
+        ]));
+
+        $signature = '';
+        if (! openssl_sign($header.'.'.$claims, $signature, (string) $credentials['private_key'], OPENSSL_ALGO_SHA256)) {
+            Log::warning('crm.push.sign_failed');
+
+            return null;
+        }
+
+        $assertion = $header.'.'.$claims.'.'.$this->base64Url($signature);
+
+        try {
+            $response = Http::asForm()->timeout(10)->post(self::TOKEN_URL, [
+                'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+                'assertion' => $assertion,
+            ]);
+        } catch (Throwable $exception) {
+            Log::warning('crm.push.token_failed', ['error' => $exception->getMessage()]);
+
+            return null;
+        }
+
+        $accessToken = (string) ($response->json('access_token') ?? '');
+        if (! $response->successful() || $accessToken === '') {
+            Log::warning('crm.push.token_rejected', [
+                'status' => $response->status(),
+                'body' => mb_substr($response->body(), 0, 300),
+            ]);
+
+            return null;
+        }
+
+        Cache::put($cacheKey, $accessToken, now()->addMinutes(50));
+
+        return $accessToken;
+    }
+
+    private function base64Url(string $value): string
+    {
+        return rtrim(strtr(base64_encode($value), '+/', '-_'), '=');
+    }
+}

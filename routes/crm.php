@@ -4,6 +4,7 @@ use App\Http\Controllers\CRM\CrmAiAssistantController;
 use App\Http\Controllers\CRM\CrmAuthController;
 use App\Http\Controllers\CRM\CrmDashboardController;
 use App\Http\Controllers\CRM\CrmOffersController;
+use App\Http\Controllers\CRM\CrmPushTokenController;
 use App\Http\Controllers\CRM\CrmSalesController;
 use App\Http\Controllers\CRM\CrmSubscriptionController;
 use App\Http\Controllers\CRM\CrmTeamMembersController;
@@ -148,6 +149,18 @@ Route::domain(config('app.crm_domain'))->name('crm.')->middleware(SetCrmLocale::
         Route::put('/team/{id}/schedule', [CrmTeamMembersController::class, 'updateSchedule'])->whereNumber('id')->name('team.schedule.update');
 
         Route::post('/logout', [CrmAuthController::class, 'logout'])->name('logout');
+    });
+
+    /* Push notifications (Firebase Cloud Messaging). The service worker imports this
+       script to learn the public Firebase web config; it holds no secrets. */
+    Route::get('/firebase-sw-config.js', [CrmPushTokenController::class, 'serviceWorkerConfig'])->name('firebase_sw_config');
+
+    /* Device registration for the push notifications. Not behind the page permissions:
+       every signed-in CRM user may receive notifications for their own conversations. */
+    Route::middleware(['auth:crm', EnsureCrmSubscriptionIsActive::class])->group(function (): void {
+        Route::post('/push-tokens', [CrmPushTokenController::class, 'store'])->name('push_tokens.store');
+        Route::delete('/push-tokens', [CrmPushTokenController::class, 'destroy'])->name('push_tokens.destroy');
+        Route::post('/push-tokens/test', [CrmPushTokenController::class, 'test'])->name('push_tokens.test');
     });
 
     Route::get('/whatsapp/webhook', [WhatsappWebhookController::class, 'verify'])->name('whatsapp.webhook.verify');

@@ -1389,5 +1389,16 @@
     "crm_team_schedule_time_required": "Please enter :attribute.",
     "crm_team_schedule_time_format": "Please enter :attribute in hours and minutes.",
     "crm_team_schedule_end_after": ":attribute must be after the start time.",
-    "crm_team_name_exists": "A team member with this name already exists. Please use a different name."
+    "crm_team_name_exists": "A team member with this name already exists. Please use a different name.",
+    "Enable notifications": "Enable notifications",
+    "Notifications are off": "Notifications are off",
+    "Notifications are on": "Notifications are on",
+    "Send test notification": "Send test notification",
+    "Turn off notifications": "Turn off notifications",
+    "Notifications are blocked. Allow them from your browser settings for this site.": "Notifications are blocked. Allow them from your browser settings for this site.",
+    "To get notifications on iPhone, add the app to your home screen first.": "To get notifications on iPhone, add the app to your home screen first.",
+    "This browser does not support notifications.": "This browser does not support notifications.",
+    "Could not enable notifications. Try again.": "Could not enable notifications. Try again.",
+    "Sending...": "Sending...",
+    "Test notification sent.": "Test notification sent."
 }

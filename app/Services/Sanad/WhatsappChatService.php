@@ -16,6 +16,7 @@ use App\Models\CRM\WhatsappQuickReply;
 use App\Repositories\Contracts\WhatsappBusinessRepositoryInterface;
 use App\Repositories\CRM\WhatsappConversationRepository;
 use App\Repositories\CRM\WhatsappMessageRepository;
+use App\Services\CRM\CrmPushNotificationService;
 use App\Services\CRM\WhatsappAutoReplyService;
 use App\Services\CRM\WhatsappConversationAssignmentService;
 use App\Services\CRM\WhatsappReplySuggestionService;
@@ -583,6 +584,19 @@ class WhatsappChatService extends MainService
         $aiReplyQueued = $this->autoReplies->enqueue($created);
         if ($newInboundCount > 0 && $conversation && ! $aiReplyQueued) {
             $awayReplySent = $this->sendAwayReplyIfNeeded($crmUserId, $conversation, $settings);
+        }
+
+        /* Tell the CRM users about the new messages after the response has gone back to
+           WhatsApp, so a slow push never delays the webhook. */
+        if (! empty($created)) {
+            $createdMessageIds = array_values(array_unique($created));
+            dispatch(function () use ($createdMessageIds): void {
+                try {
+                    app(CrmPushNotificationService::class)->notifyIncomingMessages($createdMessageIds);
+                } catch (\Throwable $exception) {
+                    Log::warning('crm.push.notify_failed', ['error' => $exception->getMessage()]);
+                }
+            })->afterResponse();
         }
 
         return [

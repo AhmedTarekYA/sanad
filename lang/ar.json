@@ -1390,5 +1390,16 @@
     "crm_team_schedule_time_required": "يرجى إدخال :attribute.",
     "crm_team_schedule_time_format": "يرجى إدخال :attribute بصيغة ساعة ودقيقة.",
     "crm_team_schedule_end_after": "يجب أن يكون :attribute بعد وقت البدء.",
-    "crm_team_name_exists": "يوجد عضو في الفريق بهذا الاسم بالفعل. يرجى استخدام اسم مختلف."
+    "crm_team_name_exists": "يوجد عضو في الفريق بهذا الاسم بالفعل. يرجى استخدام اسم مختلف.",
+    "Enable notifications": "تفعيل الإشعارات",
+    "Notifications are off": "الإشعارات متوقفة",
+    "Notifications are on": "الإشعارات مفعّلة",
+    "Send test notification": "إرسال إشعار تجريبي",
+    "Turn off notifications": "إيقاف الإشعارات",
+    "Notifications are blocked. Allow them from your browser settings for this site.": "الإشعارات محظورة. اسمح بها من إعدادات المتصفح لهذا الموقع.",
+    "To get notifications on iPhone, add the app to your home screen first.": "لتصلك الإشعارات على الآيفون، ضع التطبيق على الشاشة الرئيسية أولًا.",
+    "This browser does not support notifications.": "هذا المتصفح لا يدعم الإشعارات.",
+    "Could not enable notifications. Try again.": "لم نتمكن من تفعيل الإشعارات. حاول مرة أخرى.",
+    "Sending...": "جارٍ الإرسال...",
+    "Test notification sent.": "تم إرسال الإشعار التجريبي."
 }

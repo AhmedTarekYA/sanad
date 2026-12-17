@@ -38,6 +38,20 @@
                         </div>
                     </div>
                 </li>
+                @if(app(\App\Services\CRM\CrmPushNotificationService::class)->available())
+                    <li class="dropdown pc-h-item crm-push-item">
+                        <a href="#" class="pc-head-link" id="crm-push-toggle" role="button" aria-expanded="false" aria-label="{{ __('Enable notifications') }}" title="{{ __('Enable notifications') }}">
+                            <i class="far fa-bell" aria-hidden="true"></i>
+                            <span class="crm-push-dot" data-crm-push-dot hidden></span>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-end pc-h-dropdown crm-push-menu" id="crm-push-menu">
+                            <p class="crm-push-status" data-crm-push-status>{{ __('Notifications are off') }}</p>
+                            <button type="button" class="dropdown-item border-0 bg-transparent w-100 text-start" data-crm-push-enable><i class="far fa-bell" aria-hidden="true"></i>{{ __('Enable notifications') }}</button>
+                            <button type="button" class="dropdown-item border-0 bg-transparent w-100 text-start" data-crm-push-test hidden><i class="far fa-paper-plane" aria-hidden="true"></i>{{ __('Send test notification') }}</button>
+                            <button type="button" class="dropdown-item border-0 bg-transparent w-100 text-start text-danger" data-crm-push-disable hidden><i class="fas fa-bell-slash" aria-hidden="true"></i>{{ __('Turn off notifications') }}</button>
+                        </div>
+                    </li>
+                @endif
                 <li class="pc-h-item">
                     <a href="#" class="pc-head-link" id="theme-toggle" aria-label="Theme"><i class="ph-duotone ph-sun-dim" id="theme-toggle-icon"></i></a>
                 </li>
