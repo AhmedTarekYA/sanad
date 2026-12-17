@@ -72,9 +72,9 @@ if (self.CRM_PUSH_FALLBACK) {
         event.waitUntil(
             self.registration.showNotification(notification.title || 'Chat Business', {
                 body: notification.body || '',
-                icon: '/crm/icons/icon-192.png',
-                badge: '/crm/icons/icon-192.png',
-                tag: data.conversation_id ? 'wa-conversation-' + data.conversation_id : 'crm-push',
+                icon: data.icon || '/crm/icons/icon-192.png',
+                badge: data.badge || data.icon || '/crm/icons/icon-192.png',
+                tag: data.tag || (data.conversation_id ? 'wa-conversation-' + data.conversation_id : 'crm-push'),
                 renotify: true,
                 data: { url: url },
             })
