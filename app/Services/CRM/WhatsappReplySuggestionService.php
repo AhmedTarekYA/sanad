@@ -230,6 +230,18 @@ class WhatsappReplySuggestionService
             return __('crm_ai.booking_failed');
         }
 
+        /* The booking is stored: tell the account the assistant closed one. Its own try/catch,
+           because a push must never turn a stored booking into a failed reply. */
+        try {
+            app(CrmPushNotificationService::class)->notifyAiBooking($sale, $timezone);
+        } catch (Throwable $exception) {
+            CrmPushNotificationService::trace('crm.push.ai_booking_failed', [
+                'sale_id' => $sale->id,
+                'error' => $exception->getMessage(),
+                'exception' => $exception::class,
+            ]);
+        }
+
         return __('crm_ai.booking_success', [
             'name' => $member->name,
             'time' => $sale->appointment_at?->copy()->setTimezone($timezone)->format('Y-m-d H:i'),
