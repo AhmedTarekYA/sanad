@@ -28,7 +28,6 @@
     var disableItem = menu.querySelector('[data-crm-push-disable]');
     var dot = button.querySelector('[data-crm-push-dot]');
     var gate = document.querySelector('[data-crm-push-prompt]');
-    var gateCopy = window.CRM_PUSH_PROMPT_COPY || {};
     var messaging = null;
 
     function copy(key, fallback) {
@@ -330,8 +329,15 @@
      * and it renders nothing at all when Firebase is not configured.
      * ------------------------------------------------------------------- */
 
+    /* The card carries its own copy in data-copy-* attributes, so the server owns the wording. */
     function gateText(key, fallback) {
-        return gateCopy[key] || fallback;
+        if (!gate) {
+            return fallback;
+        }
+
+        var value = gate.getAttribute('data-copy-' + String(key).replace(/_/g, '-'));
+
+        return value || fallback;
     }
 
     function gateMode() {

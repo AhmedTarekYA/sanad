@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\CRM;
 
 use App\Http\Controllers\Controller;
+use App\Services\CRM\CrmPushNotificationService;
+use App\Services\CRM\CrmPushPromptCopy;
 use App\Services\Sanad\WhatsappAnalyticsService;
 use App\Services\Sanad\WhatsappBusinessSettingService;
 use Illuminate\Http\Request;
@@ -24,6 +26,8 @@ class CrmDashboardController extends Controller
 
         return view('crm.dashboard', array_merge($analyticsService->summaryForUser($user, $days), [
             'pageTitle' => __('auth.dashboard'),
+            'crmPushPromptAvailable' => app(CrmPushNotificationService::class)->available(),
+            'crmPushPromptCopy' => CrmPushPromptCopy::all(),
         ]));
     }
 

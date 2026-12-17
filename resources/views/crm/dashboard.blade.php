@@ -97,12 +97,13 @@
         'title' => __('auth.dashboard'),
         'description' => __('whatsapp_analytics_hint'),
     ])
+
+    @if($crmPushPromptAvailable)
+        @include('crm.partials.push-prompt', ['copy' => $crmPushPromptCopy])
+    @endif
 @endsection
 
 @section('js')
     @include('crm.whatsapp._analytics-script')
 @endsection
 
-@push('overlays')
-    @include('crm.partials.push-prompt')
-@endpush

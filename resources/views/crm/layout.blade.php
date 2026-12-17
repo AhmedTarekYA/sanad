@@ -25,9 +25,6 @@
             @yield('content')
         </div>
     </main>
-    {{-- Page-level overlays (dialogs that must sit outside the page content, e.g. the
-         dashboard notification gate, so blurring the content never traps them). --}}
-    @stack('overlays')
     @include('crm.partials.footer')
     @include('sanad.layout.inc._js')
     @include('sanad.layout.inc._js_custom')
