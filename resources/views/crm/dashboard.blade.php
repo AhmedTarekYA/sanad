@@ -102,3 +102,7 @@
 @section('js')
     @include('crm.whatsapp._analytics-script')
 @endsection
+
+@push('overlays')
+    @include('crm.partials.push-prompt')
+@endpush

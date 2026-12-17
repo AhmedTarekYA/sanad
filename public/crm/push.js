@@ -27,6 +27,8 @@
     var testItem = menu.querySelector('[data-crm-push-test]');
     var disableItem = menu.querySelector('[data-crm-push-disable]');
     var dot = button.querySelector('[data-crm-push-dot]');
+    var gate = document.querySelector('[data-crm-push-prompt]');
+    var gateCopy = window.CRM_PUSH_PROMPT_COPY || {};
     var messaging = null;
 
     function copy(key, fallback) {
@@ -197,15 +199,23 @@
             });
     }
 
-    function enable() {
+    function enable(onDone) {
+        var finish = function (ok) {
+            if (typeof onDone === 'function') {
+                onDone(ok);
+            }
+        };
+
         if (!('serviceWorker' in navigator) || !('Notification' in window) || !window.PushManager) {
             setStatus(copy('unsupported', 'This browser does not support notifications.'));
+            finish(false);
 
             return;
         }
 
         if (isIos() && !isInstalled()) {
             setStatus(copy('ios', 'To get notifications on iPhone, add the app to your home screen first.'));
+            finish(false);
 
             return;
         }
@@ -217,6 +227,7 @@
             .then(function (result) {
                 if (result !== 'granted') {
                     setState(result === 'denied' ? 'blocked' : 'off');
+                    finish(false);
 
                     return null;
                 }
@@ -224,6 +235,7 @@
                 return currentToken().then(function (token) {
                     if (!token) {
                         setStatus(copy('failed', 'Could not enable notifications. Try again.'));
+                        finish(false);
 
                         return null;
                     }
@@ -232,11 +244,13 @@
                         rememberToken(token);
                         setState('on');
                         closeMenu();
+                        finish(true);
                     });
                 });
             })
             .catch(function () {
                 setStatus(copy('failed', 'Could not enable notifications. Try again.'));
+                finish(false);
             });
     }
 
@@ -310,8 +324,169 @@
         closeMenu();
     });
 
+    /* ---------------------------------------------------------------------
+     * Dashboard gate: blur the dashboard and ask for notifications on the way
+     * in, until this browser has a token. Only the dashboard renders the gate,
+     * and it renders nothing at all when Firebase is not configured.
+     * ------------------------------------------------------------------- */
+
+    function gateText(key, fallback) {
+        return gateCopy[key] || fallback;
+    }
+
+    function gateMode() {
+        /* The SDK did not load (offline, blocked CDN): never block the dashboard. */
+        if (!window.firebase || typeof window.firebase.messaging !== 'function') {
+            return null;
+        }
+
+        if (!('serviceWorker' in navigator) || !('Notification' in window) || !window.PushManager) {
+            return 'unsupported';
+        }
+
+        if (window.Notification.permission === 'granted' && storedToken()) {
+            return null;
+        }
+
+        if (window.Notification.permission === 'denied') {
+            return 'blocked';
+        }
+
+        if (isIos() && !isInstalled()) {
+            return 'ios';
+        }
+
+        return 'ask';
+    }
+
+    function showGate(mode) {
+        if (!gate) {
+            return;
+        }
+
+        var title = gate.querySelector('[data-crm-push-prompt-title]');
+        var body = gate.querySelector('[data-crm-push-prompt-body]');
+        var steps = gate.querySelector('[data-crm-push-prompt-steps]');
+        var stepsTitle = gate.querySelector('[data-crm-push-prompt-steps-title]');
+        var stepsBody = gate.querySelector('[data-crm-push-prompt-steps-body]');
+        var stepsHint = gate.querySelector('[data-crm-push-prompt-steps-hint]');
+        var error = gate.querySelector('[data-crm-push-prompt-error]');
+
+        gate.setAttribute('data-mode', mode);
+
+        if (error) {
+            error.hidden = true;
+        }
+
+        if (mode === 'ask') {
+            if (body) {
+                body.hidden = false;
+                body.textContent = gateText('body', '');
+            }
+            if (steps) {
+                steps.hidden = true;
+            }
+        } else {
+            var titles = { blocked: 'blocked_title', ios: 'ios_title', unsupported: 'unsupported_title' };
+            var bodies = { blocked: 'blocked_body', ios: 'ios_body', unsupported: 'unsupported_body' };
+
+            if (title && titles[mode]) {
+                title.textContent = gateText(titles[mode], '');
+            }
+
+            if (body) {
+                body.hidden = false;
+                body.textContent = gateText(bodies[mode], '');
+            }
+
+            if (steps) {
+                steps.hidden = mode !== 'blocked';
+            }
+
+            if (stepsTitle) {
+                stepsTitle.textContent = gateText('steps_title', '');
+            }
+
+            if (stepsBody) {
+                stepsBody.textContent = gateText('blocked_steps', '');
+            }
+
+            if (stepsHint) {
+                stepsHint.textContent = gateText('blocked_hint', '');
+            }
+        }
+
+        gate.hidden = false;
+        document.body.classList.add('crm-push-gate');
+    }
+
+    function hideGate() {
+        if (!gate) {
+            return;
+        }
+
+        gate.hidden = true;
+        document.body.classList.remove('crm-push-gate');
+    }
+
+    function initGate() {
+        if (!gate) {
+            return;
+        }
+
+        var mode = gateMode();
+        if (!mode) {
+            hideGate();
+
+            return;
+        }
+
+        showGate(mode);
+
+        var enableButton = gate.querySelector('[data-crm-push-prompt-enable]');
+        if (enableButton) {
+            enableButton.addEventListener('click', function (event) {
+                event.preventDefault();
+
+                var error = gate.querySelector('[data-crm-push-prompt-error]');
+                enableButton.disabled = true;
+
+                enable(function (ok) {
+                    enableButton.disabled = false;
+
+                    if (ok) {
+                        hideGate();
+
+                        return;
+                    }
+
+                    var next = gateMode();
+                    if (next && next !== 'ask') {
+                        showGate(next);
+
+                        return;
+                    }
+
+                    if (error) {
+                        error.textContent = gateText('failed', 'Could not enable notifications. Try again.');
+                        error.hidden = false;
+                    }
+                });
+            });
+        }
+
+        var laterButton = gate.querySelector('[data-crm-push-prompt-later]');
+        if (laterButton) {
+            laterButton.addEventListener('click', function (event) {
+                event.preventDefault();
+                hideGate();
+            });
+        }
+    }
+
     if (!('serviceWorker' in navigator) || !('Notification' in window)) {
         setState('off');
+        initGate();
 
         return;
     }
@@ -324,4 +499,6 @@
     } else {
         setState('off');
     }
+
+    initGate();
 })();
