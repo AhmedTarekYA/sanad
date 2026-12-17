@@ -25,6 +25,7 @@ class WhatsappChatMediaRequest extends MainRequest
             'caption' => ['nullable', 'string', 'max:1024'],
             'force_type' => ['nullable', 'string', 'in:document,image,video,audio'],
             'reply_to_wamid' => ['nullable', 'string', 'max:255'],
+            'client_id' => ['nullable', 'string', 'max:64'],
         ];
     }
 }

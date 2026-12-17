@@ -256,6 +256,7 @@ class WhatsappChatService extends MainService
         ?string $replyToWamid = null,
         ?int $accountId = null,
         ?int $senderCrmUserId = null,
+        ?string $clientId = null,
     ): array {
         $toNormalized = $this->normalizeWaId($to) ?: $to;
         $settings = $this->resolveActiveSetting($crmUserId, $accountId);
@@ -346,7 +347,7 @@ class WhatsappChatService extends MainService
             $apiResult['local_media_mime'] = $localMediaMeta['mime'];
         }
 
-        $this->storeOutgoingMessage($crmUserId, $toNormalized, $type, $body, $apiResult, $settings, $senderCrmUserId);
+        $this->storeOutgoingMessage($crmUserId, $toNormalized, $type, $body, $apiResult, $settings, $senderCrmUserId, $clientId);
 
         return $result;
     }

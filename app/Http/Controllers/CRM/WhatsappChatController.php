@@ -130,6 +130,7 @@ class WhatsappChatController extends Controller
             : ($serverMime ?: $clientMime ?: 'application/octet-stream');
 
         $replyToWamid = trim((string) ($validated['reply_to_wamid'] ?? '')) ?: null;
+        $clientId = trim((string) ($validated['client_id'] ?? '')) ?: null;
 
         try {
             $result = $service->sendUploadedMediaMessage(
@@ -143,6 +144,7 @@ class WhatsappChatController extends Controller
                 $replyToWamid,
                 isset($validated['account_id']) ? (int) $validated['account_id'] : null,
                 $user->id,
+                $clientId,
             );
         } catch (\Throwable $e) {
             return jsonValid(['file' => [$e->getMessage()]], $e->getMessage());

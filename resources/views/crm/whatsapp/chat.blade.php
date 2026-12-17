@@ -7277,28 +7277,36 @@
                     : '<i class="fal fa-paper-plane" aria-hidden="true"></i>';
             }
 
-            // A send stays pending until the message is known to be saved — either the
-            // send response or the message list can tell us first, and whichever gets
-            // there releases the button so it can never spin forever.
+            // A send stays pending until the message is known to be saved — the send
+            // response, the message list, or the timeout guard can tell us first, and
+            // whichever gets there releases the button and the upload state.
             let composerSending = false;
-            const pendingSendClientIds = {};
+            const pendingSends = {};
 
-            function registerPendingSend(clientId) {
-                if (clientId) pendingSendClientIds[clientId] = true;
+            function newClientId() {
+                return 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+            }
+
+            function registerPendingSend(clientId, onSettle) {
+                if (clientId) {
+                    pendingSends[clientId] = { onSettle: typeof onSettle === 'function' ? onSettle : null };
+                }
                 composerSending = true;
-                setSendButtonLoading(true);
             }
 
             function settlePendingSend(clientId) {
-                if (!clientId || !pendingSendClientIds[clientId]) return false;
-                delete pendingSendClientIds[clientId];
-                setSendButtonLoading(false);
-                composerSending = Object.keys(pendingSendClientIds).length > 0;
+                const entry = clientId ? pendingSends[clientId] : null;
+                if (!entry) return false;
+                delete pendingSends[clientId];
+                if (entry.onSettle) {
+                    try { entry.onSettle(); } catch (error) { }
+                }
+                composerSending = Object.keys(pendingSends).length > 0;
                 return true;
             }
 
             function settleReconciledSends(items) {
-                const pending = Object.keys(pendingSendClientIds);
+                const pending = Object.keys(pendingSends);
                 if (!pending.length) return;
                 const confirmed = new Set((items || []).filter(function (item) {
                     return item && !item.__temp;
@@ -7353,7 +7361,7 @@
                 }
             }
 
-            function sendMediaAjax(file, caption, forceType) {
+            function sendMediaAjax(file, caption, forceType, clientId = null) {
                 if (!ensureReplyWindow()) return $.Deferred().reject({ responseJSON: { message: serviceWindow ? windowText.closed_error : windowText.checking } }).promise();
                 if (!mediaUrl || activeConversationId === null) return $.Deferred().reject().promise();
                 const toInput = document.querySelector('form.wb-composer-form input[name="to"]');
@@ -7377,6 +7385,9 @@
                 if (replyTo) {
                     fd.append('reply_to_wamid', replyTo);
                 }
+                if (clientId) {
+                    fd.append('client_id', String(clientId));
+                }
 
                 return $.ajax({
                     url: mediaUrl,
@@ -7387,7 +7398,7 @@
                 });
             }
 
-            function buildOptimisticMediaMessage(file, caption, forceType) {
+            function buildOptimisticMediaMessage(file, caption, forceType, clientId = null) {
                 const normalizedType = forceType
                     ? String(forceType).trim().toLowerCase()
                     : (file && file.type ? String(file.type).toLowerCase() : '');
@@ -7408,6 +7419,7 @@
 
                 return {
                     id: 'temp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+                    client_id: clientId,
                     conversation_id: activeConversationId,
                     direction: 'out',
                     type: type,
@@ -8132,12 +8144,15 @@
                     }
 
                     const file = new File([blob], 'voice_' + Date.now() + '.mp3', { type: 'audio/mpeg' });
-                    const optimisticMessage = buildOptimisticMediaMessage(file, null, 'audio');
+                    const clientId = newClientId();
+                    const optimisticMessage = buildOptimisticMediaMessage(file, null, 'audio', clientId);
                     showComposerError('');
                     setBusy(true);
+                    registerPendingSend(clientId, function () { setBusy(false); });
+                    window.setTimeout(function () { settlePendingSend(clientId); }, 120000);
                     upsertOptimisticMessage(optimisticMessage);
 
-                    sendMediaAjax(file, null, 'audio')
+                    sendMediaAjax(file, null, 'audio', clientId)
                         .done(function (res) {
                             upsertOptimisticMessage($.extend({}, optimisticMessage, {
                                 wamid: res?.data?.messages?.[0]?.id || null,
@@ -8153,7 +8168,7 @@
                             showErrorDialog(msg);
                         })
                         .always(function () {
-                            setBusy(false);
+                            settlePendingSend(clientId);
                             focusComposerIfDesktop(input);
                         });
                 }
@@ -8359,11 +8374,14 @@
                     }
 
                     function sendPickedFile(file, caption) {
-                        const optimisticMessage = buildOptimisticMediaMessage(file, caption, null);
+                        const clientId = newClientId();
+                        const optimisticMessage = buildOptimisticMediaMessage(file, caption, null, clientId);
                         showComposerError('');
                         setBusy(true);
+                        registerPendingSend(clientId, function () { setBusy(false); });
+                        window.setTimeout(function () { settlePendingSend(clientId); }, 120000);
                         upsertOptimisticMessage(optimisticMessage);
-                        sendMediaAjax(file, caption, null)
+                        sendMediaAjax(file, caption, null, clientId)
                             .done(function (res) {
                                 upsertOptimisticMessage($.extend({}, optimisticMessage, {
                                     wamid: res?.data?.messages?.[0]?.id || null,
@@ -8381,7 +8399,7 @@
                                 showErrorDialog(msg);
                             })
                             .always(function () {
-                                setBusy(false);
+                                settlePendingSend(clientId);
                                 focusComposerIfDesktop(input);
                             });
                     }
@@ -8553,8 +8571,9 @@
                     // Use a flag instead of disabled so the keyboard stays open on mobile.
                     const requestedConversationId = activeConversationId;
                     const sentReplyToWamid = currentReplyToWamid;
-                    const clientId = 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
-                    registerPendingSend(clientId);
+                    const clientId = newClientId();
+                    registerPendingSend(clientId, function () { setSendButtonLoading(false); });
+                    setSendButtonLoading(true);
                     // If the response never comes back, still release the button.
                     window.setTimeout(function () { settlePendingSend(clientId); }, 20000);
                     const optimisticMessage = {
