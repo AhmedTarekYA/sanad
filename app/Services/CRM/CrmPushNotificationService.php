@@ -78,13 +78,29 @@ class CrmPushNotificationService
             $title = $name !== '' ? $name : 'WhatsApp';
             $body = $this->preview($group->last());
 
-            foreach ($this->targetUserIds($conversation) as $userId) {
-                $this->sendToUser($userId, $title, $body, [
+            $targets = $this->targetUserIds($conversation);
+            $perUser = [];
+
+            foreach ($targets as $userId) {
+                $perUser[$userId] = $this->sendToUser($userId, $title, $body, [
                     'conversation_id' => (string) $conversation->id,
                     'url' => $this->conversationUrl($conversation),
                     'type' => 'whatsapp_message',
                 ]);
             }
+
+            /* One line per inbound batch, so the next real message can be traced from the log. */
+            Log::info('crm.push.inbound', [
+                'conversation_id' => $conversation->id,
+                'conversation_owner_id' => $conversation->crm_user_id,
+                'assigned_crm_user_id' => $conversation->assigned_crm_user_id,
+                'message_ids' => $group->pluck('id')->all(),
+                'target_user_ids' => $targets,
+                'devices' => array_sum(array_map(static fn ($result) => $result['devices'], $perUser)),
+                'sent' => array_sum(array_map(static fn ($result) => $result['sent'], $perUser)),
+                'failed' => array_sum(array_map(static fn ($result) => $result['failed'], $perUser)),
+                'per_user' => $perUser,
+            ]);
         }
     }
 
@@ -145,21 +161,38 @@ class CrmPushNotificationService
         return $result;
     }
 
-    /** @return array<int, int> */
+    /**
+     * Who hears about a new message in this conversation: the assigned teammate, the
+     * conversation owner, and that owner's account owner. A conversation is created under
+     * the WhatsApp setting's owner, which is not always the person who reads the messages,
+     * so the account owner is always included. With no owner and no assignee at all, every
+     * active user on the account is told.
+     *
+     * @return array<int, int>
+     */
     private function targetUserIds(WhatsappConversation $conversation): array
     {
-        $ids = array_values(array_unique(array_filter([
-            (int) ($conversation->assigned_crm_user_id ?? 0),
-            (int) $conversation->crm_user_id,
-        ])));
+        $ownerId = (int) $conversation->crm_user_id;
+        $assigneeId = (int) ($conversation->assigned_crm_user_id ?? 0);
 
-        if ($ids === []) {
-            return [];
+        $ids = array_values(array_unique(array_filter([$assigneeId, $ownerId])));
+
+        if ($ids !== []) {
+            $tenantOwnerId = (int) (CrmUser::query()->whereKey($ownerId)->value('tenant_owner_id') ?? 0);
+
+            if ($tenantOwnerId > 0) {
+                $ids[] = $tenantOwnerId;
+            }
         }
 
-        return CrmUser::query()
-            ->whereIn('id', $ids)
-            ->where('is_active', true)
+        $active = CrmUser::query()->where('is_active', true);
+
+        if ($ids === []) {
+            return $active->pluck('id')->map(static fn ($id) => (int) $id)->all();
+        }
+
+        return $active
+            ->whereIn('id', array_values(array_unique($ids)))
             ->pluck('id')
             ->map(static fn ($id) => (int) $id)
             ->all();

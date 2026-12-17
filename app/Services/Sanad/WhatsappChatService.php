@@ -586,17 +586,16 @@ class WhatsappChatService extends MainService
             $awayReplySent = $this->sendAwayReplyIfNeeded($crmUserId, $conversation, $settings);
         }
 
-        /* Tell the CRM users about the new messages after the response has gone back to
-           WhatsApp, so a slow push never delays the webhook. */
+        /* Tell the CRM users about the new messages. Called straight away rather than
+           deferred: a webhook request does not always reach its after-response callbacks,
+           and a missed push is invisible to everyone. */
         if (! empty($created)) {
-            $createdMessageIds = array_values(array_unique($created));
-            dispatch(function () use ($createdMessageIds): void {
-                try {
-                    app(CrmPushNotificationService::class)->notifyIncomingMessages($createdMessageIds);
-                } catch (\Throwable $exception) {
-                    Log::warning('crm.push.notify_failed', ['error' => $exception->getMessage()]);
-                }
-            })->afterResponse();
+            try {
+                app(CrmPushNotificationService::class)
+                    ->notifyIncomingMessages(array_values(array_unique($created)));
+            } catch (\Throwable $exception) {
+                Log::warning('crm.push.notify_failed', ['error' => $exception->getMessage()]);
+            }
         }
 
         return [
