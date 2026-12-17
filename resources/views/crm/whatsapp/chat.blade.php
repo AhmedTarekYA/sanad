@@ -4551,6 +4551,29 @@
                 opacity: 1;
             }
         }
+
+        /* Phones: iOS Safari zooms the whole page when the focused field is
+           smaller than 16px, which throws the composer layout off. */
+        @media (max-width: 768px) {
+            #whats-chat-root .wb-composer-input,
+            #whats-chat-root .wb-search-input,
+            #whats-chat-root .wb-qr-search,
+            #whats-chat-root .wb-input,
+            #whats-chat-root .wb-textarea,
+            #whats-chat-root .wb-file-confirm-caption,
+            #whats-chat-root input[type="text"],
+            #whats-chat-root input[type="search"],
+            #whats-chat-root input[type="tel"],
+            #whats-chat-root textarea {
+                font-size: 16px;
+            }
+        }
+
+        /* Keyboard open on a phone: the page footer has no business sitting
+           between the composer and the keyboard. */
+        body.wb-chat-keyboard-open .crm-footer {
+            display: none !important;
+        }
     </style>
 @endsection
 
@@ -5876,13 +5899,18 @@
                         root.style.removeProperty('--wb-mobile-viewport-height');
                         root.style.removeProperty('--wb-mobile-inbox-top');
                         root.style.removeProperty('--wb-mobile-bottom-clearance');
+                        document.body.classList.remove('wb-chat-keyboard-open');
                         return;
                     }
 
                     const visualViewport = window.visualViewport || null;
                     const viewportHeight = visualViewport ? visualViewport.height : window.innerHeight;
                     const viewportOffsetTop = visualViewport ? visualViewport.offsetTop : 0;
-                    const inboxTop = Math.max(0, inbox.getBoundingClientRect().top - viewportOffsetTop);
+                    // iOS can scroll the page while it lifts the keyboard, which makes the
+                    // measured top meaningless and can collapse the inbox to nothing. Keep
+                    // it at a usable height either way.
+                    const rawInboxTop = inbox.getBoundingClientRect().top - viewportOffsetTop;
+                    const inboxTop = Math.max(0, Math.min(rawInboxTop, Math.max(0, viewportHeight - 220)));
                     let bottomClearance = 0;
 
                     if (bottomNavigation && window.getComputedStyle(bottomNavigation).display !== 'none') {
@@ -5980,6 +6008,28 @@
                     const bottomNavigationObserver = new ResizeObserver(scheduleMobileInboxHeight);
                     bottomNavigationObserver.observe(bottomNavigation);
                 }
+
+                // Keyboard on a phone: hide the page footer as soon as a chat field takes
+                // focus, so the composer sits right above the keyboard instead of
+                // floating over the footer, and re-measure once the keyboard settles.
+                function isChatTextField(target) {
+                    if (!target || !target.closest) return false;
+                    return !!target.closest('#whats-chat-root input[type="text"], #whats-chat-root input[type="search"], #whats-chat-root input[type="tel"], #whats-chat-root textarea');
+                }
+
+                document.addEventListener('focusin', function (event) {
+                    if (!isCompactView() || !isChatTextField(event.target)) return;
+                    document.body.classList.add('wb-chat-keyboard-open');
+                    scheduleMobileInboxHeight();
+                    window.setTimeout(scheduleMobileInboxHeight, 320);
+                });
+
+                document.addEventListener('focusout', function (event) {
+                    if (!isCompactView() || !isChatTextField(event.target)) return;
+                    document.body.classList.remove('wb-chat-keyboard-open');
+                    scheduleMobileInboxHeight();
+                    window.setTimeout(scheduleMobileInboxHeight, 320);
+                });
 
                 document.addEventListener('click', function (event) {
                     if (!accountTabs || !accountTabs.classList.contains('is-open')) return;
@@ -6586,6 +6636,7 @@
                         if (activeConversationId !== requestedConversationId) return;
                         if (res && res.data && res.data.items) {
                             const nextMessages = mergeMessages(messagesCache, res.data.items);
+                            settleReconciledSends(nextMessages);
                             messagesHasMore = !!res.data.has_more;
                             messagesNextBeforeId = res.data.next_before_id ? Number(res.data.next_before_id) : null;
                             const nextSignature = nextMessages.map(function (message) {
@@ -7182,6 +7233,37 @@
                     : '<i class="fal fa-paper-plane" aria-hidden="true"></i>';
             }
 
+            // A send stays pending until the message is known to be saved — either the
+            // send response or the message list can tell us first, and whichever gets
+            // there releases the button so it can never spin forever.
+            let composerSending = false;
+            const pendingSendClientIds = {};
+
+            function registerPendingSend(clientId) {
+                if (clientId) pendingSendClientIds[clientId] = true;
+                composerSending = true;
+                setSendButtonLoading(true);
+            }
+
+            function settlePendingSend(clientId) {
+                if (!clientId || !pendingSendClientIds[clientId]) return false;
+                delete pendingSendClientIds[clientId];
+                setSendButtonLoading(false);
+                composerSending = Object.keys(pendingSendClientIds).length > 0;
+                return true;
+            }
+
+            function settleReconciledSends(items) {
+                const pending = Object.keys(pendingSendClientIds);
+                if (!pending.length) return;
+                const confirmed = new Set((items || []).filter(function (item) {
+                    return item && !item.__temp;
+                }).map(messageClientId).filter(Boolean));
+                pending.forEach(function (clientId) {
+                    if (confirmed.has(String(clientId))) settlePendingSend(clientId);
+                });
+            }
+
             let mediaUploadsInProgress = 0;
 
             function setMediaUploadStatus(busy) {
@@ -7617,6 +7699,7 @@
                 }
 
                 messagesCache = mergeMessages(items, []);
+                settleReconciledSends(messagesCache);
                 renderMessages(messagesCache);
             }
 
@@ -8368,7 +8451,6 @@
                 const input = document.getElementById('wb-composer-input');
                 if (!form || !input) return;
                 const sendBtn = form.querySelector('.wb-send-btn') || form.querySelector('button[type="submit"]');
-                var composerSending = false;
 
                 function autoResizeComposer() {
                     const computed = window.getComputedStyle(input);
@@ -8425,11 +8507,12 @@
                     if (!text || composerSending) return;
                     showComposerError('');
                     // Use a flag instead of disabled so the keyboard stays open on mobile.
-                    composerSending = true;
-                    setSendButtonLoading(true);
                     const requestedConversationId = activeConversationId;
                     const sentReplyToWamid = currentReplyToWamid;
                     const clientId = 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+                    registerPendingSend(clientId);
+                    // If the response never comes back, still release the button.
+                    window.setTimeout(function () { settlePendingSend(clientId); }, 20000);
                     const optimisticMessage = {
                         id: 'temp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
                         client_id: clientId,
@@ -8473,8 +8556,7 @@
                             showErrorDialog(msg);
                         })
                         .always(function () {
-                            setSendButtonLoading(false);
-                            composerSending = false;
+                            settlePendingSend(clientId);
                             if (activeConversationId !== requestedConversationId) return;
                             focusComposerIfDesktop(input);
                             // Re-pin messages after keyboard animation settles.
