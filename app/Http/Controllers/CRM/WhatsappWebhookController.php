@@ -4,6 +4,7 @@ namespace App\Http\Controllers\CRM;
 
 use App\Http\Controllers\Controller;
 use App\Models\CRM\WhatsappBusinessSetting;
+use App\Services\CRM\CrmPushNotificationService;
 use App\Services\Sanad\WhatsappChatService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -38,10 +39,26 @@ class WhatsappWebhookController extends Controller
 
     public function receive(Request $request, WhatsappChatService $service): JsonResponse
     {
+        /* The first line of the inbound path: it proves a delivery reached the application
+           at all, before any setting, conversation or message is looked at. */
+        CrmPushNotificationService::trace('crm.push.webhook_hit', [
+            'fields' => array_keys($request->all()),
+            'entry_count' => count((array) $request->input('entry', [])),
+            'content_type' => (string) $request->header('content-type'),
+            'length' => (int) $request->header('content-length'),
+        ]);
+
         try {
-            $service->storeIncomingWebhookPayload($request->all());
+            $result = $service->storeIncomingWebhookPayload($request->all());
+
+            CrmPushNotificationService::trace('crm.push.webhook_done', [
+                'conversation_id' => $result['conversation_id'] ?? null,
+                'incoming_message_count' => $result['incoming_message_count'] ?? 0,
+                'created_message_ids' => $result['created_message_ids'] ?? [],
+                'away_reply_sent' => (bool) ($result['away_reply_sent'] ?? false),
+            ]);
         } catch (Throwable $e) {
-            Log::error('whatsapp.webhook.receive.failed', [
+            CrmPushNotificationService::trace('whatsapp.webhook.receive.failed', [
                 'error' => $e->getMessage(),
                 'exception' => $e::class,
             ]);

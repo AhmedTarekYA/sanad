@@ -470,6 +470,11 @@ class WhatsappChatService extends MainService
 
         $phoneNumberId = Arr::get($normalized, 'phone_number_id');
         if (! $phoneNumberId) {
+            CrmPushNotificationService::trace('crm.push.webhook_skipped', [
+                'reason' => 'no_phone_number_id',
+                'incoming_count' => count(Arr::get($normalized, 'messages', [])),
+            ]);
+
             return $this->emptyWebhookResult();
         }
 
@@ -478,6 +483,11 @@ class WhatsappChatService extends MainService
             ->first();
 
         if (! $settings) {
+            CrmPushNotificationService::trace('crm.push.webhook_skipped', [
+                'reason' => 'no_setting_for_phone_number_id',
+                'phone_number_id' => $phoneNumberId,
+            ]);
+
             return $this->emptyWebhookResult();
         }
 
@@ -586,15 +596,32 @@ class WhatsappChatService extends MainService
             $awayReplySent = $this->sendAwayReplyIfNeeded($crmUserId, $conversation, $settings);
         }
 
+        $createdIds = array_values(array_unique($created));
+
+        CrmPushNotificationService::trace('crm.push.webhook_stored', [
+            'conversation_id' => $conversation ? $conversation->id : null,
+            'incoming_count' => count(Arr::get($normalized, 'messages', [])),
+            'created_count' => count($createdIds),
+            'created_message_ids' => $createdIds,
+            'updated_count' => count($updated),
+            'new_inbound_count' => $newInboundCount,
+        ]);
+
         /* Tell the CRM users about the new messages. Called straight away rather than
            deferred: a webhook request does not always reach its after-response callbacks,
            and a missed push is invisible to everyone. */
-        if (! empty($created)) {
+        if ($createdIds === []) {
+            CrmPushNotificationService::trace('crm.push.notify_skipped', [
+                'reason' => 'webhook_stored_no_new_messages',
+            ]);
+        } else {
             try {
-                app(CrmPushNotificationService::class)
-                    ->notifyIncomingMessages(array_values(array_unique($created)));
+                app(CrmPushNotificationService::class)->notifyIncomingMessages($createdIds);
             } catch (\Throwable $exception) {
-                Log::warning('crm.push.notify_failed', ['error' => $exception->getMessage()]);
+                CrmPushNotificationService::trace('crm.push.notify_failed', [
+                    'error' => $exception->getMessage(),
+                    'exception' => $exception::class,
+                ]);
             }
         }
 

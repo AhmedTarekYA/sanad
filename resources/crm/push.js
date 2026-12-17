@@ -828,27 +828,17 @@
         }
     }
 
-    document.addEventListener('click', function (event) {
-        var target = event.target;
-
-        if (target && target.closest && target.closest('[data-crm-push-check-open]')) {
-            event.preventDefault();
-            openCheck();
-        }
-    });
+    /* Opening and closing the self-check dialog belongs to the inline script in the partial:
+       this file never runs when the bell is missing or the browser lacks one of the APIs, and
+       the dialog still has to open then. Only the parts that need the Firebase SDK stay here. */
+    window.crmPushCheck = {
+        open: openCheck,
+        close: closeCheck,
+        run: runChecks,
+        test: runCheckTest
+    };
 
     if (check) {
-        check.addEventListener('click', function (event) {
-            if (event.target === check) {
-                closeCheck();
-            }
-        });
-
-        var checkClose = check.querySelector('[data-crm-push-check-close]');
-        if (checkClose) {
-            checkClose.addEventListener('click', closeCheck);
-        }
-
         var checkTest = check.querySelector('[data-crm-push-check-test]');
         if (checkTest) {
             checkTest.addEventListener('click', runCheckTest);

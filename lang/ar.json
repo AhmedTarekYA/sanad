@@ -980,7 +980,6 @@
     "whatsapp_broadcasts": "الحملات التسويقية",
     "whatsapp_contacts": "جهات الاتصال",
     "whatsapp_labels": "التصنيفات",
-
     "whatsapp_quick_replies": "الرد السريع",
     "whatsapp_business_hours": "ساعات العمل",
     "whatsapp_analytics": "التقارير",
@@ -1435,5 +1434,6 @@
     "not tried yet": "لم يُجرَّب بعد",
     "and it controls this page": "ويتحكم في هذه الصفحة",
     "but it does not control this page yet": "ولا يتحكم في هذه الصفحة بعد",
-    "The token is the address the server uses to send a notification to this device.": "التوكن هو العنوان الذي يستخدمه السيرفر لإرسال الإشعار إلى هذا الجهاز."
+    "The token is the address the server uses to send a notification to this device.": "التوكن هو العنوان الذي يستخدمه السيرفر لإرسال الإشعار إلى هذا الجهاز.",
+    "The automatic checks did not load on this page. Reload the app and try again.": "لم تعمل الفحوص التلقائية على هذه الصفحة. أعد تحميل التطبيق ثم حاول مرة أخرى."
 }

@@ -1434,5 +1434,6 @@
     "not tried yet": "not tried yet",
     "and it controls this page": "and it controls this page",
     "but it does not control this page yet": "but it does not control this page yet",
-    "The token is the address the server uses to send a notification to this device.": "The token is the address the server uses to send a notification to this device."
+    "The token is the address the server uses to send a notification to this device.": "The token is the address the server uses to send a notification to this device.",
+    "The automatic checks did not load on this page. Reload the app and try again.": "The automatic checks did not load on this page. Reload the app and try again."
 }

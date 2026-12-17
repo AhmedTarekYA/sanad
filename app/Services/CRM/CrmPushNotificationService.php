@@ -54,7 +54,32 @@ class CrmPushNotificationService
      */
     public function notifyIncomingMessages(array $messageIds): void
     {
-        if (! $this->configured() || $messageIds === []) {
+        $messageIds = array_values(array_filter(array_map('intval', $messageIds)));
+        $credentials = trim((string) config('firebase.credentials'));
+
+        self::trace('crm.push.notify_entry', [
+            'message_ids' => $messageIds,
+            'configured' => $this->configured(),
+            'project_id' => (string) config('firebase.project_id'),
+            'credentials_path' => $credentials,
+            'credentials_exists' => $credentials !== '' && is_file($credentials),
+            'credentials_readable' => $credentials !== '' && is_readable($credentials),
+        ]);
+
+        if ($messageIds === []) {
+            self::trace('crm.push.notify_skipped', ['reason' => 'no_message_ids']);
+
+            return;
+        }
+
+        if (! $this->configured()) {
+            self::trace('crm.push.notify_skipped', [
+                'reason' => 'not_configured',
+                'project_id_empty' => trim((string) config('firebase.project_id')) === '',
+                'credentials_path_empty' => $credentials === '',
+                'credentials_file_missing' => $credentials !== '' && ! is_file($credentials),
+            ]);
+
             return;
         }
 
@@ -64,13 +89,28 @@ class CrmPushNotificationService
             ->orderBy('id')
             ->get();
 
+        self::trace('crm.push.notify_rows', [
+            'requested_ids' => $messageIds,
+            'conditions' => ['id in requested_ids', 'direction = in'],
+            'found' => $messages->count(),
+            'found_ids' => $messages->pluck('id')->all(),
+            'conversation_ids' => $messages->pluck('conversation_id')->unique()->values()->all(),
+        ]);
+
         if ($messages->isEmpty()) {
+            self::trace('crm.push.notify_skipped', ['reason' => 'no_inbound_rows_for_ids']);
+
             return;
         }
 
         foreach ($messages->groupBy('conversation_id') as $conversationId => $group) {
             $conversation = WhatsappConversation::query()->find($conversationId);
             if (! $conversation) {
+                self::trace('crm.push.notify_skipped', [
+                    'reason' => 'conversation_missing',
+                    'conversation_id' => $conversationId,
+                ]);
+
                 continue;
             }
 
@@ -79,6 +119,16 @@ class CrmPushNotificationService
             $body = $this->preview($group->last());
 
             $targets = $this->targetUserIds($conversation);
+
+            self::trace('crm.push.notify_targets', [
+                'conversation_id' => $conversation->id,
+                'conversation_owner_id' => (int) $conversation->crm_user_id,
+                'assigned_crm_user_id' => (int) ($conversation->assigned_crm_user_id ?? 0),
+                'target_user_ids' => $targets,
+                'token_counts' => $this->tokenCounts($targets),
+                'active_user_ids' => $this->activeUserIds(),
+            ]);
+
             $perUser = [];
 
             foreach ($targets as $userId) {
@@ -90,7 +140,7 @@ class CrmPushNotificationService
             }
 
             /* One line per inbound batch, so the next real message can be traced from the log. */
-            Log::info('crm.push.inbound', [
+            self::trace('crm.push.inbound', [
                 'conversation_id' => $conversation->id,
                 'conversation_owner_id' => $conversation->crm_user_id,
                 'assigned_crm_user_id' => $conversation->assigned_crm_user_id,
@@ -102,6 +152,69 @@ class CrmPushNotificationService
                 'per_user' => $perUser,
             ]);
         }
+    }
+
+    /**
+     * One diagnostic line for the inbound push path.
+     *
+     * Written to the normal log and, at the same time, appended to storage/logs/crm-push.log
+     * (falling back to the system temp directory) so the trail still exists when the usual
+     * log channel is turned down or cannot be written. A diagnostic never throws: the webhook
+     * has to finish whatever the logging does.
+     */
+    public static function trace(string $event, array $context = []): void
+    {
+        try {
+            Log::info($event, $context);
+        } catch (Throwable $exception) {
+            // Nothing to do: the file below is the second chance.
+        }
+
+        $encoded = json_encode($context, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PARTIAL_OUTPUT_ON_ERROR);
+        $line = '['.now()->toDateTimeString().'] '.$event.' '.($encoded === false ? '{}' : $encoded).PHP_EOL;
+
+        try {
+            $written = @file_put_contents(storage_path('logs/crm-push.log'), $line, FILE_APPEND | LOCK_EX);
+        } catch (Throwable $exception) {
+            $written = false;
+        }
+
+        if ($written === false) {
+            try {
+                @file_put_contents(sys_get_temp_dir().'/crm-push.log', $line, FILE_APPEND | LOCK_EX);
+            } catch (Throwable $exception) {
+                // Out of options; the caller must not care.
+            }
+        }
+    }
+
+    /**
+     * How many devices each target has registered, so the log says who had nothing to send to.
+     *
+     * @param  array<int, int>  $userIds
+     * @return array<int, int>
+     */
+    private function tokenCounts(array $userIds): array
+    {
+        $counts = [];
+
+        foreach ($userIds as $userId) {
+            $counts[$userId] = CrmPushToken::query()->where('crm_user_id', $userId)->count();
+        }
+
+        return $counts;
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    private function activeUserIds(): array
+    {
+        return CrmUser::query()
+            ->where('is_active', true)
+            ->pluck('id')
+            ->map(static fn ($id) => (int) $id)
+            ->all();
     }
 
     /**
@@ -270,7 +383,7 @@ class CrmPushNotificationService
                 ->timeout(10)
                 ->post("https://fcm.googleapis.com/v1/projects/{$project}/messages:send", $payload);
         } catch (Throwable $exception) {
-            Log::warning('crm.push.send_failed', ['error' => $exception->getMessage()]);
+            self::trace('crm.push.send_failed', ['error' => $exception->getMessage()]);
 
             return $failure(0, 'transport', $exception->getMessage());
         }
@@ -292,7 +405,7 @@ class CrmPushNotificationService
             );
         }
 
-        Log::warning('crm.push.rejected', [
+        self::trace('crm.push.rejected', [
             'status' => $response->status(),
             'body' => mb_substr($response->body(), 0, 500),
         ]);
@@ -328,7 +441,10 @@ class CrmPushNotificationService
 
         $credentials = json_decode((string) @file_get_contents((string) config('firebase.credentials')), true);
         if (! is_array($credentials) || empty($credentials['client_email']) || empty($credentials['private_key'])) {
-            Log::warning('crm.push.credentials_invalid', ['path' => config('firebase.credentials')]);
+            self::trace('crm.push.credentials_invalid', [
+                'path' => (string) config('firebase.credentials'),
+                'readable' => is_readable((string) config('firebase.credentials')),
+            ]);
 
             return null;
         }
@@ -345,7 +461,7 @@ class CrmPushNotificationService
 
         $signature = '';
         if (! openssl_sign($header.'.'.$claims, $signature, (string) $credentials['private_key'], OPENSSL_ALGO_SHA256)) {
-            Log::warning('crm.push.sign_failed');
+            self::trace('crm.push.sign_failed', ['openssl' => extension_loaded('openssl')]);
 
             return null;
         }
@@ -358,14 +474,14 @@ class CrmPushNotificationService
                 'assertion' => $assertion,
             ]);
         } catch (Throwable $exception) {
-            Log::warning('crm.push.token_failed', ['error' => $exception->getMessage()]);
+            self::trace('crm.push.token_failed', ['error' => $exception->getMessage()]);
 
             return null;
         }
 
         $accessToken = (string) ($response->json('access_token') ?? '');
         if (! $response->successful() || $accessToken === '') {
-            Log::warning('crm.push.token_rejected', [
+            self::trace('crm.push.token_rejected', [
                 'status' => $response->status(),
                 'body' => mb_substr($response->body(), 0, 300),
             ]);

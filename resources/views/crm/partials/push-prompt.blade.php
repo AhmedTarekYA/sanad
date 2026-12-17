@@ -91,7 +91,7 @@
         font-size: .84rem;
         cursor: pointer;
     }
-    .crm-push-prompt__check { display: inline-block; margin-top: 10px; border: 0; background: none; padding: 6px 10px; color: #203df4; font-size: .82rem; font-weight: 600; cursor: pointer; }
+    .crm-push-prompt__check { display: inline-block; margin-top: 10px; border: 0; background: none; padding: 6px 10px; color: #203df4; font-size: .82rem; font-weight: 600; cursor: pointer; text-decoration: none; }
     .crm-push-prompt__check:hover { text-decoration: underline; }
     .crm-push-prompt__later:hover { color: #24305c; text-decoration: underline; }
     .crm-push-prompt__refresh { margin: 12px auto 0; max-width: 340px; font-size: .78rem; line-height: 1.7; color: #7b8794; }
@@ -171,7 +171,7 @@
 
         <p class="crm-push-prompt__error" data-crm-push-prompt-error hidden></p>
 
-        <button type="button" class="crm-push-prompt__check" data-crm-push-check-open>{{ __('Verify notifications') }}</button>
+        <a href="#crm-push-check" class="crm-push-prompt__check" data-crm-push-check-open>{{ __('Verify notifications') }}</a>
 
         <button type="button" class="crm-push-prompt__later" data-crm-push-prompt-later>{{ $copy['later'] }}</button>
     </div>

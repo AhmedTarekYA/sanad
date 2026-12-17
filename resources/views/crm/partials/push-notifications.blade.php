@@ -41,6 +41,8 @@
             backdrop-filter: blur(2px);
         }
         .crm-push-check[hidden] { display: none; }
+        /* Plain-link fallback: #crm-push-check opens the dialog even with no script at all. */
+        .crm-push-check:target { display: flex; }
         .crm-push-check__card {
             width: 100%;
             max-width: 470px;
@@ -126,7 +128,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js" defer></script>
     <script src="{{ route('crm.app_push_script', [], false) }}" defer></script>
 
-    <div class="crm-push-check" data-crm-push-check hidden>
+    <div class="crm-push-check" id="crm-push-check" data-crm-push-check hidden>
         <div class="crm-push-check__card" role="dialog" aria-modal="true" aria-labelledby="crm-push-check-title">
             <h2 class="crm-push-check__title" id="crm-push-check-title">{{ __('Verify notifications') }}</h2>
             <p class="crm-push-check__lead">{{ __('These checks show what may stop a notification from reaching this device.') }}</p>
@@ -197,7 +199,112 @@
 
             <pre class="crm-push-check__raw" data-crm-push-check-raw hidden></pre>
 
-            <button type="button" class="crm-push-check__close" data-crm-push-check-close>{{ __('Close') }}</button>
+            <a href="#" class="crm-push-check__close" data-crm-push-check-close>{{ __('Close') }}</a>
         </div>
     </div>
+
+    <script>
+        /* The self-check dialog is opened here, not in push.js, and the click listener runs in
+           the capture phase. Two reasons: the bell menu stops click propagation, so a listener on
+           the document in the bubbling phase never sees the item; and the page has to open the
+           dialog even when the notification script itself did not run. */
+        (function () {
+            var dialog = document.querySelector('[data-crm-push-check]');
+            if (!dialog) {
+                return;
+            }
+
+            var fallback = @json(__('The automatic checks did not load on this page. Reload the app and try again.'));
+
+            function isOpen() {
+                return !dialog.hasAttribute('hidden');
+            }
+
+            function open(event) {
+                if (event) {
+                    event.preventDefault();
+                }
+
+                document.querySelectorAll('.pc-header .pc-h-dropdown').forEach(function (menu) {
+                    menu.classList.remove('show');
+                });
+
+                if (window.crmPushCheck && typeof window.crmPushCheck.open === 'function') {
+                    window.crmPushCheck.open();
+                }
+
+                if (!isOpen()) {
+                    dialog.hidden = false;
+                    dialog.removeAttribute('hidden');
+
+                    var raw = dialog.querySelector('[data-crm-push-check-raw]');
+                    if (raw) {
+                        raw.hidden = false;
+                        raw.textContent = fallback;
+                    }
+                }
+
+                /* Start at the top of the list: focusing the close button at the bottom would
+                   scroll the card straight past the first checks. */
+                var card = dialog.querySelector('.crm-push-check__card');
+                if (card) {
+                    card.scrollTop = 0;
+                }
+
+                var close = dialog.querySelector('[data-crm-push-check-close]');
+                if (close && typeof close.focus === 'function') {
+                    try {
+                        close.focus({ preventScroll: true });
+                    } catch (error) {
+                        close.focus();
+                    }
+                }
+            }
+
+            function close(event) {
+                if (event) {
+                    event.preventDefault();
+                }
+
+                if (window.crmPushCheck && typeof window.crmPushCheck.close === 'function') {
+                    window.crmPushCheck.close();
+                }
+
+                dialog.hidden = true;
+                dialog.setAttribute('hidden', 'hidden');
+
+                if (window.location.hash === '#crm-push-check') {
+                    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+                }
+            }
+
+            document.addEventListener('click', function (event) {
+                var target = event.target;
+                if (!target || !target.closest) {
+                    return;
+                }
+
+                if (target.closest('[data-crm-push-check-open]')) {
+                    open(event);
+                }
+            }, true);
+
+            dialog.addEventListener('click', function (event) {
+                var target = event.target;
+                if (!target || !target.closest) {
+                    return;
+                }
+
+                if (target === dialog || target.closest('[data-crm-push-check-close]')) {
+                    close(event);
+                }
+            });
+
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape' && isOpen()) {
+                    close(event);
+                }
+            });
+        })();
+    </script>
 @endif
