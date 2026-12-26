@@ -30,17 +30,17 @@
         ];
     }
 
+    /* Everything else goes into the "more" sheet, same order and same rules as the sidebar. */
+    $mobileMore = [];
+
     if ($crmUser && $crmUser->canAccess('whatsapp_broadcasts')) {
-        $mobileTabs[] = [
+        $mobileMore[] = [
             'label' => __('whatsapp_broadcasts'),
             'url' => route('crm.whatsapp_broadcasts'),
             'icon' => 'fal fa-bullhorn',
             'active' => $currentRoute === 'crm.whatsapp_broadcasts',
         ];
     }
-
-    /* Everything else goes into the "more" sheet, same order and same rules as the sidebar. */
-    $mobileMore = [];
 
     if ($crmUser && $crmUser->canAccess('whatsapp_chat')) {
         $mobileMore[] = [
@@ -291,7 +291,7 @@
             bottom: 0;
             z-index: 1030;
             display: grid;
-            grid-template-columns: repeat(5, minmax(0, 1fr));
+            grid-template-columns: repeat(4, minmax(0, 1fr));
             background: var(--crm-card, #fff);
             border-top: 1px solid var(--crm-border, #eef0f5);
             padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
@@ -435,8 +435,11 @@
         .crm-sheet-label {
             min-width: 0;
             overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
+            line-height: 1.25;
+            /* long names wrap to a second line on narrow phones instead of being cut */
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
         }
         body.crm-sheet-open {
             overflow: hidden;
