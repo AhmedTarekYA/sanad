@@ -5,6 +5,7 @@
     <div class="header-wrapper">
         <div class="me-auto pc-mob-drp">
             <ul class="list-unstyled">
+                <li class="pc-h-item crm-mob-page-item"><span class="crm-mob-page">{{ $mobilePageTitle ?? '' }}</span></li>
                 <li class="pc-h-item pc-sidebar-collapse"><a href="#" class="pc-head-link ms-0" id="sidebar-hide" aria-label="{{ __('auth.sidebar') }}"><i class="fal fa-stream"></i></a></li>
                 <li class="pc-h-item pc-sidebar-popup"><a href="#" class="pc-head-link ms-0" id="mobile-collapse" aria-label="{{ __('auth.sidebar') }}"><i class="fas fa-bars"></i></a></li>
             </ul>
@@ -56,7 +57,7 @@
                 <li class="pc-h-item">
                     <a href="#" class="pc-head-link" id="theme-toggle" aria-label="Theme"><i class="ph-duotone ph-sun-dim" id="theme-toggle-icon"></i></a>
                 </li>
-                <li class="dropdown pc-h-item">
+                <li class="dropdown pc-h-item crm-hide-mobile">
                     <a href="#" class="pc-head-link dropdown-toggle arrow-none" id="language-toggle" aria-expanded="false" aria-label="{{ __('auth.change language') }}"><i class="fas fa-language"></i></a>
                     <div class="dropdown-menu dropdown-menu-end pc-h-dropdown lng-dropdown" id="language-menu">
                         @foreach($supportedLocales as $localeCode => $localeData)
