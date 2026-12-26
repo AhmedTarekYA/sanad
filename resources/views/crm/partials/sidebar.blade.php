@@ -631,6 +631,87 @@ body.crm-app[data-pc-theme="light"] #crm-sidebar .crm-sidebar-logo-badge {
     transform: scaleX(-1) scale(1.05);
     transform-origin: center;
 }
+
+/* ===== Phone drawer (<=1024px only) =====
+   Desktop keeps the icon rail exactly as it is. On phones the sidebar is a
+   slide-in drawer, so it needs a normal drawer width, one-line rows with the
+   label visible, and normal icon sizes instead of the 64px rail tiles. */
+@media (max-width: 1024px) {
+    #crm-sidebar.pc-sidebar.wb-crm-compact {
+        width: 268px;
+        max-width: 78vw;
+        border-inline-end: 0;
+        box-shadow: 0 0 42px -14px rgba(6, 14, 44, .5);
+    }
+    #crm-sidebar .navbar-wrapper,
+    #crm-sidebar .navbar-content,
+    #crm-sidebar .m-header {
+        width: 100%;
+    }
+    #crm-sidebar .m-header {
+        padding: 12px 16px;
+        justify-content: flex-start;
+    }
+    #crm-sidebar .crm-sidebar-logo {
+        width: 44px;
+        height: 44px;
+        max-width: 44px;
+        max-height: 44px;
+    }
+    #crm-sidebar .crm-sidebar-logo-compact {
+        display: none;
+    }
+    #crm-sidebar .crm-sidebar-logo-expanded {
+        display: block;
+    }
+    #crm-sidebar .pc-navbar {
+        padding-inline: 10px !important;
+        padding-block: 8px;
+    }
+    #crm-sidebar .pc-navbar > .pc-item:not(.pc-caption) {
+        margin: 2px 0;
+    }
+    #crm-sidebar .pc-navbar > .pc-item > .pc-link {
+        flex-direction: row !important;
+        justify-content: flex-start !important;
+        gap: 12px;
+        min-height: 46px;
+        height: auto;
+        padding: 0 12px;
+        border-radius: 12px;
+        text-align: start !important;
+    }
+    #crm-sidebar .pc-navbar > .pc-item > .pc-link .pc-micon {
+        width: 22px;
+        height: 22px;
+        flex: 0 0 22px;
+        margin: 0 !important;
+    }
+    #crm-sidebar .pc-navbar > .pc-item > .pc-link .pc-micon i {
+        font-size: 17px;
+    }
+    #crm-sidebar .pc-navbar > .pc-item > .pc-link .crm-sidebar-chat-icon {
+        width: 20px;
+        height: 20px;
+    }
+    #crm-sidebar .pc-navbar > .pc-item > .pc-link .pc-mtext {
+        display: block !important;
+        max-width: none;
+        font-size: 13px;
+        line-height: 1.25;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        text-align: start;
+    }
+    #crm-sidebar .pc-navbar > .pc-item.active > .pc-link .pc-micon {
+        width: 22px;
+        height: 22px;
+    }
+    #crm-sidebar .pc-navbar > .pc-item.active > .pc-link {
+        box-shadow: none !important;
+    }
+}
 </style>
 </nav>
 <script>
