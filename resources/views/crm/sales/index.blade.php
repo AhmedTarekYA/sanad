@@ -34,7 +34,7 @@
                 flex: 1 1 auto;
                 width: auto;
                 max-width: none;
-                min-width: 6.5rem;
+                min-width: 6rem;
                 padding: 0;
                 margin-top: 0;
             }
