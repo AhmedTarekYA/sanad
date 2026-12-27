@@ -30,11 +30,14 @@ class WhatsappConversationRepository
             'whatsapp_conversations.wa_id', 'whatsapp_conversations.display_name',
             'whatsapp_conversations.status', 'whatsapp_conversations.resolved_at',
             'whatsapp_conversations.last_message_at', 'whatsapp_conversations.unread_count',
-        ])->addSelect([
-            'profile_pic' => WhatsappContact::query()->select('profile_pic')
-                ->whereColumn('whatsapp_contacts.wa_id', 'whatsapp_conversations.wa_id')
-                ->where('whatsapp_contacts.crm_user_id', $tenantId)->limit(1),
-        ])->where('whatsapp_conversations.crm_user_id', $tenantId)
+        ])->addSelect('whatsapp_contacts.profile_pic as profile_pic')
+            // One join instead of a correlated subquery per row: the contact photo used to
+            // cost an extra lookup for every conversation in the page.
+            ->leftJoin('whatsapp_contacts', function ($join) use ($tenantId): void {
+                $join->on('whatsapp_contacts.wa_id', '=', 'whatsapp_conversations.wa_id')
+                    ->where('whatsapp_contacts.crm_user_id', '=', $tenantId);
+            })
+            ->where('whatsapp_conversations.crm_user_id', $tenantId)
             ->with(['lastMessage', 'tags:id,name,color', 'assignedTo:id,name']);
 
         if (in_array($status, ['open', 'resolved'], true)) {
@@ -65,7 +68,7 @@ class WhatsappConversationRepository
             }
         }
 
-        $items = $query->orderByDesc('last_message_at')->orderByDesc('id')
+        $items = $query->orderByDesc('whatsapp_conversations.last_message_at')->orderByDesc('whatsapp_conversations.id')
             ->offset($offset)->limit($limit + 1)->get();
         $hasMore = $items->count() > $limit;
         if ($hasMore) {
@@ -93,7 +96,7 @@ class WhatsappConversationRepository
             $query->where('whatsapp_business_setting_id', $accountId);
         }
 
-        return $query->orderByDesc('last_message_at')->orderByDesc('id')->first();
+        return $query->orderByDesc('whatsapp_conversations.last_message_at')->orderByDesc('whatsapp_conversations.id')->first();
     }
 
     public function contactName(int $tenantId, string $waId): ?string

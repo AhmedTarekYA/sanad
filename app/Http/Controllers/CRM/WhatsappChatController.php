@@ -229,18 +229,21 @@ class WhatsappChatController extends Controller
     {
         $user = Auth::guard('crm')->user();
         $beforeId = $request->filled('before_id') ? (int) $request->query('before_id') : null;
+        $afterId = $request->filled('after_id') ? (int) $request->query('after_id') : null;
 
         $thread = $service->conversationMessages(
             $user->tenantId(),
             $conversationId,
             $beforeId,
-            (int) $request->query('limit', 50)
+            (int) $request->query('limit', 50),
+            $afterId
         );
 
         return jsonSuccess([
             'items' => $thread['items'],
             'has_more' => $thread['has_more'],
             'next_before_id' => $thread['next_before_id'],
+            'polled' => $afterId !== null,
         ]);
     }
 

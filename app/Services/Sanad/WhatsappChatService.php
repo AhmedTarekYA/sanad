@@ -1165,9 +1165,9 @@ class WhatsappChatService extends MainService
     }
 
     /**
-     * @return array{conversation: WhatsappConversation, items: Collection, has_more: bool, next_before_id: int|null}
+     * @return array{conversation: WhatsappConversation, items: Collection, has_more: bool, next_before_id: int|null, contact?: ?WhatsappContact}
      */
-    public function conversationMessages(int $crmUserId, int $conversationId, ?int $beforeId = null, int $limit = 50): array
+    public function conversationMessages(int $crmUserId, int $conversationId, ?int $beforeId = null, int $limit = 50, ?int $afterId = null): array
     {
         $limit = max(1, min($limit, 200));
 
@@ -1175,6 +1175,18 @@ class WhatsappChatService extends MainService
 
         if ((int) $conversation->unread_count > 0) {
             $conversation->forceFill(['unread_count' => 0])->save();
+        }
+
+        if ($afterId !== null) {
+            // Polling path: only the messages that arrived after what the browser holds,
+            // so an open thread does not re-download its whole visible page every few seconds.
+            return [
+                'conversation' => $conversation,
+                'items' => $this->messageRepository->newerThan($crmUserId, $conversation->id, $afterId, $limit),
+                'has_more' => false,
+                'next_before_id' => null,
+                'contact' => $this->messageRepository->contact($crmUserId, $conversation->wa_id),
+            ];
         }
 
         $items = $this->messageRepository->pageForConversation($crmUserId, $conversation->id, $beforeId, $limit + 1);

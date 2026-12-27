@@ -1047,6 +1047,53 @@
             background-image: url('/admin/assets/img/whatsapp_dark.png');
         }
 
+        .wb-msg-older {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin: 2px 0 12px;
+            padding: 6px 10px;
+            font-size: 12px;
+            line-height: 1.4;
+            color: rgba(0, 0, 0, 0.5);
+            text-align: center;
+        }
+
+        .wb-msg-older.is-start {
+            font-size: 11.5px;
+            letter-spacing: 0.2px;
+            color: rgba(0, 0, 0, 0.42);
+        }
+
+        .wb-msg-older-spinner {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 2px solid rgba(0, 0, 0, 0.15);
+            border-top-color: var(--crm-brand, #2d71f0);
+            animation: wb-msg-older-spin 0.7s linear infinite;
+        }
+
+        @keyframes wb-msg-older-spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        [data-pc-theme="dark"] .wb-msg-older {
+            color: rgba(255, 255, 255, 0.55);
+        }
+
+        [data-pc-theme="dark"] .wb-msg-older.is-start {
+            color: rgba(255, 255, 255, 0.45);
+        }
+
+        [data-pc-theme="dark"] .wb-msg-older-spinner {
+            border-color: rgba(255, 255, 255, 0.2);
+            border-top-color: var(--crm-brand, #2d71f0);
+        }
+
         .wb-empty {
             height: 100%;
             display: grid;
@@ -5894,6 +5941,12 @@
             let conversationsNextOffset = 0;
             let conversationsHasMore = true;
             let conversationsLoadingMore = false;
+            let conversationsSignature = '';
+            let conversationsPolling = false;
+            let messagesPolling = false;
+            let hasLoadedOnce = false;
+            let lastSlowRefreshAt = 0;
+            let messagesAutoFillBudget = 3;
             let messagesCache = [];
             let messagesSignature = '';
             let messagesHasMore = root.dataset.initialMessagesHasMore === '1';
@@ -6021,6 +6074,7 @@
                 messagesHasMore = true;
                 messagesNextBeforeId = null;
                 messagesLoadingOlder = false;
+                messagesAutoFillBudget = 3;
                 isFirstMessagesRender = true;
                 clearReplyToMessage();
                 updateActiveConversationUi(conversation || {});
@@ -6505,6 +6559,43 @@
                 return html + escapeHtml(text.slice(offset));
             }
 
+            function conversationSignature(items) {
+                return (items || []).map(function (conversation) {
+                    return [
+                        conversation.id,
+                        conversation.last_message_at,
+                        conversation.unread_count,
+                        conversation.status,
+                        conversation.assigned_crm_user_id,
+                        conversation.display_name,
+                        conversation.profile_pic
+                    ].join('|');
+                }).join('||');
+            }
+
+            function sortConversations(items) {
+                return (items || []).slice().sort(function (a, b) {
+                    const aTime = a && a.last_message_at ? new Date(a.last_message_at).getTime() : 0;
+                    const bTime = b && b.last_message_at ? new Date(b.last_message_at).getTime() : 0;
+                    if (aTime !== bTime) return bTime - aTime;
+                    return Number(b && b.id ? b.id : 0) - Number(a && a.id ? a.id : 0);
+                });
+            }
+
+            function messagesSignatureOf(items) {
+                return (items || []).map(function (message) {
+                    return [
+                        message.id,
+                        message.wamid,
+                        message.type,
+                        message.body,
+                        message.message_status,
+                        message.updated_at,
+                        message.wa_timestamp
+                    ].join('|');
+                }).join('||');
+            }
+
             function renderConversations(items, query) {
                 const selectedId = activeConversationId;
                 let html = '';
@@ -6556,7 +6647,12 @@
                         html += '</a>';
                     });
                 }
-                $('.wb-conv-list').html(html);
+                const list = document.querySelector('.wb-conv-list');
+                if (!list) return;
+                const previousScrollTop = list.scrollTop;
+                list.innerHTML = html;
+                // A background refresh must not throw the reader back to the top of the list.
+                if (previousScrollTop > 0) list.scrollTop = previousScrollTop;
             }
 
             function renderMessages(items) {
@@ -6724,6 +6820,7 @@
                 const atBottom = isFirstMessagesRender || (box[0].scrollHeight - box.scrollTop() - box.outerHeight()) < 60;
                 box.html(html);
                 syncGlobalAudioMessageButtons();
+                ensureOlderLoader();
                 if (atBottom) {
                     box.scrollTop(box[0].scrollHeight);
                     isFirstMessagesRender = false;
@@ -6779,6 +6876,7 @@
                             conversationsNextOffset = pagination.next_offset !== null && pagination.next_offset !== undefined
                                 ? Number(pagination.next_offset)
                                 : conversationsCache.length;
+                            conversationsSignature = conversationSignature(conversationsCache);
                             continueSearchLoading = requestedSearch !== '' && conversationsHasMore;
                             const q = $('#wb-chat-search').val();
                             renderConversations(conversationsCache, q);
@@ -6791,6 +6889,70 @@
                                 loadConversations(true);
                             }, 0);
                         }
+                    });
+            }
+
+            // Background refresh of the conversation list: only the first page is fetched,
+            // merged into what is already loaded, and the list is re-rendered only when
+            // something actually changed.
+            function pollConversations() {
+                if (conversationsPolling) return $.Deferred().resolve().promise();
+                conversationsPolling = true;
+                const requestedSearch = conversationSearchTerm;
+                const requestedAssignee = currentAssigneeFilter;
+                const requestedStatus = currentStatusFilter;
+                const requestedTag = currentTagFilter;
+                return $.get(convUrl, { limit: 50, offset: 0, account_id: selectedAccountId, conversation_id: activeConversationId || '', status: requestedStatus || '', tag_id: requestedTag || '', assigned_to: requestedAssignee || '', search: requestedSearch })
+                    .done(function (res) {
+                        if (requestedSearch !== conversationSearchTerm || requestedAssignee !== currentAssigneeFilter || requestedStatus !== currentStatusFilter || requestedTag !== currentTagFilter) return;
+                        if (!res || !res.data || !Array.isArray(res.data.items)) return;
+                        const merged = sortConversations(mergeConversations(conversationsCache, res.data.items));
+                        const nextSignature = conversationSignature(merged);
+                        if (nextSignature === conversationsSignature) return;
+                        conversationsSignature = nextSignature;
+                        conversationsCache = merged;
+                        renderConversations(conversationsCache, $('#wb-chat-search').val());
+                    })
+                    .always(function () {
+                        conversationsPolling = false;
+                    });
+            }
+
+            function newestCachedMessageId() {
+                let newest = 0;
+                (messagesCache || []).forEach(function (message) {
+                    if (!message || message.__temp) return;
+                    const id = Number(message.id);
+                    if (!isNaN(id) && id > newest) newest = id;
+                });
+                return newest;
+            }
+
+            // Background refresh of the open thread: asks only for messages newer than the
+            // last one on screen, so the poll payload stays tiny and the DOM is rebuilt only
+            // when something new arrived.
+            function pollMessages() {
+                if (activeConversationId === null || messagesPolling) return $.Deferred().resolve().promise();
+                const afterId = newestCachedMessageId();
+                if (!afterId) return $.Deferred().resolve().promise();
+                const requestedConversationId = activeConversationId;
+                const url = msgUrlTemplate.replace('__ID__', requestedConversationId);
+                messagesPolling = true;
+                return $.get(url, { limit: 50, after_id: afterId })
+                    .done(function (res) {
+                        if (activeConversationId !== requestedConversationId) return;
+                        const items = res && res.data && Array.isArray(res.data.items) ? res.data.items : [];
+                        if (items.length === 0) return;
+                        const nextMessages = mergeMessages(messagesCache, items);
+                        settleReconciledSends(nextMessages);
+                        const nextSignature = messagesSignatureOf(nextMessages);
+                        if (nextSignature === messagesSignature) return;
+                        messagesSignature = nextSignature;
+                        messagesCache = nextMessages;
+                        renderMessages(messagesCache);
+                    })
+                    .always(function () {
+                        messagesPolling = false;
                     });
             }
 
@@ -6918,7 +7080,10 @@
                 const requestedConversationId = activeConversationId;
                 const url = msgUrlTemplate.replace('__ID__', requestedConversationId);
                 const requestedBeforeId = loadOlder ? messagesNextBeforeId : null;
-                if (loadOlder) messagesLoadingOlder = true;
+                if (loadOlder) {
+                    messagesLoadingOlder = true;
+                    ensureOlderLoader();
+                }
                 const box = document.querySelector('.wb-messages');
                 const oldScrollHeight = box ? box.scrollHeight : 0;
                 const oldScrollTop = box ? box.scrollTop : 0;
@@ -6930,17 +7095,7 @@
                             settleReconciledSends(nextMessages);
                             messagesHasMore = !!res.data.has_more;
                             messagesNextBeforeId = res.data.next_before_id ? Number(res.data.next_before_id) : null;
-                            const nextSignature = nextMessages.map(function (message) {
-                                return [
-                                    message.id,
-                                    message.wamid,
-                                    message.type,
-                                    message.body,
-                                    message.message_status,
-                                    message.updated_at,
-                                    message.wa_timestamp
-                                ].join('|');
-                            }).join('||');
+                            const nextSignature = messagesSignatureOf(nextMessages);
 
                             // Polling continues to fetch new messages, but does not recreate the
                             // message DOM when nothing changed. This keeps a manually played video
@@ -6956,7 +7111,61 @@
                     })
                     .always(function () {
                         messagesLoadingOlder = false;
+                        ensureOlderLoader();
+                        if (!loadOlder) fillMessagesViewport();
                     });
+            }
+
+            function olderLoaderElement() {
+                return document.getElementById('wb-msg-older');
+            }
+
+            // The loading indicator and the "start of the conversation" marker live at the
+            // top of the thread, above the oldest message on screen.
+            function ensureOlderLoader() {
+                const box = document.querySelector('.wb-messages');
+                if (!box) return null;
+                let loader = olderLoaderElement();
+                if (!loader) {
+                    loader = document.createElement('div');
+                    loader.id = 'wb-msg-older';
+                    loader.className = 'wb-msg-older';
+                    loader.setAttribute('aria-live', 'polite');
+                }
+                if (box.firstChild !== loader) {
+                    box.insertBefore(loader, box.firstChild);
+                }
+                const ar = currentLocale.indexOf('ar') === 0;
+                if (messagesLoadingOlder) {
+                    loader.className = 'wb-msg-older is-loading';
+                    loader.innerHTML = '<span class="wb-msg-older-spinner" aria-hidden="true"></span><span>'
+                        + escapeHtml(ar ? 'بيتم تحميل رسائل أقدم…' : 'Loading older messages…') + '</span>';
+                    return loader;
+                }
+                if (messagesHasMore) {
+                    loader.className = 'wb-msg-older';
+                    loader.innerHTML = '<span>'
+                        + escapeHtml(ar ? 'اسحب لفوق لتحميل رسائل أقدم' : 'Scroll up to load older messages') + '</span>';
+                    return loader;
+                }
+                if ((messagesCache || []).length > 0) {
+                    loader.className = 'wb-msg-older is-start';
+                    loader.innerHTML = '<span>'
+                        + escapeHtml(ar ? 'بداية المحادثة' : 'Start of the conversation') + '</span>';
+                    return loader;
+                }
+                if (loader.parentNode) loader.parentNode.removeChild(loader);
+                return null;
+            }
+
+            // A short thread does not fill the screen, so there is nothing to scroll and the
+            // reader would never reach older messages. Fill the view a couple of pages deep.
+            function fillMessagesViewport() {
+                const box = document.querySelector('.wb-messages');
+                if (!box || !messagesHasMore || messagesLoadingOlder || messagesAutoFillBudget <= 0) return;
+                if (box.scrollHeight - box.clientHeight > 120) return;
+                messagesAutoFillBudget--;
+                loadMessages(true);
             }
 
             function bindMessagesPagination() {
@@ -6969,12 +7178,24 @@
             }
 
             function tick() {
-                if (isLoading) return;
+                if (isLoading || document.hidden) return;
                 isLoading = true;
-                $.when(loadConversations(), loadMessages(), loadMeta(), loadAssignmentEvents())
-                    .always(function () {
-                        isLoading = false;
-                    });
+                const firstLoad = !hasLoadedOnce;
+                hasLoadedOnce = true;
+                // The list and the open thread refresh every few seconds, but only for what
+                // changed: the first page of conversations and messages newer than the last
+                // one on screen. Metadata and assignment history change rarely, so they keep
+                // a slower cadence instead of loading with every tick.
+                const slowRefreshDue = firstLoad || (Date.now() - lastSlowRefreshAt) > 15000;
+                if (slowRefreshDue) lastSlowRefreshAt = Date.now();
+                $.when(
+                    firstLoad ? loadConversations() : pollConversations(),
+                    firstLoad ? loadMessages() : pollMessages(),
+                    slowRefreshDue ? loadMeta() : $.Deferred().resolve(),
+                    slowRefreshDue ? loadAssignmentEvents() : $.Deferred().resolve()
+                ).always(function () {
+                    isLoading = false;
+                });
             }
 
             function bindSearch() {
@@ -9992,6 +10213,10 @@
 
                 tick();
                 setInterval(tick, 3000);
+                // Nothing needs refreshing while the tab is in the background.
+                document.addEventListener('visibilitychange', function () {
+                    if (!document.hidden) tick();
+                });
             }, 500);
         })();
 
