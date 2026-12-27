@@ -5,6 +5,75 @@
 @section('style')
     <link rel="stylesheet" href="{{ asset('admin/assets/cssbundle/dataTables.min.css') }}">
     @include('sanad.components.date-range-picker-style')
+    <style>
+        #crm-sales-root .crm-sales-filters { display: contents; }
+        #crm-sales-root .crm-sales-filters > .crm-sales-filter {
+            flex-shrink: 0;
+            padding-right: calc(var(--bs-gutter-x) * .5);
+            padding-left: calc(var(--bs-gutter-x) * .5);
+            margin-top: var(--bs-gutter-y);
+        }
+        #crm-sales-root .crm-date-range-pill { position: relative; }
+        #crm-sales-root .crm-date-range-icon { display: none; }
+        @media (max-width: 767.98px) {
+            #crm-sales-root .crm-sales-filters {
+                flex: 0 0 100%;
+                max-width: 100%;
+                display: flex;
+                flex-wrap: nowrap;
+                align-items: stretch;
+                gap: .5rem;
+                overflow-x: auto;
+                overflow-y: hidden;
+                scrollbar-width: none;
+                -webkit-overflow-scrolling: touch;
+                padding-bottom: .15rem;
+            }
+            #crm-sales-root .crm-sales-filters::-webkit-scrollbar { display: none; }
+            #crm-sales-root .crm-sales-filters > .crm-sales-filter {
+                flex: 1 1 auto;
+                width: auto;
+                max-width: none;
+                min-width: 6.5rem;
+                padding: 0;
+                margin-top: 0;
+            }
+            #crm-sales-root .crm-sales-filter-label {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                margin: -1px;
+                padding: 0;
+                overflow: hidden;
+                clip: rect(0 0 0 0);
+                white-space: nowrap;
+                border: 0;
+            }
+            #crm-sales-root .crm-sales-filters .form-select,
+            #crm-sales-root .crm-sales-filters .form-control {
+                height: 2.5rem;
+                min-height: 2.5rem;
+                width: 100%;
+                padding-block: 0;
+                padding-inline-start: .8rem;
+                padding-inline-end: 2rem;
+                border-radius: 999px;
+                font-size: .875rem;
+                text-overflow: ellipsis;
+            }
+            #crm-sales-root .crm-date-range-pill .form-control { padding-inline-end: 2.25rem; }
+            #crm-sales-root .crm-date-range-icon {
+                display: block;
+                position: absolute;
+                inset-inline-end: .8rem;
+                top: 50%;
+                transform: translateY(-50%);
+                font-size: .85rem;
+                color: var(--crm-muted, #6b7280);
+                pointer-events: none;
+            }
+        }
+    </style>
 @endsection
 
 @php($crmSalesUser = auth('crm')->user())
@@ -37,32 +106,37 @@
                 <div class="card mb-3">
                     <div class="card-body py-2">
                         <div class="row g-2 align-items-end">
-                            <div class="col-12 col-sm-6 col-xxl-3">
-                                <label for="crm-sales-filter-user" class="form-label mb-1 small fw-semibold">{{ __('added_by') }}</label>
-                                <select id="crm-sales-filter-user" class="form-select form-select-sm">
-                                    <option value="">{{ __('all') }}</option>
-                                    @foreach($users as $user)
-                                        <option value="{{ $user->id }}">{{ $user->name }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div class="col-12 col-sm-6 col-xxl-3">
-                                <label for="crm-sales-filter-team-member" class="form-label mb-1 small fw-semibold">{{ __('crm_sales_fields.assignee') }}</label>
-                                <select id="crm-sales-filter-team-member" class="form-select form-select-sm">
-                                    <option value="">{{ __('all') }}</option>
-                                    <option value="0">{{ __('crm_sales_fields.unassigned') }}</option>
-                                    @foreach($teamMembers as $member)
-                                        <option value="{{ $member->id }}">{{ $member->name }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div class="col-12 col-sm-6 col-xxl-3">
-                                <label for="crm-sales-filter-date-range" class="form-label mb-1 small fw-semibold">{{ __('auth.date_from') }} – {{ __('auth.date_to') }}</label>
-                                <input type="text" id="crm-sales-filter-date-range" class="form-control form-control-sm crm-date-range-input"
-                                       data-start-field="#crm-sales-date-from" data-end-field="#crm-sales-date-to"
-                                       autocomplete="off" aria-label="{{ __('date_range_placeholder') }}">
-                                <input type="hidden" id="crm-sales-date-from">
-                                <input type="hidden" id="crm-sales-date-to">
+                            <div class="crm-sales-filters">
+                                <div class="col-12 col-sm-6 col-xxl-3 crm-sales-filter">
+                                    <label for="crm-sales-filter-user" class="form-label mb-1 small fw-semibold crm-sales-filter-label">{{ __('added_by') }}</label>
+                                    <select id="crm-sales-filter-user" class="form-select form-select-sm" aria-label="{{ __('added_by') }}">
+                                        <option value="">{{ __('all') }}</option>
+                                        @foreach($users as $user)
+                                            <option value="{{ $user->id }}">{{ $user->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="col-12 col-sm-6 col-xxl-3 crm-sales-filter">
+                                    <label for="crm-sales-filter-team-member" class="form-label mb-1 small fw-semibold crm-sales-filter-label">{{ __('crm_sales_fields.assignee') }}</label>
+                                    <select id="crm-sales-filter-team-member" class="form-select form-select-sm" aria-label="{{ __('crm_sales_fields.assignee') }}">
+                                        <option value="">{{ __('all') }}</option>
+                                        <option value="0">{{ __('crm_sales_fields.unassigned') }}</option>
+                                        @foreach($teamMembers as $member)
+                                            <option value="{{ $member->id }}">{{ $member->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="col-12 col-sm-6 col-xxl-3 crm-sales-filter">
+                                    <label for="crm-sales-filter-date-range" class="form-label mb-1 small fw-semibold crm-sales-filter-label">{{ __('auth.date_from') }} – {{ __('auth.date_to') }}</label>
+                                    <div class="crm-date-range-pill">
+                                        <input type="text" id="crm-sales-filter-date-range" class="form-control form-control-sm crm-date-range-input"
+                                               data-start-field="#crm-sales-date-from" data-end-field="#crm-sales-date-to"
+                                               autocomplete="off" aria-label="{{ __('date_range_placeholder') }}">
+                                        <i class="fa fa-calendar crm-date-range-icon" aria-hidden="true"></i>
+                                    </div>
+                                    <input type="hidden" id="crm-sales-date-from">
+                                    <input type="hidden" id="crm-sales-date-to">
+                                </div>
                             </div>
                             <div class="col-12 col-sm-6 col-xxl-3 d-flex gap-2">
                                 <button type="button" class="btn btn-primary btn-sm w-100" id="crm-sales-filter-apply">
@@ -215,6 +289,9 @@
             });
 
             window.initSanadDateRangePicker('#crm-sales-filter-date-range');
+            if (window.matchMedia('(max-width: 767.98px)').matches) {
+                filterDateRange.setAttribute('placeholder', @json(__('date')));
+            }
 
             body.addEventListener('click', function (event) {
                 const button = event.target.closest('[data-action="delete"]');
