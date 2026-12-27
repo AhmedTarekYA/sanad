@@ -254,7 +254,7 @@
         }
         .pc-container {
             top: 56px;
-            padding-bottom: calc(80px + env(safe-area-inset-bottom));
+            padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
         }
 
         /* --- Phone typography ---
@@ -277,7 +277,7 @@
             line-height: 1.4;
         }
         .pc-footer {
-            padding-bottom: calc(80px + env(safe-area-inset-bottom));
+            padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
         }
         /* The chat screen measures the bottom nav itself (.mobile-bottom-nav) and
            sizes its inbox to fit above it, so it must not get the extra padding. */
@@ -285,6 +285,7 @@
             padding-bottom: 0;
         }
 
+        /* Keep the tab targets clear of the iPhone home-indicator gesture area. */
         .crm-tabbar {
             position: fixed;
             inset-inline: 0;
@@ -294,7 +295,7 @@
             grid-template-columns: repeat(4, minmax(0, 1fr));
             background: var(--crm-card, #fff);
             border-top: 1px solid var(--crm-border, #eef0f5);
-            padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+            padding: 6px 4px calc(22px + env(safe-area-inset-bottom, 0px));
         }
         .crm-tab {
             position: relative;
