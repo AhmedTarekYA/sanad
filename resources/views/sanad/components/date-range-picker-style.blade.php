@@ -113,7 +113,7 @@
     }
 
     [data-pc-theme="dark"] .daterangepicker td.in-range {
-        background-color: color-mix(in srgb, var(--sanad-dark-accent, #38d39b) 18%, var(--sanad-surface, #112240));
+        background-color: color-mix(in srgb, var(--sanad-brand-blue, #2d71f0) 24%, var(--sanad-surface, #112240));
         color: var(--sanad-ink, #dce8f8);
     }
 
@@ -125,8 +125,8 @@
 
     [data-pc-theme="dark"] .daterangepicker td.active,
     [data-pc-theme="dark"] .daterangepicker td.active:hover {
-        background-color: var(--sanad-dark-accent, #38d39b);
-        color: #06231a;
+        background-color: var(--sanad-brand-blue, #2d71f0);
+        color: #fff;
     }
 
     [data-pc-theme="dark"] .daterangepicker .calendar-table .prev span,
@@ -151,8 +151,8 @@
     }
 
     [data-pc-theme="dark"] .daterangepicker .ranges li.active {
-        background-color: var(--sanad-dark-accent, #38d39b);
-        color: #06231a;
+        background-color: var(--sanad-brand-blue, #2d71f0);
+        color: #fff;
     }
 
     [data-pc-theme="dark"] .daterangepicker .drp-buttons {
