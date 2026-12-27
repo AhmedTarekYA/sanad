@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\CRM;
 
+use App\Models\CRM\CrmOffer;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -26,6 +27,7 @@ class CrmOfferRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'price' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
+            'currency' => ['nullable', Rule::in(CrmOffer::CURRENCIES)],
             'discount_type' => [Rule::excludeIf($this->has('is_offer') && ! $this->boolean('is_offer')), Rule::requiredIf($this->boolean('is_offer')), 'nullable', Rule::in(['percentage', 'fixed'])],
             'discount_value' => [Rule::excludeIf($this->has('is_offer') && ! $this->boolean('is_offer')), Rule::requiredIf($this->boolean('is_offer')), 'nullable', 'numeric', 'decimal:0,2', 'gt:0', 'max:9999999999.99'],
             'is_offer' => ['sometimes', 'boolean'],
@@ -40,6 +42,7 @@ class CrmOfferRequest extends FormRequest
     {
         return [
             'price' => __('crm_offers.price'),
+            'currency' => __('crm_offers.currency'),
             'discount_type' => __('crm_offers.discount_type'),
             'discount_value' => __('crm_offers.discount_value'),
             'name' => __('crm_offers.name'),

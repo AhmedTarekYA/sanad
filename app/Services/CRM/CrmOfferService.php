@@ -30,7 +30,7 @@ class CrmOfferService
         return $this->repository->findForUser($user->tenantId(), $id);
     }
 
-    /** @param array{price: numeric-string|int|float, discount_type?: ?string, discount_value?: numeric-string|int|float|null, name: string, ends_at?: ?string, is_offer?: bool|int|string, description?: ?string, image: UploadedFile} $data */
+    /** @param array{price: numeric-string|int|float, currency?: ?string, discount_type?: ?string, discount_value?: numeric-string|int|float|null, name: string, ends_at?: ?string, is_offer?: bool|int|string, description?: ?string, image: UploadedFile} $data */
     public function storeForUser(CrmUser $user, array $data): CrmOffer
     {
         abort_unless($user->canAccess('crm_offers_create'), 403);
@@ -50,7 +50,7 @@ class CrmOfferService
         }
     }
 
-    /** @param array{price: numeric-string|int|float, discount_type?: ?string, discount_value?: numeric-string|int|float|null, name: string, ends_at?: ?string, is_offer?: bool|int|string, description?: ?string, image?: ?UploadedFile} $data */
+    /** @param array{price: numeric-string|int|float, currency?: ?string, discount_type?: ?string, discount_value?: numeric-string|int|float|null, name: string, ends_at?: ?string, is_offer?: bool|int|string, description?: ?string, image?: ?UploadedFile} $data */
     public function updateForUser(CrmUser $user, int $id, array $data): CrmOffer
     {
         abort_unless($user->canAccess('crm_offers_edit'), 403);
@@ -67,6 +67,9 @@ class CrmOfferService
             if (! array_key_exists($field, $data)) {
                 $data[$field] = $offer->{$field};
             }
+        }
+        if (! in_array($data['currency'] ?? null, CrmOffer::CURRENCIES, true)) {
+            $data['currency'] = $offer->currency_code;
         }
         $oldImage = $offer->image;
         $payload = $this->payload($data);
@@ -102,8 +105,8 @@ class CrmOfferService
     }
 
     /**
-     * @param  array{price: numeric-string|int|float, discount_type?: ?string, discount_value?: numeric-string|int|float|null, name: string, ends_at?: ?string, is_offer?: bool|int|string, description?: ?string}  $data
-     * @return array{price: numeric-string|int|float, discount_type: ?string, discount_value: numeric-string|int|float|null, name: string, ends_at: ?string, description: ?string, is_offer: bool}
+     * @param  array{price: numeric-string|int|float, currency?: ?string, discount_type?: ?string, discount_value?: numeric-string|int|float|null, name: string, ends_at?: ?string, is_offer?: bool|int|string, description?: ?string}  $data
+     * @return array{price: numeric-string|int|float, currency: string, discount_type: ?string, discount_value: numeric-string|int|float|null, name: string, ends_at: ?string, description: ?string, is_offer: bool}
      */
     private function payload(array $data): array
     {
@@ -122,6 +125,7 @@ class CrmOfferService
         return [
             'name' => trim($data['name']),
             'price' => $data['price'],
+            'currency' => in_array($data['currency'] ?? null, CrmOffer::CURRENCIES, true) ? $data['currency'] : CrmOffer::DEFAULT_CURRENCY,
             'discount_type' => $isOffer ? $data['discount_type'] : null,
             'discount_value' => $isOffer ? $data['discount_value'] : null,
             'is_offer' => (bool) ($data['is_offer'] ?? false),

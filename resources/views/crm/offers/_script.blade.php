@@ -11,9 +11,15 @@
         const offerCheckbox = form.elements.is_offer;
         const endDate = form.elements.ends_at;
         const price = form.elements.price;
+        const currency = form.elements.currency;
         const discountType = form.elements.discount_type;
         const discountValue = form.elements.discount_value;
         const endDateField = document.getElementById('offer-ends-at-field');
+
+        function currencySymbol() {
+            if (!currency || currency.selectedIndex < 0) return '';
+            return currency.options[currency.selectedIndex].getAttribute('data-symbol') || '';
+        }
 
         function updatePricePreview() {
             const base = Number(price.value);
@@ -22,7 +28,8 @@
             discountValue.max = String(limit);
             const valid = price.value !== '' && discountValue.value !== '' && base >= 0 && value > 0 && value <= limit;
             const amount = discountType.value === 'percentage' ? Math.round(Math.round(base * 100) * Math.round(value * 100) / 10000) : Math.round(value * 100);
-            document.getElementById('offer-final-price').textContent = valid ? ((Math.round(base * 100) - amount) / 100).toFixed(2) : '—';
+            const symbol = currencySymbol();
+            document.getElementById('offer-final-price').textContent = valid ? ((Math.round(base * 100) - amount) / 100).toFixed(2) + (symbol ? ' ' + symbol : '') : '—';
         }
 
         function updateEndDateVisibility() {
@@ -48,6 +55,7 @@
 
         [price, discountValue].forEach(function (field) { field.addEventListener('input', updatePricePreview); });
         discountType.addEventListener('change', updatePricePreview);
+        if (currency) currency.addEventListener('change', updatePricePreview);
         offerCheckbox.addEventListener('change', updateEndDateVisibility);
         updateEndDateVisibility();
 

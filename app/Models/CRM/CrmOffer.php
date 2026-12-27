@@ -12,7 +12,12 @@ class CrmOffer extends Model
     /** @use HasFactory<CrmOfferFactory> */
     use HasFactory;
 
-    protected $fillable = ['crm_user_id', 'name', 'ends_at', 'description', 'image', 'is_offer', 'price', 'discount_type', 'discount_value'];
+    /** @var list<string> */
+    public const CURRENCIES = ['EGP', 'SAR', 'USD'];
+
+    public const DEFAULT_CURRENCY = 'EGP';
+
+    protected $fillable = ['crm_user_id', 'name', 'ends_at', 'description', 'image', 'is_offer', 'price', 'currency', 'discount_type', 'discount_value'];
 
     protected function casts(): array
     {
@@ -47,6 +52,35 @@ class CrmOffer extends Model
         $final = max(0, $price - $discount);
 
         return intdiv($final, 100).'.'.str_pad((string) ($final % 100), 2, '0', STR_PAD_LEFT);
+    }
+
+    public function getCurrencyCodeAttribute(): string
+    {
+        return in_array($this->currency, self::CURRENCIES, true) ? $this->currency : self::DEFAULT_CURRENCY;
+    }
+
+    public function getCurrencySymbolAttribute(): string
+    {
+        return __('crm_offers.currency_symbols.'.$this->currency_code);
+    }
+
+    public function getPriceWithCurrencyAttribute(): ?string
+    {
+        return $this->formatMoney($this->price);
+    }
+
+    public function getFinalPriceWithCurrencyAttribute(): ?string
+    {
+        return $this->formatMoney($this->final_price);
+    }
+
+    private function formatMoney(?string $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        return number_format((float) $value, 2, '.', ',').' '.$this->currency_symbol;
     }
 
     private static function minorUnits(string $value): int

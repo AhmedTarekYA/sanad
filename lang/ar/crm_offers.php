@@ -1,6 +1,17 @@
 <?php
 
 return [
+    'currency' => 'العملة',
+    'currencies' => [
+        'EGP' => 'جنيه مصري',
+        'SAR' => 'ريال سعودي',
+        'USD' => 'دولار أمريكي',
+    ],
+    'currency_symbols' => [
+        'EGP' => 'ج.م',
+        'SAR' => 'ر.س',
+        'USD' => '$',
+    ],
     'price' => 'السعر الأساسي',
     'discount_type' => 'نوع الخصم',
     'discount_value' => 'قيمة الخصم',

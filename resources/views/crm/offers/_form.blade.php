@@ -4,6 +4,7 @@
     #crm-offer-form .dropify-wrapper:hover{background:var(--crm-chip)}
     #crm-offer-form .dropify-wrapper:focus-within{outline:3px solid var(--crm-brand);outline-offset:3px}
     #crm-offer-form .dropify-message p{color:var(--crm-muted);font-size:14px;line-height:1.7}
+    #crm-offer-form .crm-offer-currency{flex:0 1 auto;width:auto;max-width:11rem}
     #crm-offer-form .dropify-preview{background:var(--crm-card)}
     body.crm-app[data-pc-theme="dark"] #crm-offer-form .dropify-wrapper .dropify-message,
     body.crm-app[data-pc-theme="dark"] #crm-offer-form .dropify-wrapper .dropify-message p,
@@ -33,9 +34,17 @@
         </div>
         <div class="col-md-6">
             <label for="offer-price" class="form-label fw-semibold">{{ __('crm_offers.price') }} <span class="text-danger" aria-hidden="true">*</span></label>
-            <input id="offer-price" name="price" type="number" class="form-control" required min="0" max="9999999999.99" step="0.01" dir="ltr"
-                value="{{ old('price', $offer?->price) }}" aria-describedby="offer-price-error">
+            <div class="input-group">
+                <input id="offer-price" name="price" type="number" class="form-control" required min="0" max="9999999999.99" step="0.01" dir="ltr"
+                    value="{{ old('price', $offer?->price) }}" aria-describedby="offer-price-error">
+                <select id="offer-currency" name="currency" class="form-select crm-offer-currency" aria-label="{{ __('crm_offers.currency') }}" aria-describedby="offer-currency-error">
+                    @foreach(\App\Models\CRM\CrmOffer::CURRENCIES as $currencyCode)
+                        <option value="{{ $currencyCode }}" data-symbol="{{ __('crm_offers.currency_symbols.'.$currencyCode) }}" @selected(old('currency', $offer?->currency_code ?? \App\Models\CRM\CrmOffer::DEFAULT_CURRENCY) === $currencyCode)>{{ __('crm_offers.currencies.'.$currencyCode) }}</option>
+                    @endforeach
+                </select>
+            </div>
             <div class="invalid-feedback" id="offer-price-error"></div>
+            <div class="invalid-feedback" id="offer-currency-error"></div>
         </div>
         <div class="col-md-6" id="offer-discount-type-field" @if(!$isOffer) hidden @endif>
             <label for="offer-discount-type" class="form-label fw-semibold">{{ __('crm_offers.discount_type') }}</label>

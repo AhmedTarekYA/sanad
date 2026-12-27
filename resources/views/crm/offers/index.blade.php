@@ -68,7 +68,7 @@
                                         <td>{{ $offers->firstItem() + $loop->index }}</td>
                                         <td><img src="{{ $offer->image_url }}" alt="{{ $offer->name }}" loading="lazy" width="64" height="52" class="rounded-2" style="object-fit:cover;"></td>
                                         <td><a class="fw-semibold text-break" href="{{ route('crm.crm_offers.show', $offer->id) }}">{{ $offer->name }}</a></td>
-                                        <td>@if($offer->has_active_discount)<del class="text-muted">{{ $offer->price }}</del> <strong>{{ $offer->final_price }}</strong>@else{{ $offer->price ?? '—' }}@endif</td>
+                                        <td>@if($offer->has_active_discount)<del class="text-muted">{{ $offer->price_with_currency }}</del> <strong>{{ $offer->final_price_with_currency }}</strong>@else{{ $offer->price_with_currency ?? '—' }}@endif</td>
                                         <td><span class="badge {{ $offer->is_offer ? 'bg-warning' : 'bg-primary' }}">{{ $offer->is_offer ? __('crm_offers.offer') : __('crm_offers.product') }}</span></td>
                                         <td>@if($offer->ends_at)<time datetime="{{ $offer->ends_at->format('Y-m-d') }}" dir="ltr">{{ $offer->ends_at->format('Y-m-d') }}</time>@else—@endif</td>
                                         <td>{{ $offer->description ? \Illuminate\Support\Str::limit($offer->description, 80) : '—' }}</td>
@@ -143,7 +143,7 @@
                         <td>${rowOffset + index + 1}</td>
                         <td><img src="${escapeHtml(offer.image_url)}" alt="${escapeHtml(offer.name)}" loading="lazy" width="64" height="52" class="rounded-2" style="object-fit:cover;"></td>
                         <td><a class="fw-semibold text-break" href="${escapeHtml(showUrl)}">${escapeHtml(offer.name)}</a></td>
-                        <td>${offer.has_active_discount ? `<del class="text-muted">${escapeHtml(offer.price)}</del> <strong>${escapeHtml(offer.final_price)}</strong>` : escapeHtml(offer.price ?? '—')}</td>
+                        <td>${offer.has_active_discount ? `<del class="text-muted">${escapeHtml(offer.price_formatted || offer.price)}</del> <strong>${escapeHtml(offer.final_price_formatted || offer.final_price)}</strong>` : escapeHtml(offer.price_formatted || offer.price || '—')}</td>
                         <td><span class="badge ${offer.is_offer ? 'bg-warning' : 'bg-primary'}">${escapeHtml(offer.is_offer ? labels.offer : labels.product)}</span></td>
                         <td>${offer.ends_at ? `<time datetime="${escapeHtml(offer.ends_at)}" dir="ltr">${escapeHtml(offer.ends_at)}</time>` : '—'}</td>
                         <td>${escapeHtml(desc)}</td>

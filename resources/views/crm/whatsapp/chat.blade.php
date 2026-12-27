@@ -7273,16 +7273,25 @@
                 }).join('');
             }
 
+            function offerAmountText(offer, value, formatted) {
+                if (formatted) return formatted;
+                if (value === null || value === undefined) return '';
+                const symbol = offer.currency_symbol ? ' ' + offer.currency_symbol : '';
+                return Number(value).toLocaleString(currentLocale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + symbol;
+            }
+
             function offerPriceText(offer) {
                 const label = currentLocale.indexOf('ar') === 0 ? 'السعر: ' : 'Price: ';
                 if (offer.price === null || offer.price === undefined) return currentLocale.indexOf('ar') === 0 ? 'السعر غير محدد' : 'Price unavailable';
-                const price = offer.has_active_discount ? offer.final_price : offer.price;
-                return label + Number(price).toLocaleString(currentLocale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                const amount = offer.has_active_discount
+                    ? offerAmountText(offer, offer.final_price, offer.final_price_formatted)
+                    : offerAmountText(offer, offer.price, offer.price_formatted);
+                return label + amount;
             }
 
             function offerPriceHtml(offer) {
                 const original = offer.has_active_discount
-                    ? '<del>' + escapeHtml(Number(offer.price).toLocaleString(currentLocale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })) + '</del> ' : '';
+                    ? '<del>' + escapeHtml(offerAmountText(offer, offer.price, offer.price_formatted)) + '</del> ' : '';
                 return original + '<span>' + escapeHtml(offerPriceText(offer)) + '</span>';
             }
 

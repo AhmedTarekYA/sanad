@@ -1,6 +1,17 @@
 <?php
 
 return [
+    'currency' => 'Currency',
+    'currencies' => [
+        'EGP' => 'Egyptian pound',
+        'SAR' => 'Saudi riyal',
+        'USD' => 'US dollar',
+    ],
+    'currency_symbols' => [
+        'EGP' => 'EGP',
+        'SAR' => 'SAR',
+        'USD' => '$',
+    ],
     'price' => 'Base price',
     'discount_type' => 'Discount type',
     'discount_value' => 'Discount value',
