@@ -3716,13 +3716,19 @@
             background: #4a5cff;
         }
 
+        #whats-chat-root .wb-contact-tag-tab {
+            gap: 10px;
+        }
+
         #whats-chat-root .wb-contact-tag-tab i {
             display: inline-block;
+            flex: 0 0 auto;
             color: #9aa5b8;
             font-size: 11px;
         }
 
         #whats-chat-root .wb-contact-tag-tab span {
+            min-width: 0;
             max-width: 132px;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -4800,6 +4806,11 @@
                         <i class="fal fa-address-book"></i>
                         <span>{{ __('whatsapp_contacts') }}</span>
                     </a>
+                    <button class="wb-sidebar-tool" type="button" id="wb-new-message-mobile-btn"
+                        aria-label="{{ app()->getLocale() === 'ar' ? 'محادثة جديدة' : 'New conversation' }}"
+                        title="{{ app()->getLocale() === 'ar' ? 'محادثة جديدة' : 'New conversation' }}">
+                        <i class="fal fa-comment-plus" aria-hidden="true"></i>
+                    </button>
                 </div>
 
                 <div class="wb-search">
@@ -8759,14 +8770,14 @@
             }
 
             function bindNewMessageModal() {
-                const btn = document.getElementById('wb-new-message-btn');
+                const buttons = document.querySelectorAll('#wb-new-message-btn, #wb-new-message-mobile-btn');
                 const modal = document.getElementById('wb-new-message-modal');
                 const backdrop = document.getElementById('wb-new-message-backdrop');
                 const closeBtn = document.getElementById('wb-new-message-close');
                 const phoneInput = document.getElementById('wb-new-message-phone');
                 const submitBtn = document.getElementById('wb-new-message-submit');
                 const errorEl = document.getElementById('wb-new-message-error');
-                if (!btn || !modal) return;
+                if (!buttons.length || !modal) return;
 
                 function openModal() {
                     modal.classList.add('is-open');
@@ -8788,7 +8799,7 @@
                     window.location.href = buildChatIndexUrl({ wa_id: phone, conversation_id: null });
                 }
 
-                btn.addEventListener('click', openModal);
+                buttons.forEach(function (button) { button.addEventListener('click', openModal); });
                 if (closeBtn) closeBtn.addEventListener('click', closeModal);
                 if (backdrop) backdrop.addEventListener('click', closeModal);
                 if (submitBtn) submitBtn.addEventListener('click', submit);
