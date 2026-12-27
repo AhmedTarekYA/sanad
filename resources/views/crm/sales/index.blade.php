@@ -31,35 +31,55 @@
             }
             #crm-sales-root .crm-sales-filters::-webkit-scrollbar { display: none; }
             #crm-sales-root .crm-sales-filters > .crm-sales-filter {
-                flex: 1 1 auto;
+                flex: 0 0 auto;
                 width: auto;
                 max-width: none;
-                min-width: 6rem;
-                padding: 0;
+                min-width: 6.5rem;
+                padding: .3rem .45rem .25rem;
                 margin-top: 0;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                border: 1px solid var(--bs-border-color, #dee2e6);
+                border-radius: 999px;
+                background-color: var(--bs-body-bg, #fff);
             }
+            #crm-sales-root .crm-sales-filters > .crm-sales-filter:nth-child(2) { min-width: 7.5rem; }
+            #crm-sales-root .crm-sales-filters > .crm-sales-filter:nth-child(3) { min-width: 6.5rem; }
             #crm-sales-root .crm-sales-filter-label {
-                position: absolute;
-                width: 1px;
-                height: 1px;
-                margin: -1px;
+                position: static;
+                display: block;
+                width: auto;
+                height: auto;
+                margin: 0 0 .1rem;
                 padding: 0;
                 overflow: hidden;
-                clip: rect(0 0 0 0);
+                clip: auto;
+                font-size: .625rem;
+                line-height: 1;
                 white-space: nowrap;
                 border: 0;
+                color: var(--crm-muted, #6b7280);
             }
             #crm-sales-root .crm-sales-filters .form-select,
             #crm-sales-root .crm-sales-filters .form-control {
-                height: 2.5rem;
-                min-height: 2.5rem;
+                height: 1.35rem;
+                min-height: 1.35rem;
                 width: 100%;
                 padding-block: 0;
-                padding-inline-start: .8rem;
-                padding-inline-end: 2rem;
-                border-radius: 999px;
-                font-size: .875rem;
+                padding-inline-start: .05rem;
+                padding-inline-end: 1.5rem;
+                border: 0;
+                border-radius: 0;
+                background-color: transparent;
+                font-size: .8rem;
+                line-height: 1.2;
                 text-overflow: ellipsis;
+                box-shadow: none;
+            }
+            #crm-sales-root .crm-sales-filter:focus-within {
+                border-color: var(--bs-primary, #0d6efd);
+                box-shadow: 0 0 0 .15rem rgba(var(--bs-primary-rgb, 13, 110, 253), .2);
             }
             #crm-sales-root .crm-date-range-pill .form-control { padding-inline-end: 2.25rem; }
             #crm-sales-root .crm-date-range-icon {
