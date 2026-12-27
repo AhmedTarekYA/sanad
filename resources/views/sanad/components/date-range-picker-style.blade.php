@@ -33,7 +33,7 @@
             float: right;
             width: 96px;
             margin: 4px;
-            max-height: 300px;
+            max-height: min(360px, calc(100vh - 170px));
             overflow-y: auto;
             -webkit-overflow-scrolling: touch;
         }
