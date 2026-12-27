@@ -68,8 +68,8 @@
                                 <button type="button" class="btn btn-primary btn-sm w-100" id="crm-sales-filter-apply">
                                     <i class="fa fa-filter"></i> {{ __('auth.filter') }}
                                 </button>
-                                <button type="button" class="btn btn-outline-secondary btn-sm w-100" id="crm-sales-filter-reset" aria-label="{{ __('date_range_reset') }}" title="{{ __('date_range_reset') }}">
-                                    <i class="fa fa-rotate-left" aria-hidden="true"></i> {{ __('date_range_reset') }}
+                                <button type="button" class="btn btn-outline-secondary btn-sm w-100" id="crm-sales-filter-reset" aria-label="{{ __('crm_sales_filter_reset') }}" title="{{ __('crm_sales_filter_reset') }}">
+                                    <i class="fa fa-rotate-left" aria-hidden="true"></i> {{ __('crm_sales_filter_reset') }}
                                 </button>
                             </div>
                         </div>
