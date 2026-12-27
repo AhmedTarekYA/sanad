@@ -2051,6 +2051,183 @@
             border-color: rgba(16,185,129,0.3);
         }
 
+        .wb-offer-bar-hint {
+            font-size: 11px;
+            color: rgba(0, 128, 105, 0.95);
+            margin-top: 2px;
+        }
+
+        [data-pc-theme="dark"] .wb-offer-bar-hint {
+            color: #4ade80;
+        }
+
+        .wb-offer-item-pick {
+            flex: 0 0 auto;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            color: #0f9d6f;
+            border: 1px solid rgba(16,185,129,0.35);
+            background: rgba(16,185,129,0.08);
+            font-size: 13px;
+        }
+
+        .wb-offers-head-tools {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
+        .wb-offers-sheet-title {
+            display: none;
+        }
+
+        .wb-offers-loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 22px 12px;
+            color: rgba(0, 0, 0, 0.55);
+            font-size: 13px;
+        }
+
+        [data-pc-theme="dark"] .wb-offers-loading {
+            color: #aeb8c9;
+        }
+
+        /* Phones and the installed PWA: the picker is a full-screen sheet. Anchored
+           to the visible viewport it cannot be clipped by the chat shell or end up
+           under the on-screen keyboard, and every row gets a real touch target. */
+        @media (max-width: 768px) {
+            #whats-chat-root .wb-offers-panel {
+                position: fixed;
+                top: var(--wb-vv-top, 0px);
+                left: 0;
+                right: 0;
+                bottom: auto;
+                width: 100%;
+                height: var(--wb-vv-height, 100dvh);
+                max-height: var(--wb-vv-height, 100dvh);
+                display: flex;
+                flex-direction: column;
+                border: 0;
+                border-radius: 0;
+                box-shadow: none;
+                z-index: 1200;
+                overscroll-behavior: contain;
+            }
+
+            #whats-chat-root .wb-offers-head {
+                flex: 0 0 auto;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 8px;
+                padding: calc(env(safe-area-inset-top, 0px) + 12px) 12px 10px;
+            }
+
+            #whats-chat-root .wb-offers-sheet-title {
+                display: block;
+                font-size: 16px;
+                font-weight: 800;
+                color: rgba(0, 0, 0, 0.85);
+            }
+
+            #whats-chat-root .wb-offers-search {
+                height: 44px;
+                font-size: 16px;
+            }
+
+            #whats-chat-root #wb-offers-close {
+                width: 44px;
+                height: 44px;
+                flex: 0 0 44px;
+                border: 1px solid var(--wb-border);
+                border-radius: 12px;
+                background: rgba(0, 0, 0, 0.03);
+                font-size: 17px;
+            }
+
+            #whats-chat-root .wb-offers-list {
+                flex: 1 1 auto;
+                max-height: none;
+                overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
+                overscroll-behavior: contain;
+                padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+            }
+
+            #whats-chat-root .wb-offer-item {
+                min-height: 76px;
+                padding: 12px 14px;
+                gap: 12px;
+                align-items: center;
+                border-bottom: 0;
+                -webkit-tap-highlight-color: rgba(16,185,129,0.12);
+                touch-action: manipulation;
+            }
+
+            #whats-chat-root .wb-offer-item + .wb-offer-item {
+                border-top: 1px solid rgba(0, 0, 0, 0.07);
+            }
+
+            #whats-chat-root .wb-offer-item-img {
+                width: 56px;
+                height: 56px;
+                border-radius: 10px;
+            }
+
+            #whats-chat-root .wb-offer-item-name {
+                font-size: 15px;
+                line-height: 1.35;
+                white-space: normal;
+                display: -webkit-box;
+                -webkit-line-clamp: 2;
+                -webkit-box-orient: vertical;
+                overflow: hidden;
+            }
+
+            #whats-chat-root .wb-offer-item-price {
+                font-size: 13px;
+                margin-top: 3px;
+            }
+
+            #whats-chat-root .wb-offer-item-date {
+                font-size: 12px;
+                margin-top: 2px;
+            }
+
+            #whats-chat-root .wb-offer-item-desc {
+                display: none;
+            }
+
+            #whats-chat-root .wb-offer-item-pick {
+                width: 34px;
+                height: 34px;
+                font-size: 14px;
+            }
+
+            [data-pc-theme="dark"] #whats-chat-root .wb-offers-sheet-title {
+                color: rgba(255, 255, 255, 0.9);
+            }
+
+            [data-pc-theme="dark"] #whats-chat-root #wb-offers-close {
+                background: rgba(255, 255, 255, 0.06);
+            }
+
+            [data-pc-theme="dark"] #whats-chat-root .wb-offer-item + .wb-offer-item {
+                border-top-color: var(--wb-border);
+            }
+
+            [data-pc-theme="dark"] #whats-chat-root .wb-offer-item-pick {
+                color: #4ade80;
+            }
+        }
+
         .wb-composer-error {
             margin-top: 8px;
             padding: 8px 10px;
@@ -4645,6 +4822,14 @@
                 -webkit-overflow-scrolling: touch;
             }
         }
+
+        /* Offers sheet open on a phone: lift the chat shell over the bottom tab bar so
+           the full-screen picker really covers the screen. */
+        @media (max-width: 768px) {
+            body.wb-offers-sheet-open #whats-chat-root .wb-inbox {
+                z-index: 1300;
+            }
+        }
     </style>
 @endsection
 
@@ -5281,6 +5466,7 @@
                                 <div class="wb-offer-bar-name" id="wb-offer-bar-name"></div>
                                 <div class="wb-offer-bar-date" id="wb-offer-bar-date"></div>
                             </div>
+                            <div class="wb-offer-bar-hint" id="wb-offer-bar-hint"></div>
                             <button class="wb-reply-close" type="button" id="wb-offer-clear" title="{{ __('close') }}">
                                 <i class="fal fa-times"></i>
                             </button>
@@ -5368,13 +5554,18 @@
                         </div>
                         <div class="wb-qr-list" id="wb-qr-list"></div>
                     </div>
-                    <div class="wb-offers-panel" id="wb-offers-panel" style="display:none;">
-                        <div class="wb-qr-head">
-                            <input type="text" class="wb-qr-search" id="wb-offers-search"
-                                placeholder="{{ app()->getLocale() === 'ar' ? 'ابحث في المنتجات والعروض...' : 'Search products and offers...' }}">
-                            <button class="wb-icon-btn" type="button" id="wb-offers-close" title="{{ __('close') }}">
-                                <i class="fal fa-times"></i>
-                            </button>
+                    <div class="wb-offers-panel" id="wb-offers-panel" style="display:none;" role="dialog"
+                        aria-label="{{ app()->getLocale() === 'ar' ? 'المنتجات والعروض' : 'Products and offers' }}">
+                        <div class="wb-qr-head wb-offers-head">
+                            <span class="wb-offers-sheet-title">{{ app()->getLocale() === 'ar' ? 'المنتجات والعروض' : 'Products and offers' }}</span>
+                            <div class="wb-offers-head-tools">
+                                <input type="text" class="wb-qr-search wb-offers-search" id="wb-offers-search"
+                                    placeholder="{{ app()->getLocale() === 'ar' ? 'ابحث في المنتجات والعروض...' : 'Search products and offers...' }}">
+                                <button class="wb-icon-btn" type="button" id="wb-offers-close" title="{{ __('close') }}"
+                                    aria-label="{{ __('close') }}">
+                                    <i class="fal fa-times"></i>
+                                </button>
+                            </div>
                         </div>
                         <div class="wb-offers-list" id="wb-offers-list"></div>
                     </div>
@@ -7020,12 +7211,23 @@
                     });
             }
 
+            function isTouchUi() {
+                if (window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches) return true;
+                return window.innerWidth <= 768;
+            }
+
             function openOffersPanel() {
                 const panel = document.getElementById('wb-offers-panel');
                 if (!panel) return;
                 panel.style.display = '';
+                document.body.classList.add('wb-offers-sheet-open');
                 const search = document.getElementById('wb-offers-search');
-                if (search) { search.value = ''; search.focus(); }
+                if (search) {
+                    search.value = '';
+                    // On a phone, focusing the search field throws the keyboard over the
+                    // list before the user has even seen it.
+                    if (!isTouchUi()) search.focus();
+                }
                 renderOffersList(offersCache, '');
                 loadOffers(true);
             }
@@ -7033,6 +7235,7 @@
             function closeOffersPanel() {
                 const panel = document.getElementById('wb-offers-panel');
                 if (panel) panel.style.display = 'none';
+                document.body.classList.remove('wb-offers-sheet-open');
             }
 
             function renderOffersList(items, query) {
@@ -7045,19 +7248,28 @@
                     return s.toLowerCase().indexOf(q) !== -1;
                 });
                 if (!filtered.length) {
+                    if (!q && !offersLoaded) {
+                        list.innerHTML = '<div class="wb-offers-loading" role="status">' +
+                            '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>' +
+                            '<span>' + (currentLocale.indexOf('ar') === 0 ? 'جارٍ تحميل المنتجات والعروض…' : 'Loading products and offers…') + '</span>' +
+                            '</div>';
+                        return;
+                    }
                     list.innerHTML = '<div class="wb-empty">' + (currentLocale.indexOf('ar') === 0 ? 'لا توجد منتجات أو عروض متاحة' : 'No available products or offers') + '</div>';
                     return;
                 }
                 list.innerHTML = filtered.map(function (offer) {
                     const desc = offer.description ? (offer.description.length > 60 ? offer.description.slice(0, 60) + '…' : offer.description) : '';
-                    return '<button type="button" class="wb-offer-item" data-offer-id="' + Number(offer.id) + '">' +
-                        '<img class="wb-offer-item-img" src="' + escapeHtml(offer.image_url || '') + '" alt="' + escapeHtml(offer.name || '') + '" loading="lazy">' +
+                    return '<button type="button" class="wb-offer-item" data-offer-id="' + Number(offer.id) + '" aria-label="' + escapeHtml(offer.name || '') + '">' +
+                        '<img class="wb-offer-item-img" src="' + escapeHtml(offer.image_url || '') + '" alt="" loading="lazy">' +
                         '<div class="wb-offer-item-info">' +
                         '<div class="wb-offer-item-name">' + escapeHtml(offer.name || '') + '</div>' +
                         '<div class="wb-offer-item-price">' + offerPriceHtml(offer) + '</div>' +
                         (offer.ends_at ? '<div class="wb-offer-item-date">' + escapeHtml(offer.ends_at) + '</div>' : '') +
                         (desc ? '<div class="wb-offer-item-desc">' + escapeHtml(desc) + '</div>' : '') +
-                        '</div></button>';
+                        '</div>' +
+                        '<span class="wb-offer-item-pick" aria-hidden="true"><i class="fal fa-plus"></i></span>' +
+                        '</button>';
                 }).join('');
             }
 
@@ -7113,6 +7325,10 @@
                 if (img) { img.src = offer.image_url || ''; img.alt = offer.name || ''; }
                 if (name) name.textContent = offer.name || '';
                 if (date) date.textContent = [offerPriceText(offer), offer.is_offer ? offer.ends_at : ''].filter(Boolean).join(' · ');
+                const hint = document.getElementById('wb-offer-bar-hint');
+                if (hint) hint.textContent = currentLocale.indexOf('ar') === 0
+                    ? 'تم اختيار العرض — اضغط إرسال'
+                    : 'Offer selected - tap send';
                 bar.style.display = '';
             }
 
@@ -7120,6 +7336,8 @@
                 pendingOffer = null;
                 const bar = document.getElementById('wb-offer-bar');
                 if (bar) bar.style.display = 'none';
+                const hint = document.getElementById('wb-offer-bar-hint');
+                if (hint) hint.textContent = '';
                 const img = document.getElementById('wb-offer-bar-img');
                 if (img) img.src = '';
             }
@@ -8569,13 +8787,47 @@
                 if (closeBtn) closeBtn.addEventListener('click', closeOffersPanel);
                 if (clearBtn) clearBtn.addEventListener('click', clearPendingOffer);
 
+                // A finger drag meant to scroll the list must never count as a pick.
+                let touchStart = null;
+                let touchMoved = false;
+                if (list) {
+                    list.addEventListener('touchstart', function (e) {
+                        const touch = e.touches && e.touches[0];
+                        if (!touch) return;
+                        touchStart = { x: touch.clientX, y: touch.clientY };
+                        touchMoved = false;
+                    }, { passive: true });
+                    list.addEventListener('touchmove', function (e) {
+                        const touch = e.touches && e.touches[0];
+                        if (!touch || !touchStart) return;
+                        if (Math.abs(touch.clientX - touchStart.x) > 10 || Math.abs(touch.clientY - touchStart.y) > 10) {
+                            touchMoved = true;
+                        }
+                    }, { passive: true });
+                }
+
+                function chooseOffer(offer) {
+                    closeOffersPanel();
+                    setPendingOffer(offer);
+                }
+
                 if (panel) {
                     panel.addEventListener('click', function (e) {
+                        if (touchMoved) {
+                            touchMoved = false;
+                            return;
+                        }
                         const item = e.target && e.target.closest ? e.target.closest('.wb-offer-item') : null;
                         if (!item) return;
                         const id = Number(item.getAttribute('data-offer-id'));
                         const offer = (offersCache || []).find(function (x) { return Number(x.id) === id; });
                         if (!offer) return;
+                        // On a phone the tap is the pick: the offer bar right above the
+                        // composer is the confirmation, and sending stays a separate tap.
+                        if (isTouchUi()) {
+                            chooseOffer(offer);
+                            return;
+                        }
                         const isAr = currentLocale.indexOf('ar') === 0;
                         const confirmTitle = isAr ? 'هل انت متأكد من الارسال؟' : 'Are you sure you want to send this?';
                         const confirmText = offer.name || '';
@@ -8591,14 +8843,12 @@
                                 cancelButtonText: cancelLabel,
                             }).then(function (result) {
                                 if (!result.isConfirmed) return;
-                                closeOffersPanel();
-                                setPendingOffer(offer);
+                                chooseOffer(offer);
                             });
                             return;
                         }
                         if (!window.confirm(confirmTitle + (confirmText ? ' - ' + confirmText : ''))) return;
-                        closeOffersPanel();
-                        setPendingOffer(offer);
+                        chooseOffer(offer);
                     });
                 }
 
