@@ -192,6 +192,49 @@ class CrmSaleExportTest extends TestCase
         ]))->assertUnprocessable()->assertJsonValidationErrors(['date_from', 'timezone', 'crm_user_id']);
     }
 
+    public function test_exports_use_the_selected_execution_owner_filter(): void
+    {
+        $owner = CrmUser::factory()->create();
+        $specialist = CrmTeamMember::query()->create(['crm_user_id' => $owner->id, 'name' => 'Execution specialist']);
+        $otherSpecialist = CrmTeamMember::query()->create(['crm_user_id' => $owner->id, 'name' => 'Other specialist']);
+        $selected = CrmSale::query()->create([
+            'crm_user_id' => $owner->id, 'customer_name' => 'Owned order', 'team_member_id' => $specialist->id,
+        ]);
+        CrmSale::query()->create([
+            'crm_user_id' => $owner->id, 'customer_name' => 'Other order', 'team_member_id' => $otherSpecialist->id,
+        ]);
+        CrmSale::query()->create(['crm_user_id' => $owner->id, 'customer_name' => 'Unowned order']);
+
+        $response = $this->actingAs($owner, 'crm')
+            ->get(route('crm.crm_sales.export', ['team_member_id' => $specialist->id]))->assertOk();
+        $book = $this->workbook($response);
+        try {
+            $sheet = $book->getActiveSheet();
+            $this->assertSame(2, $sheet->getHighestRow());
+            $this->assertSame($selected->id, $sheet->getCell('A2')->getValue());
+            $this->assertSame('Owned order', $sheet->getCell('B2')->getValue());
+        } finally {
+            $book->disconnectWorksheets();
+        }
+    }
+
+    public function test_index_filters_orders_by_execution_owner_and_by_missing_owner(): void
+    {
+        $owner = CrmUser::factory()->create();
+        $specialist = CrmTeamMember::query()->create(['crm_user_id' => $owner->id, 'name' => 'Execution specialist']);
+        $owned = CrmSale::query()->create([
+            'crm_user_id' => $owner->id, 'customer_name' => 'Owned order', 'team_member_id' => $specialist->id,
+        ]);
+        $unowned = CrmSale::query()->create(['crm_user_id' => $owner->id, 'customer_name' => 'Unowned order']);
+
+        $this->actingAs($owner, 'crm')->getJson(route('crm.crm_sales.index', ['team_member_id' => $specialist->id]))
+            ->assertOk()->assertJsonCount(1, 'data.items')->assertJsonPath('data.items.0.id', $owned->id);
+        $this->actingAs($owner, 'crm')->getJson(route('crm.crm_sales.index', ['team_member_id' => 0]))
+            ->assertOk()->assertJsonCount(1, 'data.items')->assertJsonPath('data.items.0.id', $unowned->id);
+        $this->actingAs($owner, 'crm')->getJson(route('crm.crm_sales.index'))
+            ->assertOk()->assertJsonCount(2, 'data.items');
+    }
+
     private function workbook(TestResponse $response): Spreadsheet
     {
         $path = tempnam(sys_get_temp_dir(), 'sanad-sales-export-');

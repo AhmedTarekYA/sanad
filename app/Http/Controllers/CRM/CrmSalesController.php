@@ -15,17 +15,20 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CrmSalesController extends Controller
 {
-    public function index(CrmSaleIndexRequest $request, CrmSaleService $service, CrmUsersService $usersService): View|JsonResponse
+    public function index(CrmSaleIndexRequest $request, CrmSaleService $service, CrmUsersService $usersService, CrmTeamMembersService $team): View|JsonResponse
     {
+        $tenantId = Auth::guard('crm')->user()->tenantId();
+
         if ($request->ajax() || $request->wantsJson()) {
             $filters = $request->validated();
 
             return jsonSuccess([
                 'items' => $service->listSales(
-                    Auth::guard('crm')->user()->tenantId(),
+                    $tenantId,
                     ! empty($filters['crm_user_id']) ? (int) $filters['crm_user_id'] : null,
                     $filters['date_from'] ?? null,
                     $filters['date_to'] ?? null,
+                    $this->teamMemberFilter($filters),
                 ),
             ]);
         }
@@ -33,12 +36,23 @@ class CrmSalesController extends Controller
         return view('crm.sales.index', [
             'pageTitle' => __('crm_sales'),
             'users' => $usersService->listUsers(Auth::guard('crm')->user()),
+            'teamMembers' => $team->listForUser($tenantId),
         ]);
     }
 
     public function export(CrmSaleIndexRequest $request, CrmSaleService $service): StreamedResponse
     {
         return $service->exportForUser(Auth::guard('crm')->user(), $request->validated());
+    }
+
+    /**
+     * Filter value for the execution owner: a team member id, or 0 for orders with no owner yet.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    private function teamMemberFilter(array $filters): ?int
+    {
+        return isset($filters['team_member_id']) ? (int) $filters['team_member_id'] : null;
     }
 
     public function create(CrmTeamMembersService $team): View

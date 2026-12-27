@@ -22,26 +22,28 @@ class CrmSaleRepository
     }
 
     /** @return Builder<CrmSale> */
-    private function filteredForTenant(int $tenantId, ?int $userId, ?string $dateFrom, ?string $dateTo): Builder
+    private function filteredForTenant(int $tenantId, ?int $userId, ?string $dateFrom, ?string $dateTo, ?int $teamMemberId = null): Builder
     {
         return $this->forTenant($tenantId)
             ->with(['crmUser:id,name', 'teamMember:id,name'])
             ->when($userId !== null, fn (Builder $query) => $query->where('crm_user_id', $userId))
+            ->when($teamMemberId === 0, fn (Builder $query) => $query->whereNull('team_member_id'))
+            ->when($teamMemberId !== null && $teamMemberId > 0, fn (Builder $query) => $query->where('team_member_id', $teamMemberId))
             ->when($dateFrom, fn (Builder $query) => $query->whereDate('created_at', '>=', $dateFrom))
             ->when($dateTo, fn (Builder $query) => $query->whereDate('created_at', '<=', $dateTo))
             ->latest()->orderByDesc('id');
     }
 
     /** @return Collection<int, CrmSale> */
-    public function allForTenant(int $tenantId, ?int $userId, ?string $dateFrom, ?string $dateTo): Collection
+    public function allForTenant(int $tenantId, ?int $userId, ?string $dateFrom, ?string $dateTo, ?int $teamMemberId = null): Collection
     {
-        return $this->filteredForTenant($tenantId, $userId, $dateFrom, $dateTo)->get();
+        return $this->filteredForTenant($tenantId, $userId, $dateFrom, $dateTo, $teamMemberId)->get();
     }
 
     /** @return LazyCollection<int, CrmSale> */
-    public function exportForTenant(int $tenantId, ?int $userId, ?string $dateFrom, ?string $dateTo): LazyCollection
+    public function exportForTenant(int $tenantId, ?int $userId, ?string $dateFrom, ?string $dateTo, ?int $teamMemberId = null): LazyCollection
     {
-        return $this->filteredForTenant($tenantId, $userId, $dateFrom, $dateTo)->lazy(500);
+        return $this->filteredForTenant($tenantId, $userId, $dateFrom, $dateTo, $teamMemberId)->lazy(500);
     }
 
     /** @return array{count: int, total: string} */

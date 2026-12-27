@@ -37,7 +37,7 @@
                 <div class="card mb-3">
                     <div class="card-body py-2">
                         <div class="row g-2 align-items-end">
-                            <div class="col-12 col-md-3">
+                            <div class="col-12 col-sm-6 col-xxl-3">
                                 <label for="crm-sales-filter-user" class="form-label mb-1 small fw-semibold">{{ __('added_by') }}</label>
                                 <select id="crm-sales-filter-user" class="form-select form-select-sm">
                                     <option value="">{{ __('all') }}</option>
@@ -46,7 +46,17 @@
                                     @endforeach
                                 </select>
                             </div>
-                            <div class="col-12 col-md-5">
+                            <div class="col-12 col-sm-6 col-xxl-3">
+                                <label for="crm-sales-filter-team-member" class="form-label mb-1 small fw-semibold">{{ __('crm_sales_fields.assignee') }}</label>
+                                <select id="crm-sales-filter-team-member" class="form-select form-select-sm">
+                                    <option value="">{{ __('all') }}</option>
+                                    <option value="0">{{ __('crm_sales_fields.unassigned') }}</option>
+                                    @foreach($teamMembers as $member)
+                                        <option value="{{ $member->id }}">{{ $member->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-12 col-sm-6 col-xxl-3">
                                 <label for="crm-sales-filter-date-range" class="form-label mb-1 small fw-semibold">{{ __('auth.date_from') }} – {{ __('auth.date_to') }}</label>
                                 <input type="text" id="crm-sales-filter-date-range" class="form-control form-control-sm crm-date-range-input"
                                        data-start-field="#crm-sales-date-from" data-end-field="#crm-sales-date-to"
@@ -54,7 +64,7 @@
                                 <input type="hidden" id="crm-sales-date-from">
                                 <input type="hidden" id="crm-sales-date-to">
                             </div>
-                            <div class="col-12 col-md-4 d-flex gap-2">
+                            <div class="col-12 col-sm-6 col-xxl-3 d-flex gap-2">
                                 <button type="button" class="btn btn-primary btn-sm w-100" id="crm-sales-filter-apply">
                                     <i class="fa fa-filter"></i> {{ __('auth.filter') }}
                                 </button>
@@ -108,6 +118,7 @@
             const canEdit   = root.dataset.canEdit   === 'true';
             const canDelete = root.dataset.canDelete === 'true';
             const filterUser = document.getElementById('crm-sales-filter-user');
+            const filterTeamMember = document.getElementById('crm-sales-filter-team-member');
             const filterDateRange = document.getElementById('crm-sales-filter-date-range');
             const labels = {
                 noSales: '{{ __('whatsapp_no_results') }}',
@@ -165,6 +176,7 @@
                     headers: { 'Accept': 'application/json' },
                     data: {
                         crm_user_id: filterUser.value,
+                        team_member_id: filterTeamMember.value,
                         date_from: document.getElementById('crm-sales-date-from').value,
                         date_to: document.getElementById('crm-sales-date-to').value,
                     },
@@ -181,6 +193,7 @@
                 const url = new URL(this.dataset.exportUrl);
                 const filters = {
                     crm_user_id: filterUser.value,
+                    team_member_id: filterTeamMember.value,
                     date_from: document.getElementById('crm-sales-date-from').value,
                     date_to: document.getElementById('crm-sales-date-to').value,
                     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -194,6 +207,7 @@
             document.getElementById('crm-sales-filter-apply').addEventListener('click', load);
             document.getElementById('crm-sales-filter-reset').addEventListener('click', function () {
                 filterUser.value = '';
+                filterTeamMember.value = '';
                 filterDateRange.value = '';
                 document.getElementById('crm-sales-date-from').value = '';
                 document.getElementById('crm-sales-date-to').value = '';

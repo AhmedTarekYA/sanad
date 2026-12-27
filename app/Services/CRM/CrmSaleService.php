@@ -21,12 +21,12 @@ class CrmSaleService extends MainService
         $this->model = $model;
     }
 
-    public function listSales(int $tenantId, ?int $crmUserId = null, ?string $dateFrom = null, ?string $dateTo = null): Collection
+    public function listSales(int $tenantId, ?int $crmUserId = null, ?string $dateFrom = null, ?string $dateTo = null, ?int $teamMemberId = null): Collection
     {
-        return $this->repository->allForTenant($tenantId, $crmUserId, $dateFrom, $dateTo);
+        return $this->repository->allForTenant($tenantId, $crmUserId, $dateFrom, $dateTo, $teamMemberId);
     }
 
-    /** @param array{crm_user_id?: ?int|string, date_from?: ?string, date_to?: ?string, timezone?: ?string} $filters */
+    /** @param array{crm_user_id?: ?int|string, team_member_id?: ?int|string, date_from?: ?string, date_to?: ?string, timezone?: ?string} $filters */
     public function exportForUser(CrmUser $user, array $filters): StreamedResponse
     {
         abort_unless($user->canAccess('crm_sales'), 403);
@@ -56,6 +56,7 @@ class CrmSaleService extends MainService
                     ! empty($filters['crm_user_id']) ? (int) $filters['crm_user_id'] : null,
                     $filters['date_from'] ?? null,
                     $filters['date_to'] ?? null,
+                    isset($filters['team_member_id']) ? (int) $filters['team_member_id'] : null,
                 );
                 $row = 2;
                 foreach ($sales as $sale) {
