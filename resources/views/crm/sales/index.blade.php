@@ -31,11 +31,11 @@
             }
             #crm-sales-root .crm-sales-filters::-webkit-scrollbar { display: none; }
             #crm-sales-root .crm-sales-filters > .crm-sales-filter {
-                flex: 0 0 auto;
-                width: auto;
+                flex: 1 1 0;
+                width: 0;
                 max-width: none;
-                min-width: 6.5rem;
-                padding: .3rem .45rem .25rem;
+                min-width: 6rem;
+                padding: .3rem .35rem .25rem;
                 margin-top: 0;
                 display: flex;
                 flex-direction: column;
@@ -44,8 +44,6 @@
                 border-radius: 999px;
                 background-color: var(--bs-body-bg, #fff);
             }
-            #crm-sales-root .crm-sales-filters > .crm-sales-filter:nth-child(2) { min-width: 7.5rem; }
-            #crm-sales-root .crm-sales-filters > .crm-sales-filter:nth-child(3) { min-width: 6.5rem; }
             #crm-sales-root .crm-sales-filter-label {
                 position: static;
                 display: block;
@@ -55,7 +53,7 @@
                 padding: 0;
                 overflow: hidden;
                 clip: auto;
-                font-size: .625rem;
+                font-size: .5625rem;
                 line-height: 1;
                 white-space: nowrap;
                 border: 0;
