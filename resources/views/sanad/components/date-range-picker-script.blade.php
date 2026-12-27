@@ -67,6 +67,9 @@
             });
 
             $input.attr('placeholder', labels.placeholder);
+            // The field only displays the picked range, so keep the phone keyboard
+            // from opening over the picker.
+            $input.attr('readonly', true);
         };
     })(jQuery, window.moment);
 </script>
